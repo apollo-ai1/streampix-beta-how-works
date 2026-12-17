@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ajuda &amp; Suporte · StreamPix</title>
+  <meta name="description" content="Central de Ajuda e Suporte oficial do StreamPix: Discord oficial, envio de solicitação, dúvidas sobre taxas Pix, StreamPix Pay, saques e OBS.">
+  <link rel="icon" type="image/png" href="/streampix-mark.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <script src="/product-truth.js?v=20261216l0"></script>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, system-ui, -apple-system, sans-serif; background: #070b12; color: #e2e8f0; line-height: 1.6; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10; background: rgba(7, 11, 18, 0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08); padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font-weight: 800; font-size: 16px; }
+    .brand img { width: 28px; height: 28px; border-radius: 7px; }
+    .nav-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .nav-links a { color: #94a3b8; text-decoration: none; font-size: 13px; font-weight: 600; }
+    .nav-links a:hover, .nav-links a.is-active { color: #22d3ee; }
+    main { max-width: 820px; margin: 0 auto; padding: 36px 20px 72px; display: grid; gap: 18px; }
+    h1 { margin: 0; font-size: clamp(24px, 4vw, 34px); color: #fff; }
+    .lead { margin: 0; color: #94a3b8; font-size: 14.5px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .card {
+      background: #0d1320; border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px; padding: 20px; display: grid; gap: 10px;
+    }
+    .card h2 { margin: 0; font-size: 16px; color: #fff; }
+    .card p { margin: 0; font-size: 13.5px; color: #cbd5e1; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 44px; padding: 0 18px; border-radius: 11px; border: 0;
+      font-size: 13.5px; font-weight: 700; text-decoration: none; cursor: pointer;
+    }
+    .btn-discord { background: #5865f2; color: #fff; }
+    .btn-primary { background: linear-gradient(135deg, #14d3e0, #10b981); color: #03191d; }
+    label { display: grid; gap: 5px; font-size: 12.5px; font-weight: 600; color: #cbd5e1; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: #070b12; color: #fff; font: inherit; font-size: 13.5px;
+    }
+    textarea { min-height: 96px; resize: vertical; }
+    .status { font-size: 13px; margin: 0; color: #6ee7b7; }
+    .status.is-err { color: #fca5a5; }
+    footer {
+      max-width: 820px; margin: 0 auto; padding: 20px; border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12.5px; color: #94a3b8; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    footer a { color: #22d3ee; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/"><img src="/streampix-mark.png" alt=""><span>StreamPix</span></a>
+    <nav class="nav-links" aria-label="Links institucionais">
+      <a href="/">Início</a>
+      <a href="/termos">Termos de Uso</a>
+      <a href="/privacidade">Privacidade</a>
+      <a href="/ajuda" class="is-active">Ajuda &amp; Suporte</a>
+    </nav>
+  </header>
+
+  <main>
+    <div>
+      <h1>Ajuda &amp; Suporte StreamPix</h1>
+      <p class="lead">Atendimento para criadores e apoiadores sobre Pix, saques (até 1 dia útil), AutoTransfer, alertas OBS e conta.</p>
+    </div>
+
+    <div class="grid">
+      <section class="card">
+        <h2><i class="fa-brands fa-discord" style="color:#818cf8;" aria-hidden="true"></i> Suporte Oficial no Discord</h2>
+        <p>Nosso canal ativo de suporte para tickets, dúvidas de configuração de OBS e acompanhamento de solicitações.</p>
+        <a class="btn btn-discord" href="https://discord.gg/NVTPPpkeCD" target="_blank" rel="noopener noreferrer">
+          <i class="fa-brands fa-discord" aria-hidden="true"></i> Abrir Discord Oficial
+        </a>
+      </section>
+
+      <section class="card" id="email-support-card" hidden>
+        <h2><i class="fa-solid fa-envelope" style="color:#22d3ee;" aria-hidden="true"></i> Suporte por E-mail</h2>
+        <p>Prefere atendimento fora do Discord? Escreva diretamente para nossa equipe financeira e técnica.</p>
+        <a class="btn btn-primary" id="support-email-link" href="#">Enviar e-mail</a>
+      </section>
+    </div>
+
+    <section class="card">
+      <h2>Enviar solicitação de suporte</h2>
+      <p>Registre sua dúvida ou problema diretamente aqui. Informe seu e-mail para retorno.</p>
+      <form id="support-form" style="display:grid;gap:12px;">
+        <div class="grid">
+          <label>Seu nome ou @canal
+            <input type="text" id="sup-name" required maxlength="80" placeholder="Ex.: @seucanal">
+          </label>
+          <label>Seu e-mail para retorno
+            <input type="email" id="sup-email" required maxlength="140" placeholder="voce@exemplo.com">
+          </label>
+        </div>
+        <label>Assunto
+          <select id="sup-topic">
+            <option value="pix_saque">Pix, Saque ou AutoTransfer</option>
+            <option value="obs_alertas">Alertas e QR Code no OBS</option>
+            <option value="conta_acesso">Conta, Login ou @handle</option>
+            <option value="estorno_lgpd">Estorno ou Privacidade (LGPD)</option>
+            <option value="outro">Outro assunto</option>
+          </select>
+        </label>
+        <label>Descreva o que aconteceu (inclua referência da transação se houver)
+          <textarea id="sup-message" required maxlength="1200" placeholder="Conte os detalhes para agilizar o atendimento..."></textarea>
+        </label>
+        <button type="submit" class="btn btn-primary" id="sup-submit" style="width:fit-content;">Enviar solicitação</button>
+        <p class="status" id="sup-status" hidden></p>
+      </form>
+    </section>
+  </main>
+
+  <footer>
+    <span>© 2026 StreamPix · Investech Softwares</span>
+    <span><a href="/termos">Termos de Uso</a> · <a href="/privacidade">Política de Privacidade</a></span>
+  </footer>
+
+  <script>
+    (function () {
+      const t = window.STREAMPIX_TRUTH;
+      if (t?.support?.email) {
+        const card = document.getElementById("email-support-card");
+        const link = document.getElementById("support-email-link");
+        if (card && link) {
+          card.hidden = false;
+          link.href = `mailto:${t.support.email}`;
+          link.textContent = t.support.email;
+        }
+      }
+      const form = document.getElementById("support-form");
+      const status = document.getElementById("sup-status");
+      const btn = document.getElementById("sup-submit");
+      form?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        btn.disabled = true;
+        status.hidden = false;
+        status.className = "status";
+        status.textContent = "Registrando sua solicitação...";
+        try {
+          const res = await fetch("/api/support/ticket", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              name: document.getElementById("sup-name").value.trim(),
+              email: document.getElementById("sup-email").value.trim(),
+              topic: document.getElementById("sup-topic").value,
+              message: document.getElementById("sup-message").value.trim()
+            })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data?.ok) throw new Error(data?.error || "Não foi possível registrar agora. Use nosso Discord oficial.");
+          status.textContent = `Solicitação #${data.ticketId || "OK"} registrada! Nossa equipe retornará em breve.`;
+          form.reset();
+        } catch (err) {
+          status.className = "status is-err";
+          status.textContent = err.message;
+        } finally {
+          btn.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

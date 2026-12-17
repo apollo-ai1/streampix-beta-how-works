@@ -1,0 +1,20 @@
+{
+  "name": "StreamPix — Donates PIX com Voz IA e QR Code OBS",
+  "short_name": "StreamPix",
+  "description": "Receba donates via PIX instantâneo e StreamPix Pay taxa zero, com alertas de voz IA e QR Code transparente em tempo real no OBS Studio.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#050810",
+  "theme_color": "#14d3e0",
+  "categories": ["finance", "entertainment", "social"],
+  "icons": [
+    {
+      "src": "/streampix-mark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>StreamPix · Notificador de Alertas OBS</title>
+  <script src="/api-runtime.js?v=20261201s24"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: grid;
+      place-items: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.is-preview-bg {
+      background:
+        radial-gradient(circle at 22% 20%, rgba(30, 58, 138, 0.45), transparent 48%),
+        radial-gradient(circle at 78% 80%, rgba(20, 211, 224, 0.2), transparent 50%),
+        #070b14 !important;
+    }
+
+    .obs-alert-stage {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    /* ========================================================================
+       ESTILO 1 (PADRÃO): CARD LEAF STREAMPIX (silhueta Leaf + logo StreamPix)
+       1) Escudo azul-marinho com logo StreamPix salta no centro + som cristalino
+       2) Corpo branco esculpido se abre suavemente para a direita sem reflow
+       3) Texto longo/sem espaços quebra dentro das margens com corte limpo
+       4) Ao finalizar, recolhe de volta para o escudo e desaparece suavemente
+       ======================================================================== */
+    .sp-alert-leaf {
+      position: relative;
+      display: inline-flex;
+      align-items: stretch;
+      max-width: min(680px, calc(100vw - 40px));
+      min-height: 102px;
+      border-radius: 44px 2px 44px 2px;
+      background: #ffffff;
+      box-shadow:
+        0 26px 60px rgba(2, 6, 23, 0.62),
+        0 6px 20px rgba(2, 6, 23, 0.36),
+        0 0 0 1px rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+      opacity: 0;
+      transform: translateY(-22px) scale(0.76);
+      pointer-events: none;
+      transition:
+        opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sp-alert-leaf[hidden] {
+      display: none !important;
+    }
+
+    /* Fase 1: só o escudo da logo entra com bounce suave */
+    .sp-alert-leaf.stage-icon {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    /* Fase saída: recolhe suavemente para cima */
+    .sp-alert-leaf.stage-exit {
+      opacity: 0;
+      transform: translateY(-18px) scale(0.84);
+      transition: opacity 340ms ease, transform 380ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .sp-leaf-emblem {
+      position: relative;
+      z-index: 2;
+      flex: none;
+      width: 108px;
+      min-height: 102px;
+      padding: 18px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(150deg, #214585 0%, #173161 54%, #102348 100%);
+      border-radius: 44px 0 42px 0;
+      box-shadow:
+        inset 1px 1px 0 rgba(125, 249, 255, 0.28),
+        inset -1px 0 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .sp-leaf-emblem::after {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      background: radial-gradient(circle at 28% 24%, rgba(86, 246, 255, 0.3), transparent 58%);
+      pointer-events: none;
+    }
+
+    .sp-leaf-logo {
+      position: relative;
+      z-index: 1;
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      filter: brightness(0) invert(1) drop-shadow(0 3px 12px rgba(86, 246, 255, 0.5));
+      transform: scale(0.75);
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sp-alert-leaf.stage-icon .sp-leaf-logo {
+      transform: scale(1);
+    }
+
+    .sp-leaf-ring {
+      position: absolute;
+      width: 60px;
+      height: 60px;
+      border-radius: 20px;
+      border: 2px solid rgba(86, 246, 255, 0.78);
+      opacity: 0;
+      transform: scale(0.7);
+      pointer-events: none;
+    }
+
+    .sp-alert-leaf.stage-icon .sp-leaf-ring {
+      animation: spLeafPulseRing 850ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes spLeafPulseRing {
+      0% { opacity: 0.92; transform: scale(0.72); }
+      100% { opacity: 0; transform: scale(1.58); }
+    }
+
+    /* Corpo branco que expande suavemente a partir do escudo esquerdo sem cortar letras */
+    .sp-leaf-body-mask {
+      display: flex;
+      align-items: stretch;
+      min-width: 0;
+      overflow: hidden;
+      max-width: 0;
+      opacity: 0;
+      transition:
+        max-width 580ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 320ms ease 80ms;
+    }
+
+    .sp-alert-leaf.stage-open .sp-leaf-body-mask {
+      max-width: 560px;
+      opacity: 1;
+    }
+
+    .sp-leaf-body {
+      box-sizing: border-box;
+      width: max-content;
+      min-width: min(268px, calc(100vw - 172px));
+      max-width: min(510px, calc(100vw - 172px));
+      padding: 18px 36px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 5px;
+      text-align: left;
+      overflow: hidden;
+      transform: translateX(-18px);
+      transition: transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sp-alert-leaf.stage-open .sp-leaf-body {
+      transform: translateX(0);
+    }
+
+    .sp-leaf-head {
+      margin: 0;
+      max-width: 100%;
+      font-size: 25px;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      column-gap: 7px;
+      row-gap: 2px;
+    }
+
+    .sp-leaf-sender {
+      font-weight: 800;
+      color: #242b35;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    .sp-leaf-verb {
+      font-weight: 500;
+      color: #939aa6;
+    }
+
+    .sp-leaf-amount {
+      font-weight: 850;
+      color: #193463;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sp-leaf-msg {
+      margin: 2px 0 0;
+      max-width: 100%;
+      font-size: 17px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: #3f4754;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sp-leaf-msg[hidden] {
+      display: none !important;
+    }
+
+    .sp-leaf-ai-row {
+      margin-top: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.055em;
+      text-transform: uppercase;
+      color: #0e7490;
+      opacity: 0.86;
+    }
+
+    .sp-leaf-ai-row[hidden] {
+      display: none !important;
+    }
+
+    .sp-mini-wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 11px;
+    }
+
+    .sp-mini-wave span {
+      width: 2.5px;
+      height: 100%;
+      border-radius: 99px;
+      background: linear-gradient(180deg, #06b6d4, #1d4ed8);
+      animation: spWaveBar 0.7s ease-in-out infinite;
+    }
+
+    .sp-mini-wave span:nth-child(2) { animation-delay: 0.14s; }
+    .sp-mini-wave span:nth-child(3) { animation-delay: 0.28s; }
+    .sp-mini-wave span:nth-child(4) { animation-delay: 0.42s; }
+
+    @keyframes spWaveBar {
+      0%, 100% { transform: scaleY(0.32); }
+      50% { transform: scaleY(1); }
+    }
+
+    /* ========================================================================
+       ESTILO 2: CLÁSSICO FLUTUANTE (inspirado na 1ª imagem anexada + StreamPix)
+       Círculo branco flutuante c/ logo StreamPix + pill IA + título azul + msg grande
+       ======================================================================== */
+    .sp-alert-floating {
+      width: min(760px, calc(100vw - 40px));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 10px;
+      opacity: 0;
+      transform: translateY(20px) scale(0.9);
+      pointer-events: none;
+      transition: opacity 380ms cubic-bezier(0.22, 1, 0.36, 1), transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sp-alert-floating[hidden] {
+      display: none !important;
+    }
+
+    .sp-alert-floating.stage-icon {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .sp-alert-floating.stage-exit {
+      opacity: 0;
+      transform: translateY(-16px) scale(0.92);
+      transition: opacity 340ms ease, transform 360ms ease;
+    }
+
+    .sp-float-orb {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.45),
+        0 0 0 4px rgba(86, 246, 255, 0.26);
+      transform: scale(0.5);
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sp-alert-floating.stage-icon .sp-float-orb {
+      transform: scale(1);
+    }
+
+    .sp-float-orb img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+    }
+
+    .sp-float-ai-pill {
+      padding: 5px 14px;
+      border-radius: 6px;
+      background: rgba(203, 213, 225, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.34);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 320ms ease 140ms, transform 360ms ease 140ms;
+    }
+
+    .sp-float-ai-pill[hidden] {
+      display: none !important;
+    }
+
+    .sp-alert-floating.stage-open .sp-float-ai-pill {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sp-float-headline {
+      margin: 3px 0 0;
+      max-width: min(720px, calc(100vw - 48px));
+      font-size: 33px;
+      font-weight: 800;
+      line-height: 1.18;
+      letter-spacing: -0.02em;
+      color: #38bdf8;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      text-shadow:
+        0 2px 0 rgba(7, 16, 36, 0.94),
+        0 4px 18px rgba(0, 0, 0, 0.88);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 380ms ease 160ms, transform 420ms ease 160ms;
+    }
+
+    .sp-alert-floating.stage-open .sp-float-headline {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sp-float-amount {
+      color: #7df9ff;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .sp-float-msg {
+      margin: 2px 0 0;
+      max-width: min(700px, calc(100vw - 56px));
+      font-size: 28px;
+      font-weight: 800;
+      line-height: 1.32;
+      color: #ffffff;
+      text-shadow:
+        0 2px 0 rgba(2, 6, 23, 0.94),
+        0 4px 20px rgba(0, 0, 0, 0.92);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 4;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 420ms ease 240ms, transform 460ms ease 240ms;
+    }
+
+    .sp-float-msg[hidden] {
+      display: none !important;
+    }
+
+    .sp-alert-floating.stage-open .sp-float-msg {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Botão desbloquear áudio e barra de preview (?preview=1) */
+    .audio-unlock-btn {
+      position: fixed;
+      bottom: 14px;
+      right: 14px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(20, 211, 224, 0.45);
+      background: rgba(11, 16, 28, 0.92);
+      color: #67e8f9;
+      font: 700 12px/1 Inter, sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+    }
+    .audio-unlock-btn[hidden] { display: none !important; }
+
+    .preview-bar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(9, 15, 28, 0.92);
+      border: 1px solid rgba(86, 246, 255, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(10px);
+    }
+    .preview-bar[hidden] { display: none !important; }
+    .preview-bar button {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font: 700 11.5px/1 Inter, sans-serif;
+      cursor: pointer;
+    }
+    .preview-bar button.is-primary {
+      border-color: rgba(86, 246, 255, 0.65);
+      background: linear-gradient(135deg, #14d3e0, #2563eb);
+      color: #ffffff;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="preview-bar" id="preview-bar" hidden>
+    <button type="button" class="is-primary" id="btn-test-donate">▶ Simular Donate (Som + Voz)</button>
+    <button type="button" id="btn-switch-style">Estilo: Card Leaf</button>
+    <button type="button" id="btn-switch-sound">Som: StreamPix Cristal</button>
+  </div>
+
+  <main class="obs-alert-stage">
+    <!-- ESTILO 1: CARD LEAF STREAMPIX (PADRÃO) -->
+    <article class="sp-alert-leaf" id="alert-leaf" aria-live="polite" hidden>
+      <div class="sp-leaf-emblem">
+        <span class="sp-leaf-ring" aria-hidden="true"></span>
+        <img class="sp-leaf-logo" src="/streampix-mark.png" alt="StreamPix">
+      </div>
+      <div class="sp-leaf-body-mask">
+        <div class="sp-leaf-body">
+          <h1 class="sp-leaf-head">
+            <span class="sp-leaf-sender" id="leaf-sender"></span>
+            <span class="sp-leaf-verb">mandou</span>
+            <span class="sp-leaf-amount" id="leaf-amount"></span>
+          </h1>
+          <p class="sp-leaf-msg" id="leaf-msg" hidden></p>
+          <div class="sp-leaf-ai-row" id="leaf-ai-row" hidden>
+            <span class="sp-mini-wave" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+            <span>Áudio gerado por inteligência artificial</span>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <!-- ESTILO 2: CLÁSSICO FLUTUANTE -->
+    <article class="sp-alert-floating" id="alert-floating" aria-live="polite" hidden>
+      <div class="sp-float-orb">
+        <img src="/streampix-mark.png" alt="StreamPix">
+      </div>
+      <span class="sp-float-ai-pill" id="float-ai-pill" hidden>Áudio gerado por inteligência artificial</span>
+      <h1 class="sp-float-headline">
+        <span id="float-sender"></span> mandou <span class="sp-float-amount" id="float-amount"></span>
+      </h1>
+      <p class="sp-float-msg" id="float-msg" hidden></p>
+    </article>
+  </main>
+
+  <button type="button" class="audio-unlock-btn" id="audio-unlock-btn" hidden>
+    <i class="fa-solid fa-volume-high"></i> Ativar áudio no navegador
+  </button>
+
+  <script type="module">
+    const params = new URLSearchParams(location.search);
+    const pathMatch = location.pathname.match(/^\/overlay\/alerts\/([^/]+)$/i);
+    const handle = decodeURIComponent(pathMatch?.[1] || params.get("handle") || "").replace(/^@/, "");
+    const isPreviewMode = params.get("preview") === "1";
+
+    const leafEl = document.querySelector("#alert-leaf");
+    const leafSender = document.querySelector("#leaf-sender");
+    const leafAmount = document.querySelector("#leaf-amount");
+    const leafMsg = document.querySelector("#leaf-msg");
+    const leafAiRow = document.querySelector("#leaf-ai-row");
+
+    const floatEl = document.querySelector("#alert-floating");
+    const floatSender = document.querySelector("#float-sender");
+    const floatAmount = document.querySelector("#float-amount");
+    const floatMsg = document.querySelector("#float-msg");
+    const floatAiPill = document.querySelector("#float-ai-pill");
+
+    const unlockBtn = document.querySelector("#audio-unlock-btn");
+
+    const SOUND_FILES = {
+      twitch_bits: "/assets/media/alert-chime-twitch-bits.mp3",
+      live_pop: "/assets/media/alert-chime-live-pop.wav",
+      streampix: "/assets/media/alert-chime-streampix.mp3",
+      coin: "/assets/media/alert-chime-coin.mp3",
+      broadcast: "/assets/media/alert-chime-broadcast.mp3"
+    };
+
+    const seenIds = new Set();
+    const queue = [];
+    let playing = false;
+
+    let creatorVoiceConfig = {
+      defaultVoice: "alex",
+      speed: 1.0,
+      minVoiceCents: 100,
+      alertStyle: params.get("style") === "floating" ? "floating" : "leaf",
+      alertSound: params.get("sound") || "twitch_bits",
+      alertSoundVolume: 0.9
+    };
+
+    function formatBRL(cents) {
+      return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function formatSpokenValue(cents) {
+      const total = Math.max(0, Math.round(Number(cents || 0)));
+      const reais = Math.floor(total / 100);
+      const centavos = total % 100;
+      const rPart = reais === 1 ? "1 real" : `${reais} reais`;
+      if (centavos === 0) return rPart;
+      const cPart = centavos === 1 ? "1 centavo" : `${centavos} centavos`;
+      return `${rPart} e ${cPart}`;
+    }
+
+    // Sintetizador Web Audio cristalino como fallback instantâneo caso MP3 não carregue
+    function playSynthChime(kind = "streampix", volume = 0.85) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return Promise.resolve(false);
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const notes = kind === "live_pop"
+          ? [[987.77, 0.0, 0.34], [1318.51, 0.095, 0.48], [1661.22, 0.19, 0.72], [1975.53, 0.24, 0.78]]
+          : kind === "coin"
+          ? [[1046.5, 0.0, 0.35], [1567.98, 0.12, 0.65]]
+          : kind === "broadcast"
+            ? [[587.33, 0.0, 0.65], [880, 0.09, 0.72], [1174.66, 0.18, 0.85], [1318.51, 0.27, 0.95]]
+            : [[739.99, 0.02, 0.45], [932.33, 0.12, 0.55], [1108.73, 0.22, 0.72], [1479.98, 0.34, 0.95]];
+        const master = ctx.createGain();
+        master.gain.value = Math.max(0.05, Math.min(1, volume)) * 0.32;
+        master.connect(ctx.destination);
+        notes.forEach(([freq, offset, dur]) => {
+          const osc = ctx.createOscillator();
+          const osc2 = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = "sine";
+          osc2.type = "triangle";
+          osc.frequency.setValueAtTime(freq, now + offset);
+          osc2.frequency.setValueAtTime(freq * 2, now + offset);
+          g.gain.setValueAtTime(0.0001, now + offset);
+          g.gain.linearRampToValueAtTime(1.0, now + offset + 0.01);
+          g.gain.exponentialRampToValueAtTime(0.0008, now + offset + dur);
+          osc.connect(g);
+          osc2.connect(g);
+          g.connect(master);
+          osc.start(now + offset);
+          osc2.start(now + offset);
+          osc.stop(now + offset + dur + 0.04);
+          osc2.stop(now + offset + dur + 0.04);
+        });
+        return new Promise((r) => setTimeout(() => { ctx.close?.().catch(() => {}); r(true); }, 900));
+      } catch {
+        return Promise.resolve(false);
+      }
+    }
+
+    function playChimeSound(kind, volume = 0.9) {
+      if (!kind || kind === "none") return Promise.resolve();
+      const src = SOUND_FILES[kind] || SOUND_FILES.streampix;
+      return new Promise((resolve) => {
+        const audio = new Audio(src);
+        audio.volume = Math.max(0.05, Math.min(1, Number(volume) || 0.9));
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          resolve();
+        };
+        // Libera a voz IA ~950ms após o início do chime (sobreposição natural broadcast, igual ao vídeo!)
+        const overlapTimer = setTimeout(done, 1050);
+        audio.addEventListener("ended", () => { clearTimeout(overlapTimer); done(); }, { once: true });
+        audio.addEventListener("error", async () => {
+          clearTimeout(overlapTimer);
+          await playSynthChime(kind, volume);
+          done();
+        }, { once: true });
+        audio.play().catch(async () => {
+          clearTimeout(overlapTimer);
+          const ok = await playSynthChime(kind, volume);
+          if (!ok) unlockBtn.hidden = false;
+          done();
+        });
+      });
+    }
+
+    function measureAudioDurationSec(blobUrl) {
+      return new Promise((resolve) => {
+        if (!blobUrl) return resolve(0);
+        const a = new Audio();
+        a.preload = "metadata";
+        const timer = setTimeout(() => resolve(0), 4000);
+        a.addEventListener("loadedmetadata", () => {
+          clearTimeout(timer);
+          resolve(Number.isFinite(a.duration) ? a.duration : 0);
+        }, { once: true });
+        a.addEventListener("error", () => {
+          clearTimeout(timer);
+          resolve(0);
+        }, { once: true });
+        a.src = blobUrl;
+      });
+    }
+
+    function computeMinExpectedDurationSec(text) {
+      const clean = String(text || "").replace(/\[[^\]]{1,24}\]/g, " ").replace(/[^\p{L}\p{N}\s]/gu, " ").trim();
+      const words = clean.split(/\s+/).filter(Boolean).length;
+      return Math.max(0.85, Math.min(4.2, Number((words * 0.20).toFixed(2))));
+    }
+
+    async function fetchVerifiedVoiceBlobUrl(text, voiceId) {
+      const minDurSec = computeMinExpectedDurationSec(text);
+      let bestUrl = null;
+      let bestDur = 0;
+
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try {
+          const cleanRetryText = attempt === 1
+            ? text
+            : String(text || "").replace(/\[[^\]]{1,24}\]/g, " ").replace(/\s+/g, " ").trim();
+          const res = await fetch("/api/tts", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              text: cleanRetryText,
+              voice: voiceId || creatorVoiceConfig.defaultVoice || "alex",
+              speed: attempt > 1 ? Math.max(0.86, Number(creatorVoiceConfig.speed || 1.0) * 0.94) : Number(creatorVoiceConfig.speed || 1.0),
+              regenerate: attempt > 1,
+              attempt
+            })
+          });
+          if (!res.ok) continue;
+          const ct = res.headers.get("content-type") || "";
+          if (!ct.includes("audio")) continue;
+          const blob = await res.blob();
+          if (!blob.size) continue;
+          const url = URL.createObjectURL(blob);
+          const dur = await measureAudioDurationSec(url);
+          if (dur > bestDur) {
+            if (bestUrl) URL.revokeObjectURL(bestUrl);
+            bestUrl = url;
+            bestDur = dur;
+          } else {
+            URL.revokeObjectURL(url);
+          }
+          if (bestDur >= minDurSec) {
+            return { ok: true, url: bestUrl, durationSec: bestDur, minDurSec, attempts: attempt };
+          }
+        } catch { }
+      }
+
+      if (bestUrl && bestDur >= minDurSec * 0.72) {
+        return { ok: true, url: bestUrl, durationSec: bestDur, minDurSec, attempts: 3 };
+      }
+      if (bestUrl) URL.revokeObjectURL(bestUrl);
+      return { ok: false, url: null, durationSec: bestDur, minDurSec, attempts: 3 };
+    }
+
+    function playAudioSrc(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(false);
+        const audio = new Audio(src);
+        audio.volume = 1.0;
+        let finished = false;
+        const done = (ok) => {
+          if (finished) return;
+          finished = true;
+          resolve(ok);
+        };
+        audio.addEventListener("ended", () => done(true), { once: true });
+        audio.addEventListener("error", () => done(false), { once: true });
+        audio.play().catch(() => {
+          unlockBtn.hidden = false;
+          done(false);
+        });
+      });
+    }
+
+    function speakFallback(text) {
+      return new Promise((resolve) => {
+        if (!("speechSynthesis" in window)) return resolve();
+        try {
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = "pt-BR";
+          u.onend = () => resolve();
+          u.onerror = () => resolve();
+          speechSynthesis.speak(u);
+          setTimeout(resolve, 9000);
+        } catch {
+          resolve();
+        }
+      });
+    }
+
+    unlockBtn.addEventListener("click", () => {
+      unlockBtn.hidden = true;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        ctx.resume?.();
+      } catch { }
+    });
+
+    async function processNext() {
+      if (playing || !queue.length) return;
+      playing = true;
+      const alert = queue.shift();
+
+      const sender = String(alert.senderName || "Apoiador").trim();
+      const amountFmt = formatBRL(alert.amountCents);
+      const rawMsg = String(alert.messageText || "").trim();
+      const displayMsg = rawMsg.replace(/\[[^\]]{1,24}\]/g, "").replace(/\s+/g, " ").trim();
+      const spokenText = rawMsg
+        ? `${sender} mandou ${formatSpokenValue(alert.amountCents)}. ${rawMsg}`
+        : `${sender} mandou ${formatSpokenValue(alert.amountCents)}.`;
+
+      const style = params.get("style") || alert.alertStyle || creatorVoiceConfig.alertStyle || "leaf";
+      const soundKind = params.get("sound") || alert.alertSound || creatorVoiceConfig.alertSound || "streampix";
+      const soundVol = Number(creatorVoiceConfig.alertSoundVolume ?? 0.9);
+
+      const minCents = Number(creatorVoiceConfig.minVoiceCents || 0);
+      const shouldSpeak = alert.paymentMethod === "test" || Number(alert.amountCents || 0) >= minCents || Boolean(alert.voiceRecordingData && rawMsg);
+      const isPaidDonate = alert.id && !String(alert.id).startsWith("preview_") && alert.paymentMethod !== "test";
+
+      let ttsBlobUrl = null;
+      if (shouldSpeak && (!alert.voiceRecordingData || rawMsg)) {
+        const ttsCheck = await fetchVerifiedVoiceBlobUrl(spokenText, alert.voiceId);
+        if (ttsCheck.ok && ttsCheck.url) {
+          ttsBlobUrl = ttsCheck.url;
+        } else if (isPaidDonate && !alert.voiceRecordingData) {
+          // Áudio não saiu ou ficou muito curto diante do texto mesmo após regeneração:
+          // cancela a exibição desta donate quebrada e aciona salvaguarda/estorno no servidor!
+          try {
+            await fetch(`/api/alerts/${encodeURIComponent(alert.id)}/audio-failed`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                reason: `Áudio TTS insuficiente (${ttsCheck.durationSec.toFixed(2)}s < ${ttsCheck.minDurSec.toFixed(2)}s após ${ttsCheck.attempts} regenerações).`
+              })
+            });
+          } catch { }
+          playing = false;
+          processNext();
+          return;
+        }
+      }
+
+      // Prepara DOM do estilo escolhido
+      const activeEl = style === "floating" ? floatEl : leafEl;
+      leafEl.hidden = style === "floating";
+      floatEl.hidden = style !== "floating";
+
+      if (style === "floating") {
+        floatSender.textContent = sender;
+        floatAmount.textContent = amountFmt;
+        floatMsg.textContent = displayMsg;
+        floatMsg.hidden = !displayMsg;
+        floatAiPill.hidden = !shouldSpeak;
+      } else {
+        leafSender.textContent = sender;
+        leafAmount.textContent = amountFmt;
+        leafMsg.textContent = displayMsg;
+        leafMsg.hidden = !displayMsg;
+        leafAiRow.hidden = !shouldSpeak;
+      }
+
+      activeEl.classList.remove("stage-icon", "stage-open", "stage-exit");
+      void activeEl.offsetWidth;
+
+      const shownAt = Date.now();
+
+      // FASE 1 (0ms): Surge o emblema/ícone StreamPix + toca o efeito sonoro broadcast cristalino!
+      activeEl.classList.add("stage-icon");
+      const chimePromise = playChimeSound(soundKind, soundVol);
+
+      // FASE 2 (360ms): Expande o card branco para a direita (ou revela texto flutuante)
+      await new Promise((r) => setTimeout(r, 360));
+      activeEl.classList.add("stage-open");
+
+      // Aguarda o pico do efeito sonoro antes da voz de IA entrar limpa
+      await chimePromise;
+
+      // FASE 3: Leitura por voz IA ("Nome mandou X reais. Mensagem")
+      if (shouldSpeak) {
+        let playedOk = false;
+        if (ttsBlobUrl) {
+          playedOk = await playAudioSrc(ttsBlobUrl);
+          URL.revokeObjectURL(ttsBlobUrl);
+        }
+        if (!playedOk) {
+          await speakFallback(spokenText);
+        }
+      }
+
+      // Se o apoiador gravou áudio próprio, toca na sequência
+      if (alert.voiceRecordingData) {
+        await playAudioSrc(alert.voiceRecordingData);
+      }
+
+      // Exibição mínima confortável de 5 segundos na live
+      const elapsed = Date.now() - shownAt;
+      if (elapsed < 5000) {
+        await new Promise((r) => setTimeout(r, 5000 - elapsed));
+      }
+
+      // FASE 4: Fecha primeiro o corpo branco de volta p/ a logo, depois some o emblema
+      activeEl.classList.remove("stage-open");
+      await new Promise((r) => setTimeout(r, 460));
+      activeEl.classList.add("stage-exit");
+      await new Promise((r) => setTimeout(r, 380));
+      activeEl.classList.remove("stage-icon", "stage-exit");
+      activeEl.hidden = true;
+
+      if (alert.id && !String(alert.id).startsWith("preview_")) {
+        try {
+          await fetch(`/api/alerts/${encodeURIComponent(alert.id)}/played`, { method: "POST" });
+        } catch { }
+      }
+
+      await new Promise((r) => setTimeout(r, 500));
+      playing = false;
+      processNext();
+    }
+
+    if (isPreviewMode) {
+      document.body.classList.add("is-preview-bg");
+      const bar = document.querySelector("#preview-bar");
+      const styleBtn = document.querySelector("#btn-switch-style");
+      const soundBtn = document.querySelector("#btn-switch-sound");
+      bar.hidden = false;
+      const styles = [["leaf", "Estilo: Card Leaf"], ["floating", "Estilo: Clássico Flutuante"]];
+      const sounds = [["streampix", "Som: StreamPix Cristal"], ["coin", "Som: Pix Pop"], ["broadcast", "Som: Broadcast TV"], ["none", "Som: Desligado"]];
+      let sIdx = creatorVoiceConfig.alertStyle === "floating" ? 1 : 0;
+      let sndIdx = Math.max(0, sounds.findIndex(([k]) => k === creatorVoiceConfig.alertSound));
+      styleBtn.textContent = styles[sIdx][1];
+      soundBtn.textContent = sounds[sndIdx][1];
+
+      styleBtn.addEventListener("click", () => {
+        sIdx = (sIdx + 1) % styles.length;
+        creatorVoiceConfig.alertStyle = styles[sIdx][0];
+        styleBtn.textContent = styles[sIdx][1];
+      });
+      soundBtn.addEventListener("click", () => {
+        sndIdx = (sndIdx + 1) % sounds.length;
+        creatorVoiceConfig.alertSound = sounds[sndIdx][0];
+        soundBtn.textContent = sounds[sndIdx][1];
+        if (creatorVoiceConfig.alertSound !== "none") playChimeSound(creatorVoiceConfig.alertSound, 0.9);
+      });
+      document.querySelector("#btn-test-donate").addEventListener("click", () => {
+        queue.push({
+          id: `preview_${Date.now()}`,
+          senderName: "Coffe",
+          amountCents: 1000,
+          messageText: "Salve na live! Esse novo alerta do StreamPix ficou absurdo!",
+          paymentMethod: "test"
+        });
+        processNext();
+      });
+    }
+
+    async function pollAlerts() {
+      if (!handle) return;
+      try {
+        const res = await fetch(`/api/alerts/queue/${encodeURIComponent(handle)}?_=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => null);
+        if (!data?.ok || !Array.isArray(data.alerts)) return;
+        if (data.voiceConfig && typeof data.voiceConfig === "object") {
+          creatorVoiceConfig = { ...creatorVoiceConfig, ...data.voiceConfig };
+        }
+        for (const item of data.alerts) {
+          if (!seenIds.has(item.id)) {
+            seenIds.add(item.id);
+            queue.push(item);
+          }
+        }
+        processNext();
+      } catch { }
+    }
+
+    try {
+      const bc = new BroadcastChannel("streampix-alerts-sync");
+      bc.addEventListener("message", (ev) => {
+        if (ev.data?.type === "new-alert") pollAlerts();
+        if (ev.data?.type === "alert-style-updated" && ev.data?.config) {
+          creatorVoiceConfig = { ...creatorVoiceConfig, ...ev.data.config };
+        }
+      });
+    } catch { }
+
+    pollAlerts();
+    setInterval(pollAlerts, 2200);
+  </script>
+</body>
+
+</html>

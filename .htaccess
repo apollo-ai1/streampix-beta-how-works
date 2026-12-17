@@ -1,0 +1,41 @@
+# ============================================================================
+# StreamPix — Hostinger Apache / LiteSpeed Routing & Security (.htaccess)
+# Roteia /api/* para PHP + MySQL (YOUR_MYSQL_DATABASE_NAME) na mesma origem,
+# habilita rotas amigáveis /@criador e /overlay/* e protege arquivos sensíveis.
+# ============================================================================
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Preserva header Authorization em ambientes LiteSpeed / CGI / FastCGI (Hostinger)
+  RewriteCond %{HTTP:Authorization} .
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Bloqueia acesso HTTP direto a arquivos internos, banco SQLite, SQL e credenciais
+  RewriteRule ^servidor(?:/|$) - [F,L,NC]
+  RewriteRule ^api/config\.php$ - [F,L,NC]
+  RewriteRule ^local-server\.mjs$ - [F,L,NC]
+  RewriteRule ^cloudflare\.config\.ts$ - [F,L,NC]
+  RewriteRule \.(?:sql|db|db-shm|db-wal|env|mjs)$ - [F,L,NC]
+
+  # Todas as rotas /api/* vão para o roteador PHP + MySQL nativo
+  RewriteRule ^api(?:/.*)?$ api/index.php [QSA,L]
+
+  # Rotas institucionais e amigáveis de criadores e overlays OBS
+  RewriteRule ^termos/?$ termos.html [QSA,L]
+  RewriteRule ^privacidade/?$ privacidade.html [QSA,L]
+  RewriteRule ^ajuda/?$ ajuda.html [QSA,L]
+  RewriteRule ^(?:u/)?@[a-zA-Z0-9._-]+$ api/index.php [QSA,L]
+  RewriteRule ^overlay/qr/[^/]+$ overlay-qr.html [QSA,L]
+  RewriteRule ^overlay/promo/[^/]+$ overlay-qr.html [QSA,L]
+  RewriteRule ^overlay/alerts/[^/]+$ overlay-alerts.html [QSA,L]
+  RewriteRule ^overlay/ad/[^/]+$ overlay-ad.html [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+  <FilesMatch "^(overlay-qr|overlay-alerts|overlay-ad)\.html$">
+    Header set X-Robots-Tag "noindex, nofollow"
+  </FilesMatch>
+</IfModule>

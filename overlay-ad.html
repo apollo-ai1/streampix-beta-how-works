@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>StreamPix · Overlay OBS Anúncio Dinâmico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap">
+  <script src="/api-runtime.js?v=20261201s22"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: Inter, "Helvetica Neue", Arial, sans-serif;
+    }
+    .ad-stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      container-type: inline-size;
+      overflow: hidden;
+      background: transparent;
+    }
+    .ad-zone {
+      position: absolute;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+    .ad-zone[hidden] {
+      display: none !important;
+    }
+    .ad-zone-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+    }
+    .ad-zone-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+    }
+    .ad-item {
+      position: absolute;
+      box-sizing: border-box;
+      transform-origin: center center;
+    }
+    .ad-text-box {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      box-sizing: border-box;
+      overflow: hidden;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .ad-text-inner {
+      width: 100%;
+      line-height: 1.18;
+    }
+    .ad-text-box.is-marquee {
+      white-space: nowrap;
+    }
+    .ad-text-box.is-marquee .ad-text-inner {
+      display: inline-block;
+      width: auto;
+      padding-left: 100%;
+      animation: adMarquee 10s linear infinite;
+    }
+    @keyframes adMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+    .ad-anim-pulse {
+      animation: adPulse 2.4s ease-in-out infinite;
+    }
+    @keyframes adPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.035); }
+    }
+    .ad-anim-glow {
+      animation: adGlow 2.6s ease-in-out infinite;
+    }
+    @keyframes adGlow {
+      0%, 100% { filter: drop-shadow(0 0 0 rgba(20, 211, 224, 0)); }
+      50% { filter: drop-shadow(0 0 12px rgba(20, 211, 224, 0.78)); }
+    }
+    .ad-media {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ad-qr-card {
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3%;
+      padding: 6%;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+    }
+    .ad-qr-card.is-theme-dark {
+      background: #0b1120;
+      color: #f8fafc;
+      border: 1px solid rgba(20, 211, 224, 0.35);
+    }
+    .ad-qr-card.is-theme-minimal {
+      background: transparent;
+      box-shadow: none;
+      padding: 0;
+    }
+    .ad-qr-url {
+      width: 100%;
+      text-align: center;
+      font: 750 1cqw/1.15 Inter, sans-serif;
+      color: #0f172a;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ad-qr-card.is-theme-dark .ad-qr-url {
+      color: #67e8f9;
+    }
+    .ad-qr-svg {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      background: #ffffff;
+      border-radius: 5px;
+      overflow: hidden;
+    }
+    .ad-qr-svg svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ad-qr-caption {
+      font: 800 0.85cqw/1.15 Inter, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-align: center;
+      opacity: 0.88;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <main class="ad-stage" id="ad-stage">
+    <section class="ad-zone" id="zone-sidebar" hidden>
+      <img class="ad-zone-bg-img" id="sidebar-bg-img" alt="" hidden>
+      <div class="ad-zone-scrim" id="sidebar-scrim"></div>
+      <div id="sidebar-items"></div>
+    </section>
+    <section class="ad-zone" id="zone-footer" hidden>
+      <img class="ad-zone-bg-img" id="footer-bg-img" alt="" hidden>
+      <div class="ad-zone-scrim" id="footer-scrim"></div>
+      <div id="footer-items"></div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { generateQrSvg } from "/assets/qrcode-gen.js?v=20261201s18";
+
+    const STORAGE_KEY = "streampix-dynamic-ad-v1";
+    const m = location.pathname.match(/\/overlay\/ad\/([^/]+)$/i);
+    const params = new URLSearchParams(location.search);
+    const refHandle = decodeURIComponent(m ? m[1] : (params.get("u") || params.get("handle") || "seucanal")).replace(/^@/, "");
+
+    const clamp = (v, min, max) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : min;
+    };
+
+    const escapeHtml = (s) => String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+    const hexAlpha = (hex, alpha) => {
+      const clean = String(hex || "#0f172a").replace("#", "");
+      const full = clean.length === 3 ? clean.split("").map((c) => c + c).join("") : clean.padEnd(6, "0");
+      const n = parseInt(full.slice(0, 6), 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${clamp(alpha, 0, 1).toFixed(3)})`;
+    };
+
+    function buildZoneBg(z) {
+      const op = clamp(z?.opacity ?? 96, 0, 100) / 100;
+      if (z?.useGradient) {
+        return `linear-gradient(155deg, ${hexAlpha(z.bgColor, op)} 0%, ${hexAlpha(z.bgColor2 || z.bgColor, op)} 100%)`;
+      }
+      return hexAlpha(z?.bgColor, op);
+    }
+
+    function computeRects(cfg) {
+      const sideOn = Boolean(cfg.sidebar?.enabled);
+      const footOn = Boolean(cfg.footer?.enabled);
+      const side = cfg.sidebar?.side === "right" ? "right" : "left";
+      const sideW = clamp(cfg.sidebar?.widthPct ?? 22, 12, 42);
+      const footH = clamp(cfg.footer?.heightPct ?? 16, 8, 34);
+      const footFull = cfg.footer?.spanMode === "full";
+      return {
+        sidebarRect: sideOn ? { top: 0, height: footOn && footFull ? 100 - footH : 100, left: side === "left" ? 0 : 100 - sideW, width: sideW, side } : null,
+        footerRect: footOn ? { bottom: 0, height: footH, left: sideOn && !footFull && side === "left" ? sideW : 0, width: sideOn && !footFull ? 100 - sideW : 100 } : null
+      };
+    }
+
+    function renderElementHtml(el, handle) {
+      if (el.type === "text") {
+        const bgAlpha = clamp(el.bgOpacity ?? 85, 0, 100) / 100;
+        const bgStyle = el.bgEnabled
+          ? `background:${hexAlpha(el.bgColor || "#14d3e0", bgAlpha)};border-radius:${clamp(el.radius ?? 8, 0, 99)}px;padding:0.35em 0.7em;`
+          : `background:transparent;padding:0.1em 0.25em;`;
+        const shadow = el.shadow ? "text-shadow:0 2px 10px rgba(0,0,0,0.65);" : "";
+        const anim = el.anim === "pulse" ? "ad-anim-pulse" : el.anim === "glow" ? "ad-anim-glow" : "";
+        const marq = el.anim === "marquee" ? "is-marquee" : "";
+        const justify = el.align === "left" ? "flex-start" : el.align === "right" ? "flex-end" : "center";
+        return `
+          <div class="ad-text-box ${marq} ${anim}"
+            style="justify-content:${justify};text-align:${el.align || "center"};font-size:${clamp(el.fontSize || 1.5, 0.7, 5)}cqw;font-weight:${el.fontWeight || 700};font-family:${escapeHtml(el.fontFamily || "Inter, sans-serif")};color:${escapeHtml(el.color || "#ffffff")};${bgStyle}${shadow}">
+            <span class="ad-text-inner">${escapeHtml(el.text || "")}</span>
+          </div>`;
+      }
+      if (el.type === "image") {
+        if (!el.src) return "";
+        const fit = el.fit === "cover" ? "cover" : "contain";
+        const rad = clamp(el.radius ?? 8, 0, 50);
+        const shadow = el.shadow ? "filter:drop-shadow(0 6px 14px rgba(0,0,0,0.45));" : "";
+        const anim = el.anim === "pulse" ? "ad-anim-pulse" : "";
+        return `<img class="ad-media ${anim}" src="${escapeHtml(el.src)}" alt="" style="object-fit:${fit};border-radius:${rad}%;${shadow}">`;
+      }
+      if (el.type === "qrcode") {
+        const useCustom = el.qrSource === "custom" && String(el.customUrl || "").trim();
+        const donateUrl = `${location.origin}/@${encodeURIComponent(handle)}`;
+        const targetUrl = useCustom ? String(el.customUrl).trim() : donateUrl;
+        const host = ["localhost", "127.0.0.1"].includes(location.hostname) ? "streampix.investechsoftwares.com" : location.host;
+        const displayUrl = useCustom ? targetUrl.replace(/^https?:\/\//i, "").slice(0, 28) : `${host}/@${handle}`;
+        const svg = generateQrSvg(targetUrl, {
+          fg: "#000000",
+          bg: "#ffffff",
+          quietZone: 1,
+          centerIcon: el.centerIcon !== false,
+          iconHref: "/streampix-mark.png",
+          moduleStyle: el.moduleStyle || "fluid"
+        });
+        const themeClass = el.cardTheme === "dark" ? "is-theme-dark" : el.cardTheme === "minimal" ? "is-theme-minimal" : "";
+        const showUrl = el.showUrl !== false && el.cardTheme !== "minimal";
+        const caption = String(el.caption || "").trim();
+        return `
+          <div class="ad-qr-card ${themeClass}">
+            ${showUrl ? `<div class="ad-qr-url">${escapeHtml(displayUrl)}</div>` : ""}
+            <div class="ad-qr-svg">${svg}</div>
+            ${caption && el.cardTheme !== "minimal" ? `<div class="ad-qr-caption">${escapeHtml(caption)}</div>` : ""}
+          </div>`;
+      }
+      return "";
+    }
+
+    let lastHash = "";
+
+    function render(cfg, handle = refHandle) {
+      if (!cfg) return;
+      const hash = JSON.stringify({ cfg, handle });
+      if (hash === lastHash) return;
+      lastHash = hash;
+
+      const { sidebarRect, footerRect } = computeRects(cfg);
+      const sideEl = document.getElementById("zone-sidebar");
+      const footEl = document.getElementById("zone-footer");
+
+      if (sidebarRect) {
+        sideEl.hidden = false;
+        sideEl.style.top = `${sidebarRect.top}%`;
+        sideEl.style.height = `${sidebarRect.height}%`;
+        sideEl.style.left = `${sidebarRect.left}%`;
+        sideEl.style.width = `${sidebarRect.width}%`;
+        sideEl.style.background = buildZoneBg(cfg.sidebar);
+        sideEl.style.borderLeft = sidebarRect.side === "right" ? `${cfg.sidebar.borderWidth || 2}px solid ${cfg.sidebar.borderColor || "#14d3e0"}` : "none";
+        sideEl.style.borderRight = sidebarRect.side === "left" ? `${cfg.sidebar.borderWidth || 2}px solid ${cfg.sidebar.borderColor || "#14d3e0"}` : "none";
+        const bgImg = document.getElementById("sidebar-bg-img");
+        const scrim = document.getElementById("sidebar-scrim");
+        if (cfg.sidebar.bgImage) {
+          bgImg.hidden = false;
+          bgImg.src = cfg.sidebar.bgImage;
+          bgImg.style.objectFit = cfg.sidebar.bgFit || "cover";
+          bgImg.style.objectPosition = `${cfg.sidebar.bgPosX ?? 50}% ${cfg.sidebar.bgPosY ?? 50}%`;
+          scrim.style.background = hexAlpha(cfg.sidebar.bgScrimColor || "#050914", clamp(cfg.sidebar.bgScrimOpacity ?? 35, 0, 90) / 100);
+        } else {
+          bgImg.hidden = true;
+          scrim.style.background = "transparent";
+        }
+      } else {
+        sideEl.hidden = true;
+      }
+
+      if (footerRect) {
+        footEl.hidden = false;
+        footEl.style.bottom = "0";
+        footEl.style.height = `${footerRect.height}%`;
+        footEl.style.left = `${footerRect.left}%`;
+        footEl.style.width = `${footerRect.width}%`;
+        footEl.style.background = buildZoneBg(cfg.footer);
+        footEl.style.borderTop = `${cfg.footer.borderWidth || 2}px solid ${cfg.footer.borderColor || "#14d3e0"}`;
+        const bgImg = document.getElementById("footer-bg-img");
+        const scrim = document.getElementById("footer-scrim");
+        if (cfg.footer.bgImage) {
+          bgImg.hidden = false;
+          bgImg.src = cfg.footer.bgImage;
+          bgImg.style.objectFit = cfg.footer.bgFit || "cover";
+          bgImg.style.objectPosition = `${cfg.footer.bgPosX ?? 50}% ${cfg.footer.bgPosY ?? 50}%`;
+          scrim.style.background = hexAlpha(cfg.footer.bgScrimColor || "#050914", clamp(cfg.footer.bgScrimOpacity ?? 35, 0, 90) / 100);
+        } else {
+          bgImg.hidden = true;
+          scrim.style.background = "transparent";
+        }
+      } else {
+        footEl.hidden = true;
+      }
+
+      const sideItems = document.getElementById("sidebar-items");
+      const footItems = document.getElementById("footer-items");
+      sideItems.innerHTML = "";
+      footItems.innerHTML = "";
+
+      (cfg.elements || []).forEach((el) => {
+        if (el.visible === false) return;
+        const target = el.zone === "footer" ? footItems : sideItems;
+        if ((el.zone === "footer" && !footerRect) || (el.zone !== "footer" && !sidebarRect)) return;
+        const node = document.createElement("div");
+        node.className = "ad-item";
+        node.style.left = `${clamp(el.x, 0, 100)}%`;
+        node.style.top = `${clamp(el.y, 0, 100)}%`;
+        node.style.width = `${clamp(el.w, 4, 100)}%`;
+        node.style.height = `${clamp(el.h, 4, 100)}%`;
+        node.style.opacity = String(clamp(el.opacity ?? 100, 5, 100) / 100);
+        node.style.zIndex = String(Number(el.zIndex || 10));
+        node.style.transform = `translate(-50%, -50%) rotate(${Number(el.rotation || 0)}deg)`;
+        node.innerHTML = renderElementHtml(el, handle);
+        target.appendChild(node);
+      });
+    }
+
+    function readLocalFallback() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      } catch {
+        return null;
+      }
+    }
+
+    async function syncFromServer() {
+      try {
+        const res = await fetch(`/api/public/ad/${encodeURIComponent(refHandle)}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data?.ok && data.config) {
+            render(data.config, data.handle || refHandle);
+            return;
+          }
+        }
+      } catch {}
+      const localCfg = readLocalFallback();
+      if (localCfg) render(localCfg, refHandle);
+    }
+
+    const initialLocal = readLocalFallback();
+    if (initialLocal) render(initialLocal, refHandle);
+    syncFromServer();
+    setInterval(syncFromServer, 3000);
+
+    try {
+      const bc = new BroadcastChannel("streampix-ad-sync");
+      bc.onmessage = (ev) => {
+        if (ev.data?.config) render(ev.data.config, ev.data.handle || refHandle);
+        else syncFromServer();
+      };
+    } catch {}
+
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === STORAGE_KEY && ev.newValue) {
+        try { render(JSON.parse(ev.newValue), refHandle); } catch {}
+      }
+    });
+  </script>
+</body>
+</html>

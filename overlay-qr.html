@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>StreamPix · QR Code + Microcomercial OBS</title>
+  <script src="/api-runtime.js?v=20261201s23"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap">
+  <link rel="stylesheet" href="/assets/promo-bumper.css?v=20261201s23">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent !important;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: grid;
+      place-items: center;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body.is-corner-mode {
+      place-items: end;
+    }
+
+    body.is-preview-bg-dark {
+      background: radial-gradient(circle at 20% 20%, #172554 0%, #090d16 65%, #050810 100%) !important;
+    }
+
+    body.is-preview-bg-light {
+      background: #ffffff !important;
+    }
+
+    @keyframes spQrFloat {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-10px);
+      }
+    }
+
+    .obs-qr-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 370px;
+      min-height: 290px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+    }
+
+    body.is-corner-mode .obs-qr-stage {
+      place-items: end;
+      padding: 28px 30px;
+    }
+
+    /* Padrão LivePix: card branco compacto, nítido, alto contraste e leitura imediata na live */
+    .obs-qr-card {
+      width: 224px;
+      padding: 10px 11px 11px;
+      border-radius: 4px;
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+      transition: transform 240ms ease, opacity 240ms ease;
+    }
+
+    .obs-qr-card.is-corners-soft {
+      border-radius: 12px;
+    }
+
+    .obs-qr-card.is-corners-rounded {
+      border-radius: 20px;
+      padding: 13px 14px 14px;
+    }
+
+    .obs-qr-card.is-theme-dark {
+      width: 236px;
+      padding: 14px 14px 13px;
+      background: linear-gradient(180deg, rgba(13, 19, 32, 0.96) 0%, rgba(9, 13, 23, 0.98) 100%);
+      border: 1.5px solid rgba(20, 211, 224, 0.42);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), 0 0 28px rgba(20, 211, 224, 0.14);
+      color: #f8fafc;
+      gap: 9px;
+    }
+
+    .obs-qr-card.is-theme-minimal {
+      width: 212px;
+      padding: 8px;
+      gap: 5px;
+      background: #ffffff;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+    }
+
+    .obs-qr-card.is-floating {
+      animation: spQrFloat 3.6s ease-in-out infinite;
+    }
+
+    .obs-qr-url {
+      display: block;
+      width: 100%;
+      margin: 0;
+      padding: 1px 2px 0;
+      color: #111827;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .obs-qr-card.is-theme-dark .obs-qr-url {
+      width: auto;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(20, 211, 224, 0.14);
+      border: 1px solid rgba(20, 211, 224, 0.34);
+      color: #67e8f9;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .obs-qr-box {
+      position: relative;
+      width: 198px;
+      height: 198px;
+      padding: 0;
+      border-radius: 2px;
+      background: #ffffff;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+    }
+
+    .obs-qr-card.is-theme-dark .obs-qr-box {
+      width: 192px;
+      height: 192px;
+      padding: 6px;
+      border-radius: 14px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .obs-qr-box svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .obs-qr-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.015em;
+      color: #0f172a;
+      line-height: 1.2;
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .obs-qr-card.is-theme-dark .obs-qr-title {
+      color: #ffffff;
+    }
+
+    .obs-qr-desc {
+      margin: 0;
+      font-size: 11px;
+      font-weight: 500;
+      color: #475569;
+      line-height: 1.3;
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .obs-qr-card.is-theme-dark .obs-qr-desc {
+      color: #cbd5e1;
+    }
+
+    /* Barra de teste discreta (aparece SOMENTE quando ?preview=1 na URL) */
+    .preview-dock {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(9, 15, 28, 0.9);
+      border: 1px solid rgba(86, 246, 255, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      color: #f8fafc;
+      font-size: 12px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+    }
+
+    .preview-dock[hidden] {
+      display: none !important;
+    }
+
+    .preview-dock button {
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font: 700 11.5px/1 Inter, sans-serif;
+      cursor: pointer;
+    }
+
+    .preview-dock button.is-primary {
+      border-color: rgba(86, 246, 255, 0.6);
+      background: linear-gradient(135deg, #14d3e0, #2563eb);
+      color: #ffffff;
+    }
+
+    .preview-dock span {
+      padding: 0 4px;
+      color: #7dd3fc;
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="preview-dock" id="preview-dock" hidden>
+    <button type="button" class="is-primary" id="btn-trigger-promo">▶ Disparar microcomercial agora</button>
+    <button type="button" id="btn-bg-cycle">Fundo: Live escura</button>
+    <span id="next-promo-label">Próximo em 05:00</span>
+  </div>
+
+  <div class="obs-qr-stage" id="obs-qr-stage">
+    <article class="obs-qr-card" id="obs-qr-card" hidden>
+      <span class="obs-qr-url" id="obs-qr-url">streampix.investechsoftwares.com/@canal</span>
+      <div class="obs-qr-box" id="obs-qr-box">
+        <div id="obs-qr-svg" style="width:100%;height:100%;"></div>
+      </div>
+      <h1 class="obs-qr-title" id="obs-qr-title" hidden></h1>
+      <p class="obs-qr-desc" id="obs-qr-desc" hidden></p>
+    </article>
+  </div>
+
+  <script type="module">
+    import { generateQrSvg } from "/assets/qrcode-gen.js?v=20261201s18";
+    import { StreamPixPromoBumper, formatCountdownMMSS } from "/assets/promo-bumper.js?v=20261201s23";
+
+    const params = new URLSearchParams(location.search);
+    const isPromoPath = /^\/overlay\/promo\//i.test(location.pathname) || location.pathname.endsWith("/overlay-promo-qr.html");
+    const pathMatch = location.pathname.match(/^\/overlay\/(?:qr|promo)\/([^/]+)$/i);
+    const ref = decodeURIComponent(pathMatch?.[1] || params.get("ref") || params.get("u") || "apolloovr");
+
+    const modeCorner = params.get("mode") === "corner";
+    if (modeCorner) document.body.classList.add("is-corner-mode");
+
+    const isPreviewMode = params.get("preview") === "1";
+    const forcePromoParam = params.has("promo") ? params.get("promo") !== "0" : null;
+    const customInterval = params.has("interval") ? Number(params.get("interval")) : null;
+    const customDuration = params.has("duration") ? Number(params.get("duration")) : null;
+
+    const stageEl = document.querySelector("#obs-qr-stage");
+    const card = document.querySelector("#obs-qr-card");
+    const titleEl = document.querySelector("#obs-qr-title");
+    const descEl = document.querySelector("#obs-qr-desc");
+    const boxEl = document.querySelector("#obs-qr-box");
+    const svgWrap = document.querySelector("#obs-qr-svg");
+    const urlEl = document.querySelector("#obs-qr-url");
+
+    const promoBumper = new StreamPixPromoBumper({
+      stageEl,
+      qrCardEl: card,
+      iconSrc: "/streampix-mark.png",
+      cornerMode: modeCorner,
+      intervalSec: customInterval || 300,
+      durationSec: customDuration || 10,
+      enabled: forcePromoParam !== null ? forcePromoParam : isPromoPath
+    });
+
+    if (isPreviewMode) {
+      document.body.classList.add("is-preview-bg-dark");
+      const dock = document.querySelector("#preview-dock");
+      const nextLabel = document.querySelector("#next-promo-label");
+      const bgBtn = document.querySelector("#btn-bg-cycle");
+      dock.hidden = false;
+      document.querySelector("#btn-trigger-promo").addEventListener("click", () => {
+        promoBumper.triggerNow({ reschedule: promoBumper.enabled });
+      });
+      const bgs = [
+        { cls: "is-preview-bg-dark", label: "Fundo: Live escura" },
+        { cls: "is-preview-bg-light", label: "Fundo: Branco" },
+        { cls: "", label: "Fundo: Transparente OBS" }
+      ];
+      let bgIdx = 0;
+      bgBtn.addEventListener("click", () => {
+        bgIdx = (bgIdx + 1) % bgs.length;
+        document.body.classList.remove("is-preview-bg-dark", "is-preview-bg-light");
+        if (bgs[bgIdx].cls) document.body.classList.add(bgs[bgIdx].cls);
+        bgBtn.textContent = bgs[bgIdx].label;
+      });
+      setInterval(() => {
+        if (promoBumper.isPlaying) {
+          nextLabel.textContent = "No ar (10s)...";
+        } else if (promoBumper.nextTriggerAt > Date.now()) {
+          nextLabel.textContent = `Próximo em ${formatCountdownMMSS(promoBumper.nextTriggerAt - Date.now())}`;
+        } else {
+          nextLabel.textContent = "Ciclo manual";
+        }
+      }, 500);
+    }
+
+    let lastSignature = "";
+
+    function formatDisplayHost(handle) {
+      const host = location.host.includes("localhost") || location.host.includes("127.0.0.1")
+        ? "streampix.investechsoftwares.com"
+        : location.host;
+      return `${host}/@${handle}`;
+    }
+
+    function applyWidgetState(data) {
+      if (!data) return;
+      const cfg = data.config || {};
+      const handle = String(data.handle || ref || "seucanal").replace(/^@/, "");
+      const donateUrl = `${location.origin}/@${encodeURIComponent(handle)}`;
+      const sig = JSON.stringify({ handle, cfg, donateUrl });
+      if (sig === lastSignature) return;
+      lastSignature = sig;
+
+      const theme = ["livepix", "dark", "minimal"].includes(cfg.cardTheme) ? cfg.cardTheme : "livepix";
+      const corners = ["sharp", "soft", "rounded"].includes(cfg.corners) ? cfg.corners : "sharp";
+      const moduleStyle = ["fluid", "dots", "sharp"].includes(cfg.moduleStyle) ? cfg.moduleStyle : "fluid";
+      const showUrl = cfg.showUrl !== false && theme !== "minimal";
+      const centerIcon = cfg.centerIcon !== false;
+
+      card.classList.toggle("is-theme-dark", theme === "dark");
+      card.classList.toggle("is-theme-minimal", theme === "minimal");
+      card.classList.toggle("is-corners-soft", corners === "soft");
+      card.classList.toggle("is-corners-rounded", corners === "rounded");
+      card.classList.toggle("is-floating", cfg.motion === "float");
+
+      const titleText = String(cfg.displayTitle ?? "").trim();
+      const descText = String(cfg.description ?? "").trim();
+
+      titleEl.textContent = titleText;
+      titleEl.hidden = !titleText || theme === "minimal";
+      titleEl.style.fontSize = `${Number(cfg.titleSize || 13)}px`;
+      if (cfg.titleFont) titleEl.style.fontFamily = cfg.titleFont;
+
+      descEl.textContent = descText;
+      descEl.hidden = !descText || theme === "minimal";
+      descEl.style.fontSize = `${Number(cfg.descriptionSize || 11)}px`;
+      if (cfg.descriptionFont) descEl.style.fontFamily = cfg.descriptionFont;
+
+      urlEl.textContent = formatDisplayHost(handle);
+      urlEl.hidden = !showUrl;
+
+      svgWrap.innerHTML = generateQrSvg(donateUrl, {
+        fg: "#000000",
+        bg: "#ffffff",
+        quietZone: 1,
+        centerIcon,
+        iconHref: "/streampix-mark.png",
+        moduleStyle
+      });
+
+      const orderMap = {
+        url: urlEl,
+        qrcode: boxEl,
+        title: titleEl,
+        description: descEl
+      };
+      const order = Array.isArray(cfg.classicOrder) && cfg.classicOrder.length === 4
+        ? cfg.classicOrder
+        : ["url", "qrcode", "title", "description"];
+      order.forEach((key) => {
+        if (orderMap[key]) card.appendChild(orderMap[key]);
+      });
+
+      card.hidden = false;
+
+      // Configura o Microcomercial (5 min / 10s) respeitando URL ?promo=1 ou config salva
+      const shouldEnablePromo = forcePromoParam !== null
+        ? forcePromoParam
+        : (isPromoPath || cfg.promoBumperEnabled === true);
+      promoBumper.configure({
+        enabled: shouldEnablePromo,
+        intervalSec: customInterval || Number(cfg.promoIntervalSec) || 300,
+        durationSec: customDuration || Number(cfg.promoDurationSec) || 10
+      });
+    }
+
+    async function pollServer() {
+      if (!ref) return;
+      try {
+        const res = await fetch(`/api/public/widget/${encodeURIComponent(ref)}?_=${Date.now()}`, { cache: "no-store" });
+        if (res.ok) {
+          const data = await res.json();
+          if (data?.ok) {
+            applyWidgetState(data);
+            return;
+          }
+        }
+      } catch { }
+      if (!lastSignature && ref) {
+        applyWidgetState({
+          handle: ref.replace(/^@/, ""),
+          config: {
+            cardTheme: "livepix",
+            corners: "sharp",
+            moduleStyle: "fluid",
+            displayTitle: "",
+            showUrl: true,
+            centerIcon: true,
+            motion: "static",
+            classicOrder: ["url", "qrcode", "title", "description"],
+            promoBumperEnabled: isPromoPath
+          }
+        });
+      }
+    }
+
+    try {
+      const bc = new BroadcastChannel("streampix-widget-sync");
+      bc.addEventListener("message", (ev) => {
+        if (ev.data?.type === "widget-updated") pollServer();
+        if (ev.data?.type === "trigger-promo-now") promoBumper.triggerNow({ reschedule: promoBumper.enabled });
+      });
+    } catch { }
+
+    pollServer();
+    setInterval(pollServer, 2000);
+
+    if (promoBumper.enabled) {
+      promoBumper.startSchedule();
+    }
+
+    // Se ?demo=1 ou ?preview=1, dispara a 1ª demonstração após 1,2s para ver na hora!
+    if (params.get("demo") === "1" || isPreviewMode) {
+      setTimeout(() => promoBumper.triggerNow({ reschedule: promoBumper.enabled }), 1200);
+    }
+  </script>
+</body>
+
+</html>

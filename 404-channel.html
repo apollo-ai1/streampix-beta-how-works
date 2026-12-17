@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Canal não encontrado (404) · StreamPix</title>
+  <link rel="icon" type="image/png" href="/streampix-mark.png">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 0%, rgba(20, 211, 224, 0.12), #070b12 58%);
+      color: #f8fafc; display: grid; place-items: center; padding: 24px;
+    }
+    .box {
+      width: min(520px, 100%); text-align: center;
+      background: #0d1320; border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 22px; padding: 34px 26px; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .code {
+      display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 999px;
+      background: rgba(244, 63, 94, 0.16); border: 1px solid rgba(244, 63, 94, 0.36);
+      color: #fda4af; font-size: 12px; font-weight: 800; letter-spacing: 0.06em;
+    }
+    h1 { margin: 14px 0 8px; font-size: clamp(22px, 4vw, 28px); }
+    p { margin: 0 0 22px; font-size: 14px; color: #94a3b8; line-height: 1.6; }
+    .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    a {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 44px; padding: 0 18px; border-radius: 11px; text-decoration: none;
+      font-size: 13.5px; font-weight: 700;
+    }
+    .btn-primary { background: linear-gradient(135deg, #14d3e0, #10b981); color: #03191d; }
+    .btn-secondary { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0; }
+  </style>
+</head>
+<body>
+  <main class="box">
+    <span class="code"><i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i> ERRO 404</span>
+    <h1>Este canal não existe no StreamPix</h1>
+    <p>O endereço <strong id="missing-handle">informado</strong> não corresponde a nenhuma página pública de criador cadastrada. Por segurança, nenhum formulário de doação é exibido para canais inexistentes.</p>
+    <div class="actions">
+      <a class="btn-primary" href="/"><i class="fa-solid fa-house" aria-hidden="true"></i> Ir para o StreamPix</a>
+      <a class="btn-secondary" href="/ajuda"><i class="fa-solid fa-life-ring" aria-hidden="true"></i> Suporte</a>
+    </div>
+  </main>
+  <script>
+    (function () {
+      const m = location.pathname.match(/\/(?:u\/)?(@[a-z0-9._-]+)/i);
+      const el = document.getElementById("missing-handle");
+      if (el && m) el.textContent = m[1];
+    })();
+  </script>
+</body>
+</html>

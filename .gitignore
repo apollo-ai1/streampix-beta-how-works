@@ -1,0 +1,32 @@
+# Segredos & configurações locais
+.env
+.env.*
+!.env.example
+api/config.php
+
+# Bancos de dados locais & backups
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+servidor/data/
+backups/
+
+# Binários, downloads temporários e dependências
+node_modules/
+servidor/bin/
+servidor/Downloads/
+*.exe
+*.lnk
+*.log
+
+# Mídias pesadas locais
+comingmusics/*.mp3
+comingmusics/*.wav
+
+# Sistema operacional e IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

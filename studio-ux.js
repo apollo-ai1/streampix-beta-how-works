@@ -1,0 +1,1676 @@
+// StreamPix Studio UX (Beta Conectada ao Servidor — QR Clássico Estilo LivePix, Microcomercial Broadcast, Estúdio de Vozes IA & Overlays OBS)
+import { generateQrSvg } from "./assets/qrcode-gen.js?v=20261201s18";
+import { StreamPixPromoBumper } from "./assets/promo-bumper.js?v=20261201s23";
+
+const SESSION_KEY = "streampix-auth-session-v1";
+const TOKEN_KEY = "streampix-auth-token-v1";
+const LEDGER_KEY = "streampix-wallet-ledger";
+const CEO_EMAIL = "admin@example.com";
+
+function readSession() {
+  try {
+    return JSON.parse(localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+function getAuthToken() {
+  try { return localStorage.getItem(TOKEN_KEY) || sessionStorage.getItem(TOKEN_KEY) || ""; } catch { return ""; }
+}
+
+function getCreatorHandle(user = readSession()) {
+  const raw = String(user?.handle || user?.username || "").trim().replace(/^@/, "");
+  if (raw && raw.toLowerCase() !== "anonymous") return raw;
+  return "seucanal";
+}
+
+function isCeo(user = readSession()) {
+  if (!user) return false;
+  const email = String(user.email || "").trim().toLowerCase();
+  const role = String(user.role || "").trim().toLowerCase();
+  return email === CEO_EMAIL || role === "ceo" || role === "admin" || user.isCeo === true || user.isAdmin === true;
+}
+
+function formatBRL(cents) {
+  return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+function buildDonateUrl(handle = getCreatorHandle()) {
+  return `${location.origin}/@${encodeURIComponent(handle)}`;
+}
+
+function buildObsQrUrl(handle = getCreatorHandle()) {
+  return `${location.origin}/overlay/qr/${encodeURIComponent(handle)}`;
+}
+
+function buildObsAlertsUrl(handle = getCreatorHandle()) {
+  return `${location.origin}/overlay/alerts/${encodeURIComponent(handle)}`;
+}
+
+function buildObsAdUrl(handle = getCreatorHandle()) {
+  return `${location.origin}/overlay/ad/${encodeURIComponent(handle)}`;
+}
+
+function buildObsPromoUrl(handle = getCreatorHandle(), preview = false) {
+  return `${location.origin}/overlay/promo/${encodeURIComponent(handle)}${preview ? "?preview=1" : ""}`;
+}
+
+function openSpConfirmModal({
+  title = "Confirmar ação",
+  desc = "Deseja continuar?",
+  warning = "",
+  confirmText = "Confirmar",
+  cancelText = "Cancelar"
+} = {}) {
+  const modal = document.querySelector("#sp-confirm-modal");
+  if (!modal) return Promise.resolve(window.confirm(`${title}\n\n${desc}`));
+  const titleEl = modal.querySelector("#sp-confirm-title");
+  const descEl = modal.querySelector("#sp-confirm-desc");
+  const warnBox = modal.querySelector("#sp-confirm-warning-box");
+  const warnText = modal.querySelector("#sp-confirm-warning-text");
+  const okBtn = modal.querySelector("#sp-confirm-ok");
+  const cancelBtn = modal.querySelector("#sp-confirm-cancel");
+
+  if (titleEl) titleEl.textContent = title;
+  if (descEl) descEl.textContent = desc;
+  if (warnBox && warnText) {
+    warnBox.hidden = !warning;
+    warnText.textContent = warning || "";
+  }
+  if (okBtn) okBtn.innerHTML = `<i class="fa-solid fa-rotate-left" aria-hidden="true"></i> ${confirmText}`;
+  if (cancelBtn) cancelBtn.textContent = cancelText;
+
+  return new Promise((resolve) => {
+    const cleanup = (result) => {
+      modal.classList.remove("is-open");
+      modal.hidden = true;
+      document.removeEventListener("keydown", onKey);
+      modal.removeEventListener("click", onClick);
+      okBtn?.removeEventListener("click", onOk);
+      resolve(result);
+    };
+    const onKey = (ev) => {
+      if (ev.key === "Escape") { ev.preventDefault(); cleanup(false); }
+    };
+    const onClick = (ev) => {
+      if (ev.target.closest("[data-confirm-close]")) cleanup(false);
+    };
+    const onOk = () => cleanup(true);
+
+    modal.hidden = false;
+    requestAnimationFrame(() => modal.classList.add("is-open"));
+    document.addEventListener("keydown", onKey);
+    modal.addEventListener("click", onClick);
+    okBtn?.addEventListener("click", onOk);
+    setTimeout(() => cancelBtn?.focus(), 20);
+  });
+}
+window.StreamPixConfirm = openSpConfirmModal;
+
+function showQuickToast(msg) {
+  let toast = document.querySelector("#sp-auth-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "sp-auth-toast";
+    toast.className = "sp-toast";
+    toast.setAttribute("role", "status");
+    document.body.appendChild(toast);
+  }
+  toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${msg}</span>`;
+  toast.classList.add("is-visible");
+  clearTimeout(toast._timer);
+  toast._timer = setTimeout(() => toast.classList.remove("is-visible"), 3200);
+}
+
+function openWithdrawDirect() {
+  const btn = document.querySelector("#nav-withdraw") || [...document.querySelectorAll("#submenu-wallet .nav-subitem")].find((el) =>
+    el.textContent.trim().toLowerCase().includes("sacar")
+  );
+  btn?.click();
+  autoSelectPixWithdraw();
+}
+
+function autoSelectPixWithdraw() {
+  setTimeout(() => {
+    const withdrawSection = document.querySelector(".withdraw-content");
+    if (!withdrawSection || withdrawSection.hidden) return;
+    const pixMethodBtn = withdrawSection.querySelector('.withdraw-method[data-withdraw-method="pix"]');
+    if (pixMethodBtn && pixMethodBtn.getAttribute("aria-pressed") !== "true") {
+      pixMethodBtn.click();
+    }
+  }, 30);
+}
+
+function openQrCodeWidgetDirect() {
+  if (typeof window.StreamPixOpenWidgetEditor === "function") {
+    window.StreamPixOpenWidgetEditor("qrcode");
+    setTimeout(renderLiveQrPreviewSvg, 30);
+    return;
+  }
+  document.querySelector("#nav-widgets")?.click();
+}
+
+function openDynamicAdWidgetDirect() {
+  if (typeof window.StreamPixOpenWidgetEditor === "function") {
+    window.StreamPixOpenWidgetEditor("dynamic_ad");
+    return;
+  }
+  document.querySelector("#nav-widgets")?.click();
+}
+
+const QR_PREFS_STORAGE_KEY = "streampix-qr-studio-prefs-v2";
+const VOICE_PREFS_STORAGE_KEY = "streampix-voice-studio-prefs-v1";
+
+const DEFAULT_QR_STATE = {
+  cardTheme: "livepix",
+  moduleStyle: "fluid",
+  corners: "sharp",
+  motion: "static",
+  showUrl: true,
+  centerIcon: true,
+  promoBumperEnabled: false,
+  promoIntervalSec: 300,
+  promoDurationSec: 10
+};
+
+let qrStudioState = (() => {
+  try {
+    return { ...DEFAULT_QR_STATE, ...JSON.parse(localStorage.getItem(QR_PREFS_STORAGE_KEY) || "{}") };
+  } catch {
+    return { ...DEFAULT_QR_STATE };
+  }
+})();
+
+function formatDisplayHost(handle = getCreatorHandle()) {
+  const host = ["localhost", "127.0.0.1"].includes(location.hostname) ? "streampix.investechsoftwares.com" : location.host;
+  return `${host}/@${handle}`;
+}
+
+function syncQrStudioVisuals() {
+  const wrap = document.querySelector("#qrcode-live-svg");
+  const previewCard = document.querySelector("#qrcode-preview-card");
+  const urlEl = document.querySelector("#qrcode-preview-url");
+  const titleEl = document.querySelector("#qrcode-preview-title");
+  const descEl = document.querySelector("#qrcode-preview-description");
+  const obsUrlDisplay = document.querySelector("#obs-qr-url-display");
+
+  const handle = getCreatorHandle();
+  const donateUrl = buildDonateUrl(handle);
+  if (obsUrlDisplay) obsUrlDisplay.textContent = buildObsQrUrl(handle);
+
+  if (wrap) {
+    wrap.innerHTML = generateQrSvg(donateUrl, {
+      fg: "#000000",
+      bg: "#ffffff",
+      quietZone: 1,
+      centerIcon: qrStudioState.centerIcon !== false,
+      iconHref: "streampix-mark.png",
+      moduleStyle: qrStudioState.moduleStyle || "fluid"
+    });
+  }
+
+  const displayHost = formatDisplayHost(handle);
+  document.querySelectorAll(".qrcode-preview-url").forEach((el) => {
+    el.textContent = displayHost;
+  });
+
+  if (previewCard) {
+    const theme = qrStudioState.cardTheme || "livepix";
+    const corners = qrStudioState.corners || "sharp";
+    previewCard.classList.toggle("is-theme-dark", theme === "dark");
+    previewCard.classList.toggle("is-theme-minimal", theme === "minimal");
+    previewCard.classList.toggle("is-corners-soft", corners === "soft");
+    previewCard.classList.toggle("is-corners-rounded", corners === "rounded");
+    previewCard.classList.toggle("is-floating", qrStudioState.motion === "float");
+
+    const showUrl = qrStudioState.showUrl !== false && theme !== "minimal";
+    if (urlEl) urlEl.hidden = !showUrl;
+    if (theme === "minimal") {
+      if (titleEl) titleEl.hidden = true;
+      if (descEl) descEl.hidden = true;
+    } else {
+      const tVal = (document.querySelector("#qrcode-display-title")?.value || "").trim();
+      const dVal = (document.querySelector("#qrcode-description")?.value || "").trim();
+      if (titleEl) titleEl.hidden = !tVal;
+      if (descEl) descEl.hidden = !dVal;
+    }
+  }
+}
+
+function renderLiveQrPreviewSvg() {
+  syncQrStudioVisuals();
+}
+
+function applyQrStateToControls() {
+  const syncSeg = (selector, attr, val) => {
+    document.querySelectorAll(selector).forEach((btn) => {
+      const active = btn.dataset[attr] === val;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", String(active));
+    });
+  };
+  syncSeg("#qr-theme-group .qr-seg-btn", "qrTheme", qrStudioState.cardTheme);
+  syncSeg("#qr-module-group .qr-seg-btn", "qrModule", qrStudioState.moduleStyle);
+  syncSeg("#qr-corners-group .qr-seg-btn", "qrCorners", qrStudioState.corners);
+  const motionSelect = document.querySelector("#qrcode-motion-select");
+  if (motionSelect) motionSelect.value = qrStudioState.motion === "float" ? "float" : "static";
+  const showUrlCb = document.querySelector("#qrcode-show-url");
+  if (showUrlCb) showUrlCb.checked = qrStudioState.showUrl !== false;
+  const centerIconCb = document.querySelector("#qrcode-center-icon");
+  if (centerIconCb) centerIconCb.checked = qrStudioState.centerIcon !== false;
+  const promoEnabledCb = document.querySelector("#qrcode-promo-enabled");
+  if (promoEnabledCb) promoEnabledCb.checked = qrStudioState.promoBumperEnabled === true;
+  const promoIntSel = document.querySelector("#qrcode-promo-interval");
+  if (promoIntSel) promoIntSel.value = String(qrStudioState.promoIntervalSec || 300);
+  syncQrStudioVisuals();
+}
+
+async function hydrateWidgetsFromServer() {
+  const tok = getAuthToken();
+  if (!tok) return;
+  try {
+    const res = await fetch("/api/widgets", { headers: { authorization: `Bearer ${tok}` } });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    if (!data?.ok || !Array.isArray(data.widgets)) return;
+
+    const latestQr = data.widgets.find((w) => w.type === "qrcode");
+    if (latestQr?.config) {
+      const c = latestQr.config;
+      qrStudioState = {
+        cardTheme: ["livepix", "dark", "minimal"].includes(c.cardTheme) ? c.cardTheme : "livepix",
+        moduleStyle: ["fluid", "dots", "sharp"].includes(c.moduleStyle) ? c.moduleStyle : "fluid",
+        corners: ["sharp", "soft", "rounded"].includes(c.corners) ? c.corners : "sharp",
+        motion: c.motion === "float" ? "float" : "static",
+        showUrl: c.showUrl !== false,
+        centerIcon: c.centerIcon !== false,
+        promoBumperEnabled: c.promoBumperEnabled === true,
+        promoIntervalSec: Number(c.promoIntervalSec) || 300,
+        promoDurationSec: Number(c.promoDurationSec) || 10
+      };
+      try { localStorage.setItem(QR_PREFS_STORAGE_KEY, JSON.stringify(qrStudioState)); } catch {}
+      const nameIn = document.querySelector("#qrcode-widget-name");
+      const titleIn = document.querySelector("#qrcode-display-title");
+      const descIn = document.querySelector("#qrcode-description");
+      if (nameIn && latestQr.name) nameIn.value = latestQr.name;
+      if (titleIn && typeof c.displayTitle === "string") titleIn.value = c.displayTitle;
+      if (descIn && typeof c.description === "string") descIn.value = c.description;
+      if (Array.isArray(c.classicOrder) && c.classicOrder.length === 4) {
+        window.StreamPixSetQrOrder?.(c.classicOrder);
+      }
+      applyQrStateToControls();
+    }
+
+    const latestVoice = data.widgets.find((w) => w.type === "alert" || w.type === "alerts_voice");
+    if (latestVoice?.config) {
+      window.StreamPixHydrateVoicePrefs?.(latestVoice.config);
+    }
+
+    const latestAd = data.widgets.find((w) => w.type === "dynamic_ad" || w.config?.widgetSubtype === "dynamic_ad");
+    if (latestAd?.config) {
+      window.StreamPixHydrateDynamicAd?.(latestAd);
+    }
+  } catch {}
+}
+
+function initObsRealtimeWidgets() {
+  const motionSelect = document.querySelector("#qrcode-motion-select");
+  const showUrlCb = document.querySelector("#qrcode-show-url");
+  const centerIconCb = document.querySelector("#qrcode-center-icon");
+  const promoEnabledCb = document.querySelector("#qrcode-promo-enabled");
+  const promoIntSel = document.querySelector("#qrcode-promo-interval");
+  const qrForm = document.querySelector("#qrcode-settings-form");
+  const stage = document.querySelector("#qrcode-preview-stage");
+  const previewCard = document.querySelector("#qrcode-preview-card");
+
+  const previewPromoBumper = stage && previewCard
+    ? new StreamPixPromoBumper({
+        stageEl: stage,
+        qrCardEl: previewCard,
+        iconSrc: "streampix-mark.png",
+        compact: true,
+        intervalSec: 300,
+        durationSec: 10,
+        enabled: false
+      })
+    : null;
+
+  const persistLocalQr = () => {
+    try { localStorage.setItem(QR_PREFS_STORAGE_KEY, JSON.stringify(qrStudioState)); } catch {}
+  };
+
+  document.querySelectorAll("#qr-theme-group .qr-seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      qrStudioState.cardTheme = btn.dataset.qrTheme || "livepix";
+      persistLocalQr();
+      applyQrStateToControls();
+    });
+  });
+
+  document.querySelectorAll("#qr-module-group .qr-seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      qrStudioState.moduleStyle = btn.dataset.qrModule || "fluid";
+      persistLocalQr();
+      applyQrStateToControls();
+    });
+  });
+
+  document.querySelectorAll("#qr-corners-group .qr-seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      qrStudioState.corners = btn.dataset.qrCorners || "sharp";
+      persistLocalQr();
+      applyQrStateToControls();
+    });
+  });
+
+  motionSelect?.addEventListener("change", () => {
+    qrStudioState.motion = motionSelect.value === "float" ? "float" : "static";
+    persistLocalQr();
+    syncQrStudioVisuals();
+  });
+
+  showUrlCb?.addEventListener("change", () => {
+    qrStudioState.showUrl = showUrlCb.checked;
+    persistLocalQr();
+    syncQrStudioVisuals();
+  });
+
+  centerIconCb?.addEventListener("change", () => {
+    qrStudioState.centerIcon = centerIconCb.checked;
+    persistLocalQr();
+    syncQrStudioVisuals();
+  });
+
+  promoEnabledCb?.addEventListener("change", () => {
+    qrStudioState.promoBumperEnabled = promoEnabledCb.checked;
+    persistLocalQr();
+  });
+
+  promoIntSel?.addEventListener("change", () => {
+    qrStudioState.promoIntervalSec = Number(promoIntSel.value) || 300;
+    persistLocalQr();
+  });
+
+  document.querySelector("#qr-test-promo-btn")?.addEventListener("click", () => {
+    previewPromoBumper?.triggerNow({ reschedule: false });
+    try {
+      const bc = new BroadcastChannel("streampix-widget-sync");
+      bc.postMessage({ type: "trigger-promo-now", handle: getCreatorHandle() });
+      bc.close();
+    } catch {}
+    showQuickToast("Microcomercial StreamPix disparado na prévia (10s)!");
+  });
+
+  document.querySelectorAll(".qr-bg-btn[data-stage-bg]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const mode = btn.dataset.stageBg;
+      document.querySelectorAll(".qr-bg-btn[data-stage-bg]").forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      stage?.classList.toggle("is-stream-bg", mode === "stream");
+    });
+  });
+
+  window.addEventListener("streampix:qr-preview-sync", syncQrStudioVisuals);
+  applyQrStateToControls();
+
+  // Ao salvar/aplicar no app StreamPix, persiste no servidor e atualiza o OBS em tempo real
+  qrForm?.addEventListener("submit", async () => {
+    const tok = getAuthToken();
+    const orderItems = [...document.querySelectorAll("#qrcode-order-list [data-order-key]")].map((el) => el.dataset.orderKey);
+    const body = {
+      widgetType: "qrcode",
+      name: document.querySelector("#qrcode-widget-name")?.value.trim() || "qrcode-live",
+      config: {
+        cardStyle: "classic",
+        cardTheme: qrStudioState.cardTheme || "livepix",
+        moduleStyle: qrStudioState.moduleStyle || "fluid",
+        corners: qrStudioState.corners || "sharp",
+        showUrl: qrStudioState.showUrl !== false,
+        centerIcon: qrStudioState.centerIcon !== false,
+        displayTitle: document.querySelector("#qrcode-display-title")?.value.trim() || "",
+        description: document.querySelector("#qrcode-description")?.value.trim() || "",
+        motion: motionSelect?.value === "float" ? "float" : "static",
+        titleSize: Number(document.querySelector("#qrcode-title-size")?.value || 13),
+        titleFont: document.querySelector("#qrcode-title-font")?.value || "Inter, 'Helvetica Neue', Arial, sans-serif",
+        descriptionSize: Number(document.querySelector("#qrcode-description-size")?.value || 11),
+        descriptionFont: document.querySelector("#qrcode-description-font")?.value || "Inter, 'Helvetica Neue', Arial, sans-serif",
+        classicOrder: orderItems.length === 4 ? orderItems : ["url", "qrcode", "title", "description"],
+        promoBumperEnabled: promoEnabledCb ? promoEnabledCb.checked : Boolean(qrStudioState.promoBumperEnabled),
+        promoIntervalSec: Number(promoIntSel?.value || qrStudioState.promoIntervalSec || 300),
+        promoDurationSec: 10
+      }
+    };
+
+    if (tok) {
+      try {
+        const res = await fetch("/api/widgets", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${tok}`
+          },
+          body: JSON.stringify(body)
+        });
+        if (res.ok) {
+          showQuickToast("QR Code aplicado! A tela do OBS foi atualizada em tempo real.");
+        }
+      } catch {}
+    }
+
+    try {
+      const bc = new BroadcastChannel("streampix-widget-sync");
+      bc.postMessage({ type: "widget-updated", handle: getCreatorHandle() });
+      bc.close();
+    } catch {}
+  });
+
+  // Botão Voltar ao padrão no QR Code (com confirmação centralizada avisando exclusão do padrão atual)
+  document.querySelector("#qrcode-reset-default-btn")?.addEventListener("click", async () => {
+    const confirmed = await openSpConfirmModal({
+      title: "Voltar ao padrão do QR Code?",
+      desc: "Ao voltar ao padrão, o padrão atual configurado por você será excluído permanentemente e substituído pela aparência original do StreamPix.",
+      warning: "Serão restaurados: tema Branco clássico, módulos fluidos, cantos retos, animação estática, link no topo, ícone centralizado e textos opcionais limpos.",
+      confirmText: "Excluir atual e voltar ao padrão",
+      cancelText: "Manter atual"
+    });
+    if (!confirmed) return;
+
+    qrStudioState = { ...DEFAULT_QR_STATE };
+    persistLocalQr();
+    window.StreamPixResetQrLocalForm?.();
+    applyQrStateToControls();
+
+    const tok = getAuthToken();
+    if (tok) {
+      try {
+        await fetch("/api/widgets", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${tok}`
+          },
+          body: JSON.stringify({
+            widgetType: "qrcode",
+            name: "qrcode-live",
+            config: {
+              cardStyle: "classic",
+              cardTheme: "livepix",
+              moduleStyle: "fluid",
+              corners: "sharp",
+              showUrl: true,
+              centerIcon: true,
+              displayTitle: "",
+              description: "",
+              motion: "static",
+              titleSize: 13,
+              titleFont: "Inter, 'Helvetica Neue', Arial, sans-serif",
+              descriptionSize: 11,
+              descriptionFont: "Inter, 'Helvetica Neue', Arial, sans-serif",
+              classicOrder: ["url", "qrcode", "title", "description"]
+            }
+          })
+        });
+      } catch {}
+    }
+
+    try {
+      const bc = new BroadcastChannel("streampix-widget-sync");
+      bc.postMessage({ type: "widget-updated", handle: getCreatorHandle() });
+      bc.close();
+    } catch {}
+    showQuickToast("Padrão atual excluído! QR Code restaurado ao padrão original.");
+  });
+
+  // Botões do Hub OBS e Dock de prévia
+  document.querySelector("#hub-open-qr-editor")?.addEventListener("click", openQrCodeWidgetDirect);
+  document.querySelector("#hub-open-dynamic-ad")?.addEventListener("click", openDynamicAdWidgetDirect);
+  document.querySelector("#hub-open-voices-studio")?.addEventListener("click", () => {
+    document.querySelector("#nav-alerts")?.click();
+    setTimeout(() => {
+      document.querySelector("#voice-studio-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  });
+
+  document.addEventListener("click", async (event) => {
+    const openBtn = event.target.closest("[data-obs-open]");
+    if (openBtn) {
+      const kind = openBtn.dataset.obsOpen;
+      const handle = getCreatorHandle();
+      const targetUrl = kind === "alerts"
+        ? buildObsAlertsUrl(handle)
+        : kind === "ad"
+          ? buildObsAdUrl(handle)
+          : kind === "promo"
+            ? buildObsPromoUrl(handle, true)
+            : buildObsQrUrl(handle);
+      window.open(targetUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+
+    const copyBtn = event.target.closest("[data-obs-copy]");
+    if (copyBtn) {
+      const kind = copyBtn.dataset.obsCopy;
+      const handle = getCreatorHandle();
+      const targetUrl = kind === "alerts"
+        ? buildObsAlertsUrl(handle)
+        : kind === "ad"
+          ? buildObsAdUrl(handle)
+          : kind === "promo"
+            ? buildObsPromoUrl(handle, false)
+            : buildObsQrUrl(handle);
+      try { await navigator.clipboard.writeText(targetUrl); } catch {}
+      showQuickToast(
+        kind === "alerts"
+          ? "Link OBS do Notificador de Alertas copiado!"
+          : kind === "ad"
+            ? "Link OBS do Anúncio Dinâmico (Beta) copiado!"
+            : kind === "promo"
+              ? "Link OBS do QR Code + Microcomercial (5 em 5 min) copiado!"
+              : "Link OBS do QR Code sem fundo copiado!"
+      );
+      return;
+    }
+
+    const testBtn = event.target.closest("[data-obs-test]");
+    if (testBtn) {
+      const tok = getAuthToken();
+      if (!tok) {
+        window.StreamPixAuth?.open("login");
+        return;
+      }
+      const orig = testBtn.innerHTML;
+      testBtn.disabled = true;
+      testBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Enviando...</span>`;
+      try {
+        const activeVoice = window.StreamPixGetVoicePrefs?.()?.defaultVoice || "alex";
+        const res = await fetch("/api/alerts/test", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            authorization: `Bearer ${tok}`
+          },
+          body: JSON.stringify({
+            senderName: "Apoiador",
+            value: 10,
+            messageText: "Salve na live! Alerta com leitura por voz ativo.",
+            voiceId: activeVoice
+          })
+        });
+        if (res.ok) {
+          try {
+            const bc = new BroadcastChannel("streampix-alerts-sync");
+            bc.postMessage({ type: "new-alert", handle: getCreatorHandle() });
+            bc.close();
+          } catch {}
+          showQuickToast("Alerta de teste enviado para o notificador OBS!");
+          syncAlertsFromServer();
+        }
+      } catch {}
+      testBtn.disabled = false;
+      testBtn.innerHTML = orig;
+    }
+  });
+}
+
+// ============================================================================
+// ESTÚDIO DE VOZES IA (CATÁLOGO 8 VOZES PT-BR, PRÉVIA AO VIVO & CONFIG CRIADOR)
+// ============================================================================
+const FALLBACK_VOICES = [
+  { id: "alex",     label: "Alex",            desc: "Masculina · Natural e clara",       category: "classic",    categoryLabel: "Clássica",   sample: "Salve na live! Valeu demais pelo apoio!" },
+  { id: "clara",    label: "Clara",           desc: "Feminina · Expressiva e leve",      category: "classic",    categoryLabel: "Clássica",   sample: "Obrigada pelo carinho! Tamo junto na live!" },
+  { id: "lucas",    label: "Lucas",           desc: "Masculina · Grave e firme",         category: "classic",    categoryLabel: "Clássica",   sample: "Jogada absurda! Manda um salve pro chat!" },
+  { id: "sofia",    label: "Sofia",           desc: "Feminina · Suave e calma",          category: "classic",    categoryLabel: "Clássica",   sample: "Apoiando o canal via StreamPix com taxa zero." },
+  { id: "marina",   label: "Marina",          desc: "Feminina · Carismática de estúdio", category: "expressive", categoryLabel: "Expressiva", sample: "Que live incrível! Bora bater a meta de hoje!" },
+  { id: "bruno",    label: "Bruno",           desc: "Masculina · Jovem e animada",       category: "expressive", categoryLabel: "Expressiva", sample: "Cheguei na live! Solta o som e manda um salve!" },
+  { id: "narrador", label: "Narrador Épico",  desc: "Grave dramático estilo cinema",     category: "character",  categoryLabel: "Personagem", sample: "Em uma live lendária, um novo apoiador acaba de entrar para a história!" },
+  { id: "locutor",  label: "Locutor de Live", desc: "Empolgado estilo arena e rádio",    category: "character",  categoryLabel: "Personagem", sample: "Atenção chat! Acabou de pintar apoio ao vivo na tela!" }
+];
+
+function initVoiceStudio() {
+  const grid = document.querySelector("#voice-studio-grid");
+  if (!grid) return;
+
+  const filterWrap = document.querySelector("#voice-filter-pills");
+  const counterEl = document.querySelector("#voice-enabled-counter");
+  const testTextInput = document.querySelector("#voice-test-text");
+  const speedRange = document.querySelector("#voice-speed-range");
+  const speedOutput = document.querySelector("#voice-speed-output");
+  const minAmountSelect = document.querySelector("#voice-min-amount");
+  const saveStatus = document.querySelector("#voice-save-status");
+  const saveBtn = document.querySelector("#voice-save-prefs-btn");
+  const testObsBtn = document.querySelector("#voice-test-obs-btn");
+
+  let catalog = [...FALLBACK_VOICES];
+  let activeFilter = "all";
+  let currentAudio = null;
+  let playingVoiceId = null;
+
+  const defaultPrefs = {
+    defaultVoice: "alex",
+    enabledVoices: FALLBACK_VOICES.map((v) => v.id),
+    speed: 1.0,
+    minVoiceCents: 100,
+    testText: testTextInput?.value || "",
+    alertStyle: "leaf",
+    alertSound: "streampix",
+    alertSoundVolume: 0.9
+  };
+
+  let prefs = (() => {
+    try {
+      return { ...defaultPrefs, ...JSON.parse(localStorage.getItem(VOICE_PREFS_STORAGE_KEY) || "{}") };
+    } catch {
+      return { ...defaultPrefs };
+    }
+  })();
+
+  const ALERT_SOUND_FILES = {
+    streampix: "assets/media/alert-chime-streampix.mp3",
+    coin: "assets/media/alert-chime-coin.mp3",
+    broadcast: "assets/media/alert-chime-broadcast.mp3"
+  };
+
+  const playAlertChimePreview = (kind = prefs.alertSound || "streampix", vol = prefs.alertSoundVolume ?? 0.9) => {
+    if (!kind || kind === "none") return;
+    const src = ALERT_SOUND_FILES[kind] || ALERT_SOUND_FILES.streampix;
+    const a = new Audio(src);
+    a.volume = Math.max(0.05, Math.min(1, Number(vol) || 0.9));
+    a.play().catch(() => {});
+  };
+
+  const alertStyleBtns = [...document.querySelectorAll("#alert-style-grid .alert-style-option")];
+  const alertSoundSelect = document.querySelector("#alert-sound-select");
+  const alertSoundVol = document.querySelector("#alert-sound-volume");
+  const alertSoundVolOut = document.querySelector("#alert-sound-volume-output");
+  const prevLeafEl = document.querySelector("#sp-prev-leaf");
+  const prevFloatEl = document.querySelector("#sp-prev-floating");
+  const prevLeafMsg = document.querySelector("#sp-prev-leaf-msg");
+  const prevFloatMsg = document.querySelector("#sp-prev-float-msg");
+  const stageStyleBadge = document.querySelector("#alert-stage-style-badge");
+
+  const syncAlertDesignUI = () => {
+    const st = prefs.alertStyle === "floating" ? "floating" : "leaf";
+    alertStyleBtns.forEach((b) => {
+      const act = b.dataset.alertStyle === st;
+      b.classList.toggle("is-active", act);
+      b.setAttribute("aria-pressed", String(act));
+    });
+    if (alertSoundSelect) alertSoundSelect.value = prefs.alertSound || "streampix";
+    const volPct = Math.round(Math.max(0.1, Math.min(1, Number(prefs.alertSoundVolume ?? 0.9))) * 100);
+    if (alertSoundVol) alertSoundVol.value = String(volPct);
+    if (alertSoundVolOut) alertSoundVolOut.textContent = `${volPct}%`;
+    if (prevLeafEl) prevLeafEl.hidden = st === "floating";
+    if (prevFloatEl) prevFloatEl.hidden = st !== "floating";
+    if (stageStyleBadge) stageStyleBadge.textContent = st === "floating" ? "Clássico Flutuante" : "Card Leaf";
+    const rawMsg = (testTextInput?.value || "").trim().replace(/^[^.]+\.\s*/, "");
+    const cleanMsg = rawMsg.replace(/\[[^\]]{1,24}\]/g, "").replace(/\s+/g, " ").trim();
+    const sampleMsg = cleanMsg || "Salve na live! Esse novo alerta ficou absurdo!";
+    if (prevLeafMsg) prevLeafMsg.textContent = sampleMsg;
+    if (prevFloatMsg) prevFloatMsg.textContent = sampleMsg;
+  };
+
+  let simTimers = [];
+  const runAlertSimulation = () => {
+    simTimers.forEach(clearTimeout);
+    simTimers = [];
+    syncAlertDesignUI();
+    const st = prefs.alertStyle === "floating" ? "floating" : "leaf";
+    const el = st === "floating" ? prevFloatEl : prevLeafEl;
+    if (!el) return;
+    el.classList.remove("stage-icon", "stage-open");
+    void el.offsetWidth;
+    playAlertChimePreview(prefs.alertSound || "streampix", prefs.alertSoundVolume ?? 0.9);
+    simTimers.push(setTimeout(() => el.classList.add("stage-icon"), 40));
+    simTimers.push(setTimeout(() => el.classList.add("stage-open"), 380));
+  };
+
+  alertStyleBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      prefs.alertStyle = btn.dataset.alertStyle === "floating" ? "floating" : "leaf";
+      saveLocalPrefs();
+      runAlertSimulation();
+      if (saveStatus) saveStatus.textContent = "Alterações prontas para salvar.";
+    });
+  });
+
+  alertSoundSelect?.addEventListener("change", () => {
+    prefs.alertSound = alertSoundSelect.value || "streampix";
+    saveLocalPrefs();
+    playAlertChimePreview(prefs.alertSound, prefs.alertSoundVolume ?? 0.9);
+    if (saveStatus) saveStatus.textContent = "Alterações prontas para salvar.";
+  });
+
+  alertSoundVol?.addEventListener("input", () => {
+    const pct = Number(alertSoundVol.value || 90);
+    prefs.alertSoundVolume = Math.round(pct) / 100;
+    if (alertSoundVolOut) alertSoundVolOut.textContent = `${pct}%`;
+    saveLocalPrefs();
+  });
+
+  document.querySelector("#alert-sound-preview-btn")?.addEventListener("click", () => {
+    if (prefs.alertSound === "none") {
+      showQuickToast("Efeito sonoro está desativado. Escolha um som para ouvir.");
+      return;
+    }
+    playAlertChimePreview(prefs.alertSound || "streampix", prefs.alertSoundVolume ?? 0.9);
+  });
+
+  document.querySelector("#alert-simulate-btn")?.addEventListener("click", runAlertSimulation);
+
+  document.querySelector("#alert-open-preview-obs")?.addEventListener("click", () => {
+    const h = getCreatorHandle();
+    const st = prefs.alertStyle === "floating" ? "floating" : "leaf";
+    const snd = prefs.alertSound || "streampix";
+    window.open(`${location.origin}/overlay/alerts/${encodeURIComponent(h)}?preview=1&style=${encodeURIComponent(st)}&sound=${encodeURIComponent(snd)}`, "_blank", "noopener,noreferrer");
+  });
+
+  const saveLocalPrefs = () => {
+    try { localStorage.setItem(VOICE_PREFS_STORAGE_KEY, JSON.stringify(prefs)); } catch {}
+  };
+
+  const stopAudio = () => {
+    if (currentAudio) {
+      try { currentAudio.pause(); } catch {}
+      if (currentAudio._objUrl) {
+        try { URL.revokeObjectURL(currentAudio._objUrl); } catch {}
+      }
+      currentAudio = null;
+    }
+    playingVoiceId = null;
+    grid.querySelectorAll(".voice-mini-btn[data-preview-voice]").forEach((b) => {
+      b.classList.remove("is-playing");
+      b.innerHTML = `<i class="fa-solid fa-play" aria-hidden="true"></i><span>Ouvir</span>`;
+    });
+  };
+
+  const renderGrid = () => {
+    const enabledSet = new Set(prefs.enabledVoices || []);
+    if (counterEl) {
+      const cnt = enabledSet.size;
+      counterEl.textContent = `${cnt} ${cnt === 1 ? "voz ativa" : "vozes ativas"} para doadores`;
+    }
+    const visible = activeFilter === "all" ? catalog : catalog.filter((v) => v.category === activeFilter);
+    grid.innerHTML = visible.map((v) => {
+      const isEnabled = enabledSet.has(v.id);
+      const isDef = prefs.defaultVoice === v.id;
+      const isPlaying = playingVoiceId === v.id;
+      const catCls = v.category === "expressive" ? " is-expressive" : v.category === "character" ? " is-character" : "";
+      const iconCls = v.category === "character" ? "fa-masks-theater" : v.category === "expressive" ? "fa-sparkles fa-wand-magic-sparkles" : "fa-microphone-lines";
+      return `
+        <article class="voice-item-card${isDef ? " is-default" : ""}${!isEnabled ? " is-disabled" : ""}" role="listitem" data-voice-card="${v.id}">
+          <div class="voice-item-top">
+            <span class="voice-item-avatar${catCls}" aria-hidden="true"><i class="fa-solid ${iconCls}"></i></span>
+            <div class="voice-item-meta">
+              <strong>${v.label}</strong>
+              <small>${v.desc}</small>
+            </div>
+          </div>
+          <span class="voice-item-tag${catCls}">${v.categoryLabel || "Clássica"}</span>
+          <div class="voice-item-actions">
+            <button type="button" class="voice-mini-btn${isPlaying ? " is-playing" : ""}" data-preview-voice="${v.id}">
+              <i class="fa-solid ${isPlaying ? "fa-stop" : "fa-play"}" aria-hidden="true"></i>
+              <span>${isPlaying ? "Parar" : "Ouvir"}</span>
+            </button>
+            <button type="button" class="voice-mini-btn${isDef ? " is-default-active" : ""}" data-default-voice="${v.id}" title="Definir ${v.label} como voz padrão">
+              <i class="fa-solid fa-star" aria-hidden="true"></i>
+              <span>${isDef ? "Padrão" : "Usar"}</span>
+            </button>
+            <input type="checkbox" class="voice-toggle-check" data-toggle-voice="${v.id}" ${isEnabled ? "checked" : ""} aria-label="Liberar voz ${v.label} para doadores" title="Liberar para doadores">
+          </div>
+        </article>
+      `;
+    }).join("");
+  };
+
+  grid.addEventListener("click", async (e) => {
+    const previewBtn = e.target.closest("[data-preview-voice]");
+    if (previewBtn) {
+      const vid = previewBtn.dataset.previewVoice;
+      if (playingVoiceId === vid) {
+        stopAudio();
+        return;
+      }
+      stopAudio();
+      playingVoiceId = vid;
+      previewBtn.classList.add("is-playing");
+      previewBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Gerando...</span>`;
+      const voiceObj = catalog.find((v) => v.id === vid);
+      const customText = (testTextInput?.value || "").trim();
+      const textToSpeak = customText || voiceObj?.sample || "Salve na live! Testando a voz do StreamPix.";
+      try {
+        const res = await fetch("/api/tts", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: textToSpeak, voice: vid, speed: Number(prefs.speed || 1.0) })
+        });
+        if (playingVoiceId !== vid) return;
+        if (res.ok && (res.headers.get("content-type") || "").includes("audio")) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const audio = new Audio(url);
+          audio._objUrl = url;
+          currentAudio = audio;
+          previewBtn.innerHTML = `<i class="fa-solid fa-stop" aria-hidden="true"></i><span>Parar</span>`;
+          audio.addEventListener("ended", stopAudio, { once: true });
+          audio.addEventListener("error", stopAudio, { once: true });
+          await audio.play();
+          return;
+        }
+        showQuickToast("Não foi possível gerar prévia de voz agora. Tente novamente.");
+      } catch {
+        showQuickToast("Erro de conexão ao gerar prévia da voz.");
+      }
+      stopAudio();
+      return;
+    }
+
+    const defBtn = e.target.closest("[data-default-voice]");
+    if (defBtn) {
+      const vid = defBtn.dataset.defaultVoice;
+      prefs.defaultVoice = vid;
+      const set = new Set(prefs.enabledVoices || []);
+      set.add(vid);
+      prefs.enabledVoices = [...set];
+      saveLocalPrefs();
+      renderGrid();
+      if (saveStatus) saveStatus.textContent = "Alterações prontas para salvar.";
+    }
+  });
+
+  grid.addEventListener("change", (e) => {
+    const toggle = e.target.closest("[data-toggle-voice]");
+    if (!toggle) return;
+    const vid = toggle.dataset.toggleVoice;
+    const set = new Set(prefs.enabledVoices || []);
+    if (toggle.checked) {
+      set.add(vid);
+    } else {
+      if (set.size <= 1) {
+        toggle.checked = true;
+        showQuickToast("Mantenha pelo menos 1 voz ativa para seus apoiadores.");
+        return;
+      }
+      set.delete(vid);
+      if (prefs.defaultVoice === vid) prefs.defaultVoice = [...set][0];
+    }
+    prefs.enabledVoices = [...set];
+    saveLocalPrefs();
+    renderGrid();
+    if (saveStatus) saveStatus.textContent = "Alterações prontas para salvar.";
+  });
+
+  filterWrap?.addEventListener("click", (e) => {
+    const pill = e.target.closest("[data-voice-filter]");
+    if (!pill) return;
+    activeFilter = pill.dataset.voiceFilter || "all";
+    filterWrap.querySelectorAll(".voice-filter-pill").forEach((p) => {
+      const act = p === pill;
+      p.classList.toggle("is-active", act);
+      p.setAttribute("aria-pressed", String(act));
+    });
+    renderGrid();
+  });
+
+  const syncControlInputs = () => {
+    if (speedRange) speedRange.value = String(Number(prefs.speed || 1.0).toFixed(2));
+    if (speedOutput) speedOutput.textContent = `${Number(prefs.speed || 1.0).toFixed(2)}x`;
+    if (minAmountSelect) minAmountSelect.value = String(prefs.minVoiceCents ?? 100);
+    if (testTextInput && prefs.testText) testTextInput.value = prefs.testText;
+    syncAlertDesignUI();
+  };
+
+  speedRange?.addEventListener("input", () => {
+    prefs.speed = Number(speedRange.value || 1.0);
+    if (speedOutput) speedOutput.textContent = `${prefs.speed.toFixed(2)}x`;
+    saveLocalPrefs();
+  });
+
+  minAmountSelect?.addEventListener("change", () => {
+    prefs.minVoiceCents = Number(minAmountSelect.value || 100);
+    saveLocalPrefs();
+  });
+
+  testTextInput?.addEventListener("input", () => {
+    prefs.testText = testTextInput.value;
+    saveLocalPrefs();
+    syncAlertDesignUI();
+  });
+
+  saveBtn?.addEventListener("click", async () => {
+    const tok = getAuthToken();
+    saveLocalPrefs();
+    if (!tok) {
+      if (saveStatus) saveStatus.textContent = "Salvo localmente. Entre na conta para sincronizar com sua página.";
+      showQuickToast("Preferências de voz salvas!");
+      return;
+    }
+    const orig = saveBtn.innerHTML;
+    saveBtn.disabled = true;
+    saveBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Salvando...</span>`;
+    try {
+      const res = await fetch("/api/widgets", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+        body: JSON.stringify({
+          widgetType: "alert",
+          name: "alerts-voice-prefs",
+          config: prefs
+        })
+      });
+      if (res.ok) {
+        if (saveStatus) saveStatus.textContent = "Visual, som e vozes sincronizados com sua página /@handle e OBS!";
+        try {
+          const bc = new BroadcastChannel("streampix-alerts-sync");
+          bc.postMessage({ type: "alert-style-updated", config: prefs });
+          bc.close();
+        } catch {}
+        showQuickToast("Visual do alerta, som e vozes IA salvos no OBS!");
+      }
+    } catch {}
+    saveBtn.disabled = false;
+    saveBtn.innerHTML = orig;
+  });
+
+  testObsBtn?.addEventListener("click", async () => {
+    const tok = getAuthToken();
+    if (!tok) {
+      window.StreamPixAuth?.open("login");
+      return;
+    }
+    const orig = testObsBtn.innerHTML;
+    testObsBtn.disabled = true;
+    testObsBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Enviando...</span>`;
+    try {
+      const msg = (testTextInput?.value || "").trim() || "Salve na live! Alerta com voz de IA ativo no StreamPix.";
+      const res = await fetch("/api/alerts/test", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+        body: JSON.stringify({
+          senderName: "Apoiador",
+          value: Math.max(1, Math.round((prefs.minVoiceCents || 1000) / 100)),
+          messageText: msg,
+          voiceId: prefs.defaultVoice || "alex"
+        })
+      });
+      if (res.ok) {
+        try {
+          const bc = new BroadcastChannel("streampix-alerts-sync");
+          bc.postMessage({ type: "new-alert", handle: getCreatorHandle() });
+          bc.close();
+        } catch {}
+        showQuickToast(`Alerta de teste enviado com a voz ${catalog.find((v) => v.id === prefs.defaultVoice)?.label || "selecionada"}!`);
+        syncAlertsFromServer();
+      }
+    } catch {}
+    testObsBtn.disabled = false;
+    testObsBtn.innerHTML = orig;
+  });
+
+  window.StreamPixGetVoicePrefs = () => ({ ...prefs });
+  window.StreamPixHydrateVoicePrefs = (serverCfg) => {
+    if (!serverCfg || typeof serverCfg !== "object") return;
+    prefs = { ...prefs, ...serverCfg };
+    saveLocalPrefs();
+    syncControlInputs();
+    renderGrid();
+  };
+
+  syncControlInputs();
+  renderGrid();
+
+  // Carrega catálogo atualizado do servidor
+  fetch("/api/voices")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (d?.ok && Array.isArray(d.voices) && d.voices.length) {
+        catalog = d.voices;
+        renderGrid();
+      }
+    })
+    .catch(() => {});
+}
+
+function initTopbarSidebarToggle() {
+  const topBtn = document.querySelector("#topbar-sidebar-toggle");
+  const edgeBtn = document.querySelector("#sidebar-edge-toggle");
+  if (!topBtn || !edgeBtn) return;
+
+  const sync = () => {
+    const collapsed = document.body.classList.contains("sidebar-collapsed");
+    topBtn.setAttribute("aria-expanded", String(!collapsed));
+    topBtn.setAttribute("aria-label", collapsed ? "Expandir menu lateral" : "Recolher menu lateral");
+    topBtn.title = collapsed ? "Expandir menu lateral" : "Recolher menu lateral";
+  };
+
+  topBtn.addEventListener("click", () => {
+    edgeBtn.click();
+    sync();
+  });
+
+  const observer = new MutationObserver(sync);
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  sync();
+}
+
+function initSidebarBalanceActions() {
+  const depositBtn = document.querySelector("#sidebar-quick-deposit");
+  const withdrawBtn = document.querySelector("#sidebar-quick-withdraw");
+  depositBtn?.addEventListener("click", () => {
+    document.querySelector("#header-pix-deposit")?.click();
+  });
+  withdrawBtn?.addEventListener("click", openWithdrawDirect);
+  document.querySelector("#nav-withdraw")?.addEventListener("click", autoSelectPixWithdraw);
+
+  document.querySelector("#widget-create-button")?.addEventListener("click", () => {
+    setTimeout(() => {
+      const qrOpt = document.querySelector('.widget-type-option[data-widget-type="qrcode"]');
+      const advBtn = document.querySelector("#widget-advance-button");
+      if (qrOpt && !qrOpt.closest("[hidden]")) {
+        qrOpt.click();
+        setTimeout(() => {
+          if (advBtn && !advBtn.hidden) advBtn.click();
+          setTimeout(renderLiveQrPreviewSvg, 40);
+        }, 25);
+      }
+    }, 25);
+  });
+}
+
+function initCreatorLinkBar() {
+  const handleEl = document.querySelector("#studio-creator-handle");
+  const urlWrap = document.querySelector("#studio-creator-url-text");
+  const copyBtn = document.querySelector("#studio-copy-link");
+  const openPageBtn = document.querySelector("#studio-open-donate-page");
+  const qrBtn = document.querySelector("#studio-open-qr-widget");
+  const testPixBtn = document.querySelector("#studio-test-pix");
+  if (!handleEl) return;
+
+  const syncHandle = (user = readSession()) => {
+    const handle = getCreatorHandle(user);
+    if (urlWrap) {
+      urlWrap.innerHTML = `${location.host}/<span id="studio-creator-handle">@${handle}</span>`;
+    } else {
+      handleEl.textContent = `@${handle}`;
+    }
+    renderLiveQrPreviewSvg();
+  };
+
+  syncHandle();
+  window.addEventListener("streampix:auth-change", (e) => {
+    syncHandle(e.detail || null);
+    syncAlertsFromServer();
+    hydrateWidgetsFromServer();
+  });
+
+  copyBtn?.addEventListener("click", async () => {
+    const url = buildDonateUrl();
+    try { await navigator.clipboard.writeText(url); } catch {}
+    const orig = copyBtn.innerHTML;
+    copyBtn.classList.add("is-copied");
+    copyBtn.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i><span>Link copiado!</span>';
+    clearTimeout(copyBtn._timer);
+    copyBtn._timer = setTimeout(() => {
+      copyBtn.classList.remove("is-copied");
+      copyBtn.innerHTML = orig;
+    }, 2000);
+  });
+
+  openPageBtn?.addEventListener("click", () => {
+    window.open(buildDonateUrl(), "_blank", "noopener,noreferrer");
+  });
+
+  qrBtn?.addEventListener("click", openQrCodeWidgetDirect);
+  testPixBtn?.addEventListener("click", () => {
+    document.querySelector("#header-pix-deposit")?.click();
+  });
+}
+
+function initContextualChips() {
+  const bar = document.querySelector("#studio-chips-bar");
+  const prevBtn = document.querySelector("#studio-chips-prev");
+  const nextBtn = document.querySelector("#studio-chips-next");
+  const moreBtn = document.querySelector("#studio-chips-more-btn");
+  const moreMenu = document.querySelector("#studio-chips-more-menu");
+  if (!bar) return;
+
+  const chips = [
+    { id: "overview", label: "Visão Geral", icon: "fa-house", action: () => document.querySelector("#nav-home")?.click() },
+    { id: "deposit", label: "Depositar PIX", icon: "fa-bolt", action: () => document.querySelector("#header-pix-deposit")?.click() },
+    { id: "alerts", label: "Alertas", icon: "fa-bell", action: () => document.querySelector("#nav-alerts")?.click() },
+    { id: "widgets", label: "Widgets OBS", icon: "fa-qrcode", action: () => document.querySelector("#nav-widgets")?.click() },
+    { id: "statement", label: "Extrato", icon: "fa-receipt", action: () => document.querySelector("#nav-statement")?.click() },
+    { id: "withdraw", label: "Sacar PIX", icon: "fa-money-bill-transfer", action: openWithdrawDirect },
+    { id: "messages", label: "Mensagens", icon: "fa-comment-dots", action: () => document.querySelector("#nav-incentive-messages")?.click() },
+    { id: "profile", label: "Meu Perfil", icon: "fa-circle-user", action: () => document.querySelector("#nav-profile-settings")?.click() },
+    { id: "ad", label: "Anúncio Dinâmico", icon: "fa-clapperboard", action: openDynamicAdWidgetDirect },
+    { id: "ai", label: "StreamPix IA", icon: "fa-wand-magic-sparkles", action: () => document.querySelector("#nav-ai-assistant")?.click() }
+  ];
+
+  let activeId = "overview";
+  let page = 0;
+
+  const getPageSize = () => (window.innerWidth <= 1040 ? 4 : 5);
+  const getTotalPages = () => Math.max(1, Math.ceil(chips.length / getPageSize()));
+
+  const closeMoreMenu = () => {
+    if (!moreMenu || !moreBtn) return;
+    moreMenu.hidden = true;
+    moreBtn.setAttribute("aria-expanded", "false");
+  };
+
+  const renderMoreMenu = () => {
+    if (!moreMenu) return;
+    moreMenu.innerHTML = "";
+    const header = document.createElement("div");
+    header.className = "sp-dropdown-heading";
+    header.textContent = "Todas as opções";
+    moreMenu.appendChild(header);
+
+    chips.forEach((chip) => {
+      const item = document.createElement("button");
+      item.type = "button";
+      item.className = `sp-dropdown-item${chip.id === activeId ? " is-active" : ""}`;
+      item.setAttribute("role", "menuitem");
+      item.innerHTML = `<i class="fa-solid ${chip.icon}" aria-hidden="true"></i><span>${chip.label}</span>`;
+      item.addEventListener("click", () => {
+        closeMoreMenu();
+        chip.action();
+      });
+      moreMenu.appendChild(item);
+    });
+
+    const divider = document.createElement("div");
+    divider.className = "sp-dropdown-divider";
+    moreMenu.appendChild(divider);
+
+    const openPageItem = document.createElement("button");
+    openPageItem.type = "button";
+    openPageItem.className = "sp-dropdown-item";
+    openPageItem.setAttribute("role", "menuitem");
+    openPageItem.innerHTML = '<i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Abrir página /@canal</span>';
+    openPageItem.addEventListener("click", () => {
+      closeMoreMenu();
+      window.open(buildDonateUrl(), "_blank", "noopener,noreferrer");
+    });
+    moreMenu.appendChild(openPageItem);
+  };
+
+  const renderPage = () => {
+    const pageSize = getPageSize();
+    const totalPages = getTotalPages();
+    if (page >= totalPages) page = totalPages - 1;
+    if (page < 0) page = 0;
+    const start = page * pageSize;
+    const visibleChips = chips.slice(start, start + pageSize);
+
+    bar.replaceChildren(...visibleChips.map((chip) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `studio-chip${chip.id === activeId ? " is-active" : ""}`;
+      btn.dataset.studioChip = chip.id;
+      btn.innerHTML = `<i class="fa-solid ${chip.icon}" aria-hidden="true"></i><span>${chip.label}</span>`;
+      btn.addEventListener("click", chip.action);
+      return btn;
+    }));
+
+    if (prevBtn) {
+      prevBtn.hidden = page === 0;
+      prevBtn.disabled = page === 0;
+    }
+    if (nextBtn) {
+      const hasNext = page < totalPages - 1;
+      nextBtn.hidden = !hasNext;
+      nextBtn.disabled = !hasNext;
+      nextBtn.setAttribute("title", hasNext ? `Ver mais opções (${chips.length - (start + visibleChips.length)})` : "Fim das opções");
+    }
+    renderMoreMenu();
+  };
+
+  prevBtn?.addEventListener("click", () => {
+    if (page > 0) {
+      page -= 1;
+      renderPage();
+    }
+  });
+
+  nextBtn?.addEventListener("click", () => {
+    const totalPages = getTotalPages();
+    page = page < totalPages - 1 ? page + 1 : 0;
+    renderPage();
+  });
+
+  moreBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!moreMenu) return;
+    const willOpen = moreMenu.hidden;
+    document.querySelectorAll(".sp-dropdown-menu:not([hidden])").forEach((m) => {
+      m.hidden = true;
+      const b = document.querySelector(`[aria-controls="${m.id}"]`);
+      b?.setAttribute("aria-expanded", "false");
+    });
+    moreMenu.hidden = !willOpen;
+    moreBtn.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  const syncActiveChip = () => {
+    const title = (document.querySelector("#section-title")?.textContent || "").trim().toLowerCase();
+    const map = [
+      ["visão geral", "overview"],
+      ["alertas", "alerts"],
+      ["mensagens", "messages"],
+      ["sacar", "withdraw"],
+      ["extrato", "statement"],
+      ["anúncio dinâmico", "ad"],
+      ["widget", "widgets"],
+      ["qr code", "widgets"],
+      ["perfil", "profile"]
+    ];
+    activeId = map.find(([key]) => title.includes(key))?.[1] || "";
+    const activeIdx = chips.findIndex((c) => c.id === activeId);
+    if (activeIdx >= 0) {
+      const targetPage = Math.floor(activeIdx / getPageSize());
+      if (targetPage !== page) page = targetPage;
+    }
+    renderPage();
+  };
+
+  window.addEventListener("resize", renderPage);
+  const titleNode = document.querySelector("#section-title");
+  if (titleNode) {
+    new MutationObserver(syncActiveChip).observe(titleNode, { childList: true, characterData: true, subtree: true });
+  }
+  syncActiveChip();
+}
+
+function initCompactOptionMenus() {
+  // 1. Sidebar "Mais opções >" collapsible drawer
+  const moreToggle = document.querySelector("#nav-more-toggle");
+  const moreDrawer = document.querySelector("#submenu-more");
+  const setMoreOpen = (open) => {
+    if (!moreToggle || !moreDrawer) return;
+    moreToggle.setAttribute("aria-expanded", String(open));
+    moreDrawer.classList.toggle("is-open", open);
+    moreDrawer.setAttribute("aria-hidden", String(!open));
+  };
+  moreToggle?.addEventListener("click", () => {
+    const expanded = moreToggle.getAttribute("aria-expanded") === "true";
+    setMoreOpen(!expanded);
+  });
+  document.querySelector("#nav-quick-donate-page")?.addEventListener("click", () => {
+    window.open(buildDonateUrl(), "_blank", "noopener,noreferrer");
+  });
+  document.querySelector("#nav-quick-dynamic-ad")?.addEventListener("click", openDynamicAdWidgetDirect);
+
+  // Auto-open "Mais opções" drawer when an item inside becomes active
+  const sideNav = document.querySelector("#side-navigation");
+  if (sideNav && moreDrawer) {
+    new MutationObserver(() => {
+      if (moreDrawer.querySelector('[aria-current="page"]')) setMoreOpen(true);
+    }).observe(sideNav, { attributes: true, subtree: true, attributeFilter: ["aria-current"] });
+  }
+
+  // 2. Creator bar "Mais ações" dropdown
+  const creatorMoreBtn = document.querySelector("#studio-creator-more-btn");
+  const creatorMoreMenu = document.querySelector("#studio-creator-more-menu");
+  const closeAllDropdowns = () => {
+    document.querySelectorAll(".sp-dropdown-menu:not([hidden])").forEach((menu) => {
+      menu.hidden = true;
+      const ctrl = document.querySelector(`[aria-controls="${menu.id}"]`);
+      ctrl?.setAttribute("aria-expanded", "false");
+    });
+  };
+
+  creatorMoreBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (!creatorMoreMenu) return;
+    const willOpen = creatorMoreMenu.hidden;
+    closeAllDropdowns();
+    creatorMoreMenu.hidden = !willOpen;
+    creatorMoreBtn.setAttribute("aria-expanded", String(willOpen));
+  });
+
+  creatorMoreMenu?.addEventListener("click", (e) => {
+    const item = e.target.closest(".sp-dropdown-item");
+    if (!item) return;
+    closeAllDropdowns();
+    if (item.id === "studio-open-alerts-obs") document.querySelector("#nav-alerts")?.click();
+    else if (item.id === "studio-open-ad-widget") openDynamicAdWidgetDirect();
+    else if (item.id === "studio-quick-withdraw-menu") openWithdrawDirect();
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest(".sp-dropdown-wrap")) closeAllDropdowns();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeAllDropdowns();
+  });
+}
+
+function initDatePresets() {
+  const buttons = [...document.querySelectorAll(".date-preset-btn[data-range-days]")];
+  if (!buttons.length) return;
+
+  buttons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const days = Number(btn.dataset.rangeDays || 30);
+      buttons.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-pressed", String(active));
+      });
+      window.StreamPixSetDateRangeDays?.(days);
+    });
+  });
+
+  document.querySelector("#calendar-days")?.addEventListener("click", () => {
+    setTimeout(() => {
+      const label = (document.querySelector("#date-range-label")?.textContent || "").trim();
+      buttons.forEach((b) => {
+        const d = Number(b.dataset.rangeDays);
+        const match = label === `Últimos ${d} dias`;
+        b.classList.toggle("is-active", match);
+        b.setAttribute("aria-pressed", String(match));
+      });
+    }, 30);
+  });
+}
+
+function initOmnibox() {
+  const input = document.querySelector("#topbar-omnibox-input");
+  const results = document.querySelector("#topbar-omnibox-results");
+  if (!input || !results) return;
+
+  const getCommands = () => {
+    const base = [
+      { title: "Depositar via PIX", desc: "Gerar QR Code PIX com crédito líquido na conta", tag: "PIX", icon: "fa-qrcode", keywords: "pix deposito pagar qr code saldo recarga", run: () => document.querySelector("#header-pix-deposit")?.click() },
+      { title: "Abrir minha página de apoio", desc: "Ver a tela pública /@handle que seus doadores acessam", tag: "Link", icon: "fa-arrow-up-right-from-square", keywords: "link pagina doar apoio publico criador", run: () => window.open(buildDonateUrl(), "_blank", "noopener,noreferrer") },
+      { title: "Abrir QR Code OBS (sem fundo)", desc: "Tela transparente em tempo real para o OBS", tag: "OBS", icon: "fa-qrcode", keywords: "obs overlay qr code transparente flutuando", run: () => window.open(buildObsQrUrl(), "_blank", "noopener,noreferrer") },
+      { title: "Abrir Notificador de Alertas OBS", desc: "Tela invisível que exibe e lê apoios com voz", tag: "OBS", icon: "fa-bell", keywords: "obs overlay alertas voz popup notificador", run: () => window.open(buildObsAlertsUrl(), "_blank", "noopener,noreferrer") },
+      { title: "Visão Geral", desc: "Resumo de valor recebido, depósitos PIX e gráfico", tag: "Painel", icon: "fa-house", keywords: "home inicio resumo dashboard analytics", run: () => document.querySelector("#nav-home")?.click() },
+      { title: "Sacar via PIX", desc: "Transferir saldo disponível para sua chave PIX", tag: "Carteira", icon: "fa-money-bill-transfer", keywords: "saque sacar retirar banco transferencia pix", run: openWithdrawDirect },
+      { title: "Extrato financeiro", desc: "Histórico de depósitos e apoios recebidos", tag: "Carteira", icon: "fa-receipt", keywords: "extrato historico transacoes recibo", run: () => document.querySelector("#nav-statement")?.click() },
+      { title: "Alertas ao vivo", desc: "Fila de alertas, leitura por voz e filtro de spam", tag: "Live", icon: "fa-bell", keywords: "alertas audio voz tts fila spam obs", run: () => document.querySelector("#nav-alerts")?.click() },
+      { title: "Mensagens da comunidade", desc: "Apoios e mensagens enviadas durante a live", tag: "Live", icon: "fa-comment-dots", keywords: "mensagens donates doacoes", run: () => document.querySelector("#nav-incentive-messages")?.click() },
+      { title: "Widget QR Code OBS", desc: "Personalizar card clássico e animação para live", tag: "OBS", icon: "fa-sliders", keywords: "widgets overlay obs qr code classico", run: openQrCodeWidgetDirect },
+      { title: "Meu Perfil & Redes", desc: "Editar nome, biografia e vincular canais", tag: "Conta", icon: "fa-circle-user", keywords: "perfil bio youtube twitch kick tiktok kwai", run: () => document.querySelector("#nav-profile-settings")?.click() },
+      { title: "Abrir StreamPix IA", desc: "Conversar com a assistente inteligente", tag: "IA", icon: "fa-wand-magic-sparkles", keywords: "ia chat assistente ajuda suporte roteiro", run: () => document.querySelector("#desktop-search-open")?.click() },
+      { title: "Verificação Anti-Bot (CAPTCHA)", desc: "Testar StreamPix Shield com banco fotográfico open-source", tag: "Shield", icon: "fa-shield-halved", keywords: "captcha shield antibot seguranca imagens verificar", run: () => window.StreamPixBotShield?.openInvestigator({ forceSuspect: true }) },
+      { title: "Alternar Tema Claro / Escuro", desc: "Mudar aparência entre Dark e Light", tag: "Visual", icon: "fa-circle-half-stroke", keywords: "tema dark light claro escuro", run: () => document.querySelector("#theme-toggle")?.click() }
+    ];
+    if (isCeo()) {
+      base.unshift({
+        title: "Painel Executivo CEO",
+        desc: "Controle geral, métricas financeiras, moderação e IA CEO",
+        tag: "CEO",
+        icon: "fa-crown",
+        keywords: "ceo admin dono controle moderacao plugins",
+        run: () => window.StreamPixAdmin?.setMode(true)
+      });
+    }
+    return base;
+  };
+
+  let highlightedIndex = 0;
+  let currentItems = [];
+
+  const askAi = (query) => {
+    const deskInput = document.querySelector("#desktop-search-input");
+    const deskForm = document.querySelector("#desktop-search");
+    if (deskInput && deskForm) {
+      deskInput.value = query;
+      deskInput.dispatchEvent(new Event("input", { bubbles: true }));
+      deskForm.requestSubmit();
+    } else {
+      document.querySelector("#desktop-search-open")?.click();
+    }
+  };
+
+  const close = () => {
+    results.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+  };
+
+  const render = () => {
+    const q = input.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const cmds = getCommands();
+    currentItems = q
+      ? cmds.filter((c) => {
+          const hay = `${c.title} ${c.desc} ${c.tag} ${c.keywords}`.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          return hay.includes(q);
+        })
+      : cmds.slice(0, 7);
+
+    if (q) {
+      currentItems.push({
+        title: `Perguntar à StreamPix IA: "${input.value.trim()}"`,
+        desc: "Abrir assistente com esta pergunta",
+        tag: "IA",
+        icon: "fa-wand-magic-sparkles",
+        run: () => askAi(input.value.trim())
+      });
+    }
+
+    highlightedIndex = 0;
+    results.replaceChildren(...currentItems.map((item, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `omnibox-item${idx === 0 ? " is-highlighted" : ""}`;
+      btn.innerHTML = `
+        <span class="omnibox-item-icon"><i class="fa-solid ${item.icon}" aria-hidden="true"></i></span>
+        <span class="omnibox-item-copy"><strong>${item.title}</strong><small>${item.desc}</small></span>
+        <span class="omnibox-item-tag">${item.tag}</span>
+      `;
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        item.run();
+        input.value = "";
+        close();
+      });
+      return btn;
+    }));
+
+    results.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  };
+
+  const updateHighlight = () => {
+    results.querySelectorAll(".omnibox-item").forEach((el, idx) => {
+      el.classList.toggle("is-highlighted", idx === highlightedIndex);
+    });
+  };
+
+  input.addEventListener("focus", render);
+  input.addEventListener("input", render);
+  input.addEventListener("blur", () => setTimeout(close, 140));
+  input.addEventListener("keydown", (e) => {
+    if (results.hidden && (e.key === "ArrowDown" || e.key === "Enter")) { render(); return; }
+    if (e.key === "ArrowDown") { e.preventDefault(); highlightedIndex = (highlightedIndex + 1) % Math.max(1, currentItems.length); updateHighlight(); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlightedIndex = (highlightedIndex - 1 + currentItems.length) % Math.max(1, currentItems.length); updateHighlight(); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      const chosen = currentItems[highlightedIndex];
+      if (chosen) { chosen.run(); input.value = ""; close(); input.blur(); }
+    } else if (e.key === "Escape") { close(); input.blur(); }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    const typing = tag === "input" || tag === "textarea" || document.activeElement?.isContentEditable;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    } else if (e.key === "/" && !typing && !document.querySelector("#sp-auth-overlay.is-open")) {
+      e.preventDefault();
+      input.focus();
+    }
+  });
+}
+
+function initEmptyStateActions() {
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest("[data-studio-action]");
+    if (!btn) return;
+    const action = btn.dataset.studioAction;
+    if (action === "copy-link") {
+      document.querySelector("#studio-copy-link")?.click();
+      const orig = btn.innerHTML;
+      btn.classList.add("is-copied");
+      btn.innerHTML = '<i class="fa-solid fa-check" aria-hidden="true"></i><span>Link copiado!</span>';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => {
+        btn.classList.remove("is-copied");
+        btn.innerHTML = orig;
+      }, 1800);
+    } else if (action === "open-pix") {
+      document.querySelector("#header-pix-deposit")?.click();
+    } else if (action === "open-widgets") {
+      openQrCodeWidgetDirect();
+    }
+  });
+}
+
+function initProfileServerSync() {
+  document.querySelector("#profile-edit-form")?.addEventListener("submit", async () => {
+    const tok = getAuthToken();
+    if (!tok) return;
+    const name = document.querySelector("#profile-edit-name")?.value.trim();
+    const handle = document.querySelector("#profile-edit-handle")?.value.trim();
+    try {
+      const res = await fetch("/api/profile/me", {
+        method: "PUT",
+        headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+        body: JSON.stringify({ ...(name ? { name } : {}), ...(handle ? { handle } : {}) })
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.user) {
+        window.StreamPixAuth?.refreshSession();
+      }
+    } catch {}
+  });
+  document.querySelector("#profile-bio-form")?.addEventListener("submit", async () => {
+    const tok = getAuthToken();
+    if (!tok) return;
+    const bio = document.querySelector("#profile-bio-input")?.value.trim();
+    try {
+      await fetch("/api/profile/me", {
+        method: "PUT",
+        headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+        body: JSON.stringify({ bio })
+      });
+    } catch {}
+  });
+}
+
+async function syncAlertsFromServer() {
+  const tok = getAuthToken();
+  if (!tok) return;
+  try {
+    const res = await fetch("/api/alerts/me", { headers: { authorization: `Bearer ${tok}` } });
+    if (!res.ok) return;
+    const data = await res.json().catch(() => null);
+    if (!data?.ok || !Array.isArray(data.items)) return;
+
+    const nonSpam = data.items.filter((i) => !i.isSpam);
+    const msgCard = document.querySelector('.metric-card[data-metric="messages"] .metric-value');
+    if (msgCard) msgCard.textContent = String(nonSpam.length);
+
+    const alertsList = document.querySelector("#alerts-main-list");
+    if (alertsList && nonSpam.length > 0) {
+      alertsList.innerHTML = nonSpam.slice(0, 20).map((item) => `
+        <article class="live-alert-row">
+          <div class="live-alert-main">
+            <strong>${item.senderName}</strong>
+            <span class="live-alert-amount">${formatBRL(item.amountCents)}</span>
+            <span class="live-alert-badge">${item.paymentMethod === "streampix_pay" ? "StreamPix Pay · 0%" : item.paymentMethod === "test" ? "Teste OBS" : "PIX"}</span>
+          </div>
+          ${item.messageText ? `<p class="live-alert-msg">${item.messageText}</p>` : ""}
+        </article>
+      `).join("");
+    }
+  } catch {}
+}
+
+function syncOverviewFromLedger() {
+  let ledger = [];
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LEDGER_KEY) || "[]");
+    if (Array.isArray(parsed)) ledger = parsed;
+  } catch {}
+
+  const receivedEntries = ledger.filter((i) => i?.direction !== "donate_sent");
+  const totalNetCents = receivedEntries.reduce((sum, item) => sum + Number(item?.netCents || 0), 0);
+  const totalGrossCents = receivedEntries.reduce((sum, item) => sum + Number(item?.grossCents || 0), 0);
+  const count = receivedEntries.length;
+  const avgCents = count > 0 ? Math.round(totalGrossCents / count) : 0;
+
+  const receivedCard = document.querySelector('.metric-card[data-metric="received"] .metric-value');
+  if (receivedCard) receivedCard.textContent = formatBRL(totalNetCents);
+
+  const countCard = document.querySelector("#kpi-pix-count");
+  if (countCard) countCard.textContent = String(count);
+
+  const avgCard = document.querySelector("#kpi-pix-avg");
+  if (avgCard) avgCard.textContent = formatBRL(avgCents);
+
+  const recentBox = document.querySelector("#recent-pix-deposits");
+  if (recentBox) {
+    if (!count) {
+      recentBox.innerHTML = `
+        <div class="empty-state">
+          <span class="empty-icon"><i class="fa-brands fa-pix" aria-hidden="true"></i></span>
+          <p>Nenhum depósito PIX confirmado ainda.</p>
+          <button class="studio-btn is-primary" type="button" data-studio-action="open-pix" style="margin-top:6px;">
+            <i class="fa-brands fa-pix" aria-hidden="true"></i><span>Fazer primeiro depósito</span>
+          </button>
+        </div>
+      `;
+    } else {
+      recentBox.innerHTML = `<div class="recent-pix-list">${receivedEntries.slice(0, 4).map((item) => {
+        const dt = item.creditedAt ? new Date(item.creditedAt) : new Date();
+        const dateText = `${dt.toLocaleDateString("pt-BR")} · ${dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+        return `
+          <div class="recent-pix-row">
+            <span class="recent-pix-icon"><i class="fa-brands fa-pix" aria-hidden="true"></i></span>
+            <div class="recent-pix-info">
+              <strong>${item.ref || "PIX StreamPix"}</strong>
+              <small>${dateText}</small>
+            </div>
+            <strong class="recent-pix-amount">+ ${formatBRL(item.netCents || item.grossCents || 0)}</strong>
+          </div>
+        `;
+      }).join("")}</div>`;
+    }
+  }
+}
+
+function initStudioUX() {
+  initTopbarSidebarToggle();
+  initSidebarBalanceActions();
+  initCreatorLinkBar();
+  initObsRealtimeWidgets();
+  initVoiceStudio();
+  initContextualChips();
+  initCompactOptionMenus();
+  initDatePresets();
+  initOmnibox();
+  initEmptyStateActions();
+  initProfileServerSync();
+  syncOverviewFromLedger();
+  syncAlertsFromServer();
+  hydrateWidgetsFromServer();
+  window.addEventListener("streampix:ledger-updated", () => {
+    syncOverviewFromLedger();
+    syncAlertsFromServer();
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initStudioUX);
+} else {
+  initStudioUX();
+}

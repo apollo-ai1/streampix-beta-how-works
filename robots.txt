@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /servidor/
+Disallow: /overlay/
+Disallow: /pagamentos/
+
+Sitemap: https://streampix.investechsoftwares.com/sitemap.xml
