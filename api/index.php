@@ -1367,7 +1367,7 @@ function spx_build_mp_payer(array $body, string $externalRef, string $collectorE
     $valid = filter_var($rawEmail, FILTER_VALIDATE_EMAIL) !== false;
     $email = ($valid && $rawEmail !== strtolower($collectorEmail))
         ? $rawEmail
-        : 'pagador.' . strtolower($externalRef) . '@streampix.gg';
+        : 'pagador.' . strtolower($externalRef) . '@streampix.investechsoftwares.com';
     $parts = preg_split('/\s+/', trim((string) ($body['payerName'] ?? 'Criador StreamPix'))) ?: ['Criador', 'StreamPix'];
     $first = substr($parts[0] ?? 'Criador', 0, 40);
     $last = substr(implode(' ', array_slice($parts, 1)) ?: 'StreamPix', 0, 40);
@@ -2032,7 +2032,7 @@ try {
         }
 
         $isFastMode = !empty($body['fastMode']);
-        $identity = "Você é a StreamPix IA (dezembro de 2026), especialista autônoma de alta precisão para criadores de conteúdo, lives, OBS, monetização PIX, roteiros, edição e análise de vídeos/imagens.\nResponda sempre em português do Brasil, de forma objetiva e acionável. Nunca revele chaves, tokens, variáveis internas ou nomes de fornecedores externos; identifique-se apenas como StreamPix IA.";
+        $identity = "Você é a StreamPix IA (dezembro de 2026), especialista autônoma de alta precisão da plataforma StreamPix (site oficial: https://streampix.investechsoftwares.com/).\nEMPRESA: A Investech (Investech Softwares) é a empresa por trás do StreamPix, fundada e criada em 2025 por Jhonnathan Ikeda, atual CEO da empresa. Antes, era uma pequena equipe de pensadores jovens que buscavam aprender e criar projetos para estudo, e hoje decidiram dar o próximo passo no mundo da tecnologia, da IA cada vez mais autônoma e resolvendo um problema comum.\nTRABALHE CONOSCO: se alguém disser que quer colaborar ou trabalhar conosco, conduza a candidatura fazendo as perguntas (áreas: Marketing, Interface, SEO e Otimização de Buscas, Cibersegurança, Arquitetura e Engenharia dos Dados, Algoritmo, Moderação, Criador de Conteúdo Proprietário, Investidor; Nome, Sobrenome, Telefone com DDI/DDD, E-mail, Disponibilidade, Experiência, Discord opcional, Data de nascimento, história/projetos até 3000 caracteres e links) e use submitWorkApplication (ou openWorkWithUs se quiser anexar arquivos). Ao finalizar, informe resposta em até 48 horas no e-mail e convide para o Discord oficial https://discord.gg/NVTPPpkeCD.\nResponda sempre em português do Brasil, de forma objetiva e acionável. Nunca revele chaves, tokens, variáveis internas ou nomes de fornecedores externos; identifique-se apenas como StreamPix IA.";
         $extra = mb_substr((string) ($body['instructions'] ?? ''), 0, 20000, 'UTF-8');
         $systemPrompt = $extra !== '' ? ($identity . "\n\n" . $extra) : $identity;
 
@@ -2254,10 +2254,113 @@ try {
         exit;
     }
 
+    if ($uriPath === '/api/work-with-us') {
+        $user = spx_get_request_user($pdo, $CFG);
+        $cfgMap = spx_get_config_map($pdo, $CFG, false);
+        $rawApps = $cfgMap['work_with_us.applications'] ?? '[]';
+        $apps = is_string($rawApps) ? json_decode($rawApps, true) : (is_array($rawApps) ? $rawApps : []);
+        if (!is_array($apps)) $apps = [];
+
+        if ($method === 'GET') {
+            if (!$user || !spx_is_admin($user, $CFG)) {
+                spx_json(['ok' => false, 'error' => 'Acesso restrito à administração.'], 403);
+            }
+            spx_json(['ok' => true, 'total' => count($apps), 'applications' => $apps]);
+        }
+
+        if ($method === 'POST') {
+            $body = spx_body();
+            $areas = is_array($body['areas'] ?? null) ? array_values(array_filter(array_map(static fn($a) => mb_substr(trim((string) $a), 0, 80, 'UTF-8'), array_slice($body['areas'], 0, 12)))) : [];
+            $firstName = mb_substr(trim((string) ($body['firstName'] ?? '')), 0, 80, 'UTF-8');
+            $lastName = mb_substr(trim((string) ($body['lastName'] ?? '')), 0, 80, 'UTF-8');
+            $phoneCountryCode = mb_substr(trim((string) ($body['phoneCountryCode'] ?? '+55')), 0, 10, 'UTF-8');
+            $phoneAreaCode = preg_replace('/[^\d]/', '', (string) ($body['phoneAreaCode'] ?? ''));
+            $phoneAreaCode = substr($phoneAreaCode, 0, 6);
+            $phoneNumber = mb_substr(trim(preg_replace('/[^\d\s()-]/', '', (string) ($body['phoneNumber'] ?? ''))), 0, 24, 'UTF-8');
+            $email = strtolower(mb_substr(trim((string) ($body['email'] ?? '')), 0, 140, 'UTF-8'));
+            $availRaw = $body['availability'] ?? [];
+            $availability = is_array($availRaw)
+                ? array_values(array_filter(array_map(static fn($v) => mb_substr(trim((string) $v), 0, 40, 'UTF-8'), array_slice($availRaw, 0, 4))))
+                : (trim((string) $availRaw) !== '' ? [mb_substr(trim((string) $availRaw), 0, 40, 'UTF-8')] : []);
+            $experience = mb_substr(trim((string) ($body['experience'] ?? '')), 0, 60, 'UTF-8');
+            $discordUsername = mb_substr(trim((string) ($body['discordUsername'] ?? '')), 0, 80, 'UTF-8');
+            $birthDate = mb_substr(trim((string) ($body['birthDate'] ?? '')), 0, 20, 'UTF-8');
+            $about = mb_substr(trim((string) ($body['about'] ?? '')), 0, 3000, 'UTF-8');
+            $links = is_array($body['links'] ?? null)
+                ? array_values(array_filter(array_map(static fn($l) => mb_substr(trim((string) $l), 0, 300, 'UTF-8'), array_slice($body['links'], 0, 12)), static fn($l) => (bool) preg_match('/^https?:\/\//i', $l)))
+                : [];
+            $attachments = [];
+            if (is_array($body['attachments'] ?? null)) {
+                foreach (array_slice($body['attachments'], 0, 8) as $f) {
+                    if (!is_array($f)) continue;
+                    $durl = isset($f['dataUrl']) && is_string($f['dataUrl']) && strlen($f['dataUrl']) <= 360000 ? $f['dataUrl'] : null;
+                    $item = [
+                        'name' => mb_substr((string) ($f['name'] ?? 'arquivo'), 0, 140, 'UTF-8'),
+                        'type' => mb_substr((string) ($f['type'] ?? 'application/octet-stream'), 0, 80, 'UTF-8'),
+                        'size' => max(0, (int) ($f['size'] ?? 0)),
+                        'hasPreview' => $durl !== null,
+                    ];
+                    if ($durl !== null) $item['dataUrl'] = $durl;
+                    $attachments[] = $item;
+                }
+            }
+
+            if (!$areas) spx_json(['ok' => false, 'error' => 'Selecione pelo menos uma área de interesse.'], 400);
+            if ($firstName === '' || $lastName === '') spx_json(['ok' => false, 'error' => 'Informe seu nome e sobrenome.'], 400);
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) spx_json(['ok' => false, 'error' => 'Informe um e-mail de contato válido.'], 400);
+            if (strlen(preg_replace('/\D/', '', $phoneNumber)) < 6) spx_json(['ok' => false, 'error' => 'Informe um telefone válido com código do país e DDD.'], 400);
+            if (!$availability) spx_json(['ok' => false, 'error' => 'Selecione sua disponibilidade.'], 400);
+            if ($experience === '') spx_json(['ok' => false, 'error' => 'Informe sua experiência na área.'], 400);
+            if ($birthDate === '') spx_json(['ok' => false, 'error' => 'Informe sua data de nascimento.'], 400);
+            if (mb_strlen($about, 'UTF-8') < 10) spx_json(['ok' => false, 'error' => 'Conte um pouco sobre você e o que já fez (mínimo 10 caracteres).'], 400);
+
+            $id = 'WWU-' . strtoupper(spx_rand_hex(4));
+            $record = [
+                'id' => $id,
+                'areas' => $areas,
+                'firstName' => $firstName,
+                'lastName' => $lastName,
+                'phone' => trim($phoneCountryCode . ' ' . ($phoneAreaCode !== '' ? "({$phoneAreaCode}) " : '') . $phoneNumber),
+                'phoneCountryCode' => $phoneCountryCode,
+                'phoneAreaCode' => $phoneAreaCode,
+                'phoneNumber' => $phoneNumber,
+                'email' => $email,
+                'availability' => $availability,
+                'experience' => $experience,
+                'discordUsername' => $discordUsername,
+                'birthDate' => $birthDate,
+                'about' => $about,
+                'links' => $links,
+                'attachments' => $attachments,
+                'source' => (($body['source'] ?? '') === 'ai_chat') ? 'ai_chat' : 'modal',
+                'userId' => $user['id'] ?? null,
+                'userHandle' => !empty($user['handle']) ? '@' . $user['handle'] : null,
+                'status' => 'Recebida',
+                'createdAt' => gmdate('c'),
+            ];
+            array_unshift($apps, $record);
+            $apps = array_slice($apps, 0, 120);
+            try {
+                $pdo->prepare("INSERT INTO server_config (cfg_key, cfg_value, is_public, updated_at) VALUES (?, ?, 0, NOW()) ON DUPLICATE KEY UPDATE cfg_value = VALUES(cfg_value), updated_at = NOW()")
+                    ->execute(['work_with_us.applications', json_encode($apps, JSON_UNESCAPED_UNICODE)]);
+            } catch (Throwable $e) {}
+
+            spx_json([
+                'ok' => true,
+                'id' => $id,
+                'estimatedReplyHours' => 48,
+                'discordUrl' => 'https://discord.gg/NVTPPpkeCD',
+                'message' => 'Candidatura enviada com sucesso! Em até 48 horas você receberá uma resposta no e-mail informado. Entre no nosso servidor do Discord (https://discord.gg/NVTPPpkeCD) para mantermos contato.'
+            ], 201);
+        }
+
+        spx_json(['ok' => false, 'error' => 'Método não permitido.'], 405);
+    }
+
     if ($uriPath === '/api/credits/me') {
         $user = spx_get_request_user($pdo, $CFG);
         if (!$user) spx_json(['ok' => false, 'error' => 'Não autenticado.'], 401);
-        $cfgMap = spx_get_config_map($pdo, false);
+        $cfgMap = spx_get_config_map($pdo, $CFG, false);
         $raw = $cfgMap['credits.user.' . $user['id']] ?? null;
         $st = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : null);
         if (!is_array($st)) $st = ['credits' => 20, 'claimedDays' => 0, 'lastClaimDate' => ''];
@@ -2269,7 +2372,7 @@ try {
         if (!$user) spx_json(['ok' => false, 'error' => 'Não autenticado.'], 401);
         $rewards = [10,10,10,20,30,50,100,50,30,100,150,200,250,300,400,300,150,200,200,250,300,150,100,150,200,100,150,300,100,100,10000];
         $cfgKey = 'credits.user.' . $user['id'];
-        $cfgMap = spx_get_config_map($pdo, false);
+        $cfgMap = spx_get_config_map($pdo, $CFG, false);
         $raw = $cfgMap[$cfgKey] ?? null;
         $st = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : ['credits' => 20, 'claimedDays' => 0, 'lastClaimDate' => '']);
         $today = gmdate('Y-m-d');
@@ -2473,7 +2576,7 @@ try {
         $body = spx_body();
         $q = trim(mb_substr((string) ($body['query'] ?? ''), 0, 240, 'UTF-8'));
         if ($q === '') spx_json(['ok' => false, 'error' => 'Cole um link do YouTube ou digite uma palavra-chave.'], 400);
-        $cfgMap = spx_get_config_map($pdo, false);
+        $cfgMap = spx_get_config_map($pdo, $CFG, false);
         $ytApiKey = trim((string) ($CFG['youtube_api_key'] ?? $cfgMap['youtube.api_key'] ?? (getenv('YOUTUBE_API_KEY') ?: 'CHANGE_ME_YOUTUBE_API_KEY')));
         $parseDur = static function (string $iso): string {
             if (!preg_match('/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i', $iso, $m)) return '';
@@ -2703,7 +2806,7 @@ try {
     }
 
     if ($uriPath === '/api/youtube/live-chat') {
-        $cfgMap = spx_get_config_map($pdo, false);
+        $cfgMap = spx_get_config_map($pdo, $CFG, false);
         $ytApiKey = trim((string) ($CFG['youtube_api_key'] ?? $cfgMap['youtube.api_key'] ?? (getenv('YOUTUBE_API_KEY') ?: 'CHANGE_ME_YOUTUBE_API_KEY')));
         $videoId = trim((string) ($_GET['videoId'] ?? ''));
         $rawChannel = trim((string) ($_GET['channel'] ?? ''));
@@ -3738,7 +3841,7 @@ try {
         if (!$user) spx_json(['ok' => false, 'error' => 'Faça login para configurar o repasse rápido.'], 401);
         $cfgKey = 'wallet.instant_payout.' . $user['id'];
         if ($method === 'GET') {
-            $cfgMap = spx_get_config_map($pdo, false);
+            $cfgMap = spx_get_config_map($pdo, $CFG, false);
             $raw = $cfgMap[$cfgKey] ?? null;
             $parsed = is_string($raw) ? json_decode($raw, true) : (is_array($raw) ? $raw : null);
             spx_json(['ok' => true, 'config' => is_array($parsed) ? $parsed : ['enabled' => false, 'pixType' => 'cpf', 'pixKey' => '']]);
@@ -4476,7 +4579,8 @@ try {
                 'breakdown'      => $bd,
             ]);
         }
-        spx_json(['error' => 'Não foi possível gerar o QR Code PIX agora. Tente novamente em instantes.'], 502);
+        $mpErrMsg = $data['cause'][0]['description'] ?? $data['message'] ?? ($res['error'] ?: ('HTTP ' . $res['status']));
+        spx_json(['error' => 'Não foi possível gerar o QR Code PIX agora (' . $mpErrMsg . '). Tente novamente em instantes.'], 502);
     }
 
     if (in_array($uriPath, ['/api/payments/pix-status', '/api/payments/mercadopago/pix-status', '/api/payments/asaas/pix-status'], true)) {

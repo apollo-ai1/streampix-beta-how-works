@@ -369,50 +369,63 @@ function renderProfilePlatformLinks() {
     icon.className = "profile-custom-link-icon";
     icon.replaceChildren();
     icon.style.setProperty("--custom-brand", entry.color || "#3d8eb7");
-    const iconImage = document.createElement("img");
-    iconImage.alt = "";
-    iconImage.setAttribute("aria-hidden", "true");
-    iconImage.crossOrigin = "anonymous";
-    iconImage.src = entry.iconUrl || profileFaviconUrl(entry.url);
-    iconImage.addEventListener("load", () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = canvas.height = 16;
-        const context = canvas.getContext("2d", { willReadFrequently: true });
-        context.drawImage(iconImage, 0, 0, 16, 16);
-        const pixels = context.getImageData(0, 0, 16, 16).data;
-        let red = 0, green = 0, blue = 0, samples = 0;
-        for (let i = 0; i < pixels.length; i += 16) {
-          if (pixels[i + 3] < 90) continue;
-          red += pixels[i]; green += pixels[i + 1]; blue += pixels[i + 2]; samples++;
-        }
-        if (samples) {
-          const color = `#${[red, green, blue].map((value) => Math.round(value / samples).toString(16).padStart(2, "0")).join("")}`;
-          icon.style.setProperty("--custom-brand", color);
-          const savedEntry = profilePlatformLinks.find((item) => item.id === entry.id);
-          if (savedEntry && savedEntry.color !== color) {
-            savedEntry.color = color;
-            try { localStorage.setItem(profilePlatformStorageKey, JSON.stringify(profilePlatformLinks)); } catch { /* Color remains in this visit. */ }
+    const rawIconUrl = String(entry.iconUrl || "");
+    const safeIconSrc = (!rawIconUrl || /google\.com\/s2\/favicons/i.test(rawIconUrl))
+      ? profileFaviconUrl(entry.url)
+      : rawIconUrl;
+    if (safeIconSrc) {
+      const iconImage = document.createElement("img");
+      iconImage.alt = "";
+      iconImage.setAttribute("aria-hidden", "true");
+      if (!/^https?:\/\//i.test(safeIconSrc) || safeIconSrc.startsWith(location.origin)) {
+        iconImage.crossOrigin = "anonymous";
+      }
+      iconImage.src = safeIconSrc;
+      iconImage.addEventListener("load", () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = canvas.height = 16;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          context.drawImage(iconImage, 0, 0, 16, 16);
+          const pixels = context.getImageData(0, 0, 16, 16).data;
+          let red = 0, green = 0, blue = 0, samples = 0;
+          for (let i = 0; i < pixels.length; i += 16) {
+            if (pixels[i + 3] < 90) continue;
+            red += pixels[i]; green += pixels[i + 1]; blue += pixels[i + 2]; samples++;
           }
+          if (samples) {
+            const color = `#${[red, green, blue].map((value) => Math.round(value / samples).toString(16).padStart(2, "0")).join("")}`;
+            icon.style.setProperty("--custom-brand", color);
+            const savedEntry = profilePlatformLinks.find((item) => item.id === entry.id);
+            if (savedEntry && savedEntry.color !== color) {
+              savedEntry.color = color;
+              try { localStorage.setItem(profilePlatformStorageKey, JSON.stringify(profilePlatformLinks)); } catch { /* Color remains in this visit. */ }
+            }
+          }
+        } catch {
+          icon.replaceChildren();
+          const fallbackIcon = document.createElement("i");
+          fallbackIcon.className = "fa-solid fa-earth-americas";
+          fallbackIcon.setAttribute("aria-hidden", "true");
+          icon.append(fallbackIcon);
+          icon.style.setProperty("--custom-brand", "#3d8eb7");
         }
-      } catch {
+      }, { once: true });
+      iconImage.addEventListener("error", () => {
         icon.replaceChildren();
         const fallbackIcon = document.createElement("i");
         fallbackIcon.className = "fa-solid fa-earth-americas";
         fallbackIcon.setAttribute("aria-hidden", "true");
         icon.append(fallbackIcon);
         icon.style.setProperty("--custom-brand", "#3d8eb7");
-      }
-    }, { once: true });
-    iconImage.addEventListener("error", () => {
-      icon.replaceChildren();
+      }, { once: true });
+      icon.append(iconImage);
+    } else {
       const fallbackIcon = document.createElement("i");
       fallbackIcon.className = "fa-solid fa-earth-americas";
       fallbackIcon.setAttribute("aria-hidden", "true");
       icon.append(fallbackIcon);
-      icon.style.setProperty("--custom-brand", "#3d8eb7");
-    }, { once: true });
-    icon.append(iconImage);
+    }
     const copy = document.createElement("span");
     copy.className = "profile-custom-link-copy";
     const name = document.createElement("strong");
@@ -1836,7 +1849,7 @@ function answerStreamPixModelFlow(chatSession, userMessage, consent) {
     try { localStorage.removeItem(streamPixModelIntroPendingKey); } catch { /* This answer still closes the flow for this visit. */ }
   }
   const answer = consent === "yes"
-    ? "A **Investech Softwares** é uma empresa brasileira de tecnologia e inovação, fundada em São Paulo em 2022 e expandida a partir da cidade. A plataforma **StreamPix** foi desenvolvida pela empresa com foco em criadores de conteúdo, transmissões ao vivo e pagamentos instantâneos.\n\nSeu trabalho reúne desenvolvimento de software, inteligência artificial, automação e experiências digitais para organizar informações, reduzir tarefas repetitivas e potencializar a comunidade dos criadores."
+    ? "A **Investech** (Investech Softwares) é a empresa por trás do **StreamPix** (https://streampix.investechsoftwares.com/), fundada e criada em **2025** por **Jhonnathan Ikeda**, atual CEO da empresa.\n\nAntes, era uma pequena equipe de pensadores jovens que buscavam aprender e criar projetos para estudo — e hoje decidiram dar o próximo passo no mundo da tecnologia, da inteligência artificial cada vez mais autônoma e resolvendo um problema comum dos criadores de conteúdo."
     : "Tudo bem! Sou a **StreamPix IA**, assistente da plataforma StreamPix. Estou por aqui se precisar.";
   mobileChatWelcome.hidden = true;
   mobileChat.classList.add("has-messages");
@@ -3946,6 +3959,76 @@ function createMobileChatAgentTools(assistantCard) {
       description: "Resolve expressões aritméticas com números e parênteses. Use quando a resposta exigir cálculo exato. Não aceita código, nomes de funções ou variáveis.",
       parameters: { type: "object", properties: { expression: { type: "string", maxLength: 160 } }, required: ["expression"], additionalProperties: false },
       execute: async ({ expression }) => ({ expression, result: calculateSafeExpression(expression) })
+    },
+    openWorkWithUs: {
+      description: "Abre o portal visual 'Trabalhe Conosco / Work With Us' da Investech / StreamPix para o usuário escolher áreas, preencher o formulário ou anexar arquivos (imagem, vídeo, áudio, documentos).",
+      parameters: {
+        type: "object",
+        properties: {
+          preselectedAreas: {
+            type: "array",
+            items: { type: "string" },
+            description: "Opcional: áreas já citadas pelo usuário."
+          }
+        },
+        additionalProperties: false
+      },
+      execute: async ({ preselectedAreas } = {}) => {
+        if (window.StreamPixWorkWithUs && typeof window.StreamPixWorkWithUs.open === "function") {
+          window.StreamPixWorkWithUs.open(Array.isArray(preselectedAreas) ? preselectedAreas : []);
+          return { success: true, message: "Portal Trabalhe Conosco aberto na tela." };
+        }
+        return { success: false, error: "Portal Trabalhe Conosco indisponível nesta tela." };
+      }
+    },
+    submitWorkApplication: {
+      description: "Envia a candidatura do usuário para trabalhar/colaborar com a Investech / StreamPix após coletar os dados na conversa com a IA. Só chame quando tiver todos os campos obrigatórios preenchidos pelo candidato.",
+      parameters: {
+        type: "object",
+        properties: {
+          areas: { type: "array", items: { type: "string" }, description: "Uma ou mais áreas escolhidas." },
+          firstName: { type: "string", description: "Nome do candidato." },
+          lastName: { type: "string", description: "Sobrenome do candidato." },
+          phoneCountryCode: { type: "string", description: "Código do país (ex.: +55)." },
+          phoneAreaCode: { type: "string", description: "Código de área / DDD (ex.: 11)." },
+          phoneNumber: { type: "string", description: "Número de telefone." },
+          email: { type: "string", description: "E-mail para contato." },
+          availability: { type: "array", items: { type: "string" }, description: "Disponibilidade: Mais de dia, De noite, De madrugada." },
+          experience: { type: "string", description: "Tempo de experiência na área." },
+          discordUsername: { type: "string", description: "Usuário do Discord (opcional)." },
+          birthDate: { type: "string", description: "Data de nascimento (YYYY-MM-DD ou DD/MM/AAAA)." },
+          about: { type: "string", description: "Resumo sobre o candidato e o que já fez (até 3000 caracteres)." },
+          links: { type: "array", items: { type: "string" }, description: "Links de GitHub, portfólio, LinkedIn, etc. (opcional)." }
+        },
+        required: ["areas", "firstName", "lastName", "phoneNumber", "email", "availability", "experience", "birthDate", "about"],
+        additionalProperties: false
+      },
+      execute: async (payload = {}) => {
+        try {
+          const apiUrl = typeof window.spxApiUrl === "function" ? window.spxApiUrl("/api/work-with-us") : "/api/work-with-us";
+          const token = (() => { try { return localStorage.getItem("streampix_session_token") || ""; } catch { return ""; } })();
+          const headers = { "Content-Type": "application/json" };
+          if (token) headers["Authorization"] = `Bearer ${token}`;
+          const res = await fetch(apiUrl, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ ...payload, phoneCountryCode: payload.phoneCountryCode || "+55", source: "ai_chat" })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            return { success: false, error: data.error || "Não foi possível registrar a candidatura." };
+          }
+          return {
+            success: true,
+            protocol: data.id,
+            estimatedReplyHours: 48,
+            discordUrl: data.discordUrl || "https://discord.gg/NVTPPpkeCD",
+            message: data.message
+          };
+        } catch (err) {
+          return { success: false, error: err?.message || "Erro de conexão ao enviar candidatura." };
+        }
+      }
     }
   };
 }
@@ -5395,7 +5478,8 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
     systemMessages[0].content += "\nYOUTUBE — BUSCA APROFUNDADA & COMPARAÇÃO DE CANAIS: você possui capacidade AVANÇADA de raio-x de canais do YouTube. Para busca aprofundada, auditoria, análise detalhada ou pesquisa de vídeos por assunto dentro de 1 canal, chame IMEDIATAMENTE `deepAnalyzeYouTubeChannel` (passando `channel` e opcionalmente `videoQuery`). Para comparar 2 ou 3 canais (inclusive `/compareAnalitycsChannelOf`), chame `compareYouTubeChannels` com `deep: true`. Essas ferramentas retornam engajamento real ((likes+comentários)/views), tendência recente (em alta/estável/queda), frequência semanal, melhores dias e horários de postagem, mix Shorts vs Vídeos Longos, temas/palavras-chave recorrentes, Top vídeos da história, últimos uploads com duração e estimativa pública de alcance/receita — além de montar um dashboard visual interativo no chat. Entregue sempre um relatório profundo, estruturado em tópicos claros (Resumo Executivo, Performance & Tendência, Cadência & Formatos, Top Conteúdos e Plano de Ação Prático). Se o usuário disser 'meu canal' sem informar qual é, verifique `listProfileAccounts` ou a memória primeiro. Nunca invente números.";
     systemMessages[0].content += "\nLIVE CO-HOST & CHAT AO VIVO: você consegue detectar quando o usuário está em live (`checkLiveStatus`) e ler o chat ao vivo em tempo real (`readLiveChat`). Sempre que perguntarem se a live está online, quantos espectadores tem, ou o que o chat está dizendo, chame essas ferramentas e interaja com os espectadores citando os nomes deles naturalmente!";
     systemMessages[0].content += "\nCONTAS DO PERFIL: quando perguntarem quais contas estão conectadas, ou pedirem para ver/editar/remover contas, use listProfileAccounts para exibir a lista editável dentro do chat. Quando o usuário enviar uma solicitação de alteração pela lista ou pedir explicitamente para adicionar, editar ou remover uma conta, use modifyProfileAccount para aplicar a mudança antes de confirmar. Não diga que alterou se a ferramenta falhar. Links personalizados aceitam qualquer endereço http/https; defina um nome claro. Links conhecidos (Kick, YouTube, Twitch, TikTok e Kwai) devem manter o domínio correto.";
-    systemMessages[0].content += `\nIDENTIDADE E EMPRESA: você é a StreamPix IA, assistente da plataforma StreamPix desenvolvida pela Investech Softwares, empresa brasileira de tecnologia fundada em São Paulo em 2022. Nunca cite nomes de modelos externos, fornecedores de voz ou bancos intermediadores; identifique-se sempre apenas como StreamPix IA.`;
+    systemMessages[0].content += `\nIDENTIDADE E EMPRESA: você é a StreamPix IA, assistente oficial da plataforma StreamPix (site oficial: https://streampix.investechsoftwares.com/), desenvolvida pela Investech (Investech Softwares), fundada e criada em 2025 por Jhonnathan Ikeda, atual CEO da empresa. Antes, a Investech era uma pequena equipe de pensadores jovens que buscavam aprender e criar projetos para estudo, e hoje decidiram dar o próximo passo no mundo da tecnologia, da IA cada vez mais autônoma e resolvendo um problema comum. Nunca cite nomes de modelos externos, fornecedores de voz ou bancos intermediadores; identifique-se sempre apenas como StreamPix IA.`;
+    systemMessages[0].content += `\nTRABALHE CONOSCO (ENTREVISTA VIA IA): quando o usuário disser que quer trabalhar conosco, colaborar ou ajudar a construir o StreamPix, conduza uma conversa amigável coletando os dados necessários em poucas perguntas: (1) áreas de interesse entre Marketing, Interface, SEO e Otimização de Buscas, Cibersegurança, Arquitetura e Engenharia dos Dados, Algoritmo, Moderação, Criador de Conteúdo Proprietário e Investidor; (2) Nome, Sobrenome e Data de nascimento; (3) Telefone com código do país (DDI) e código de área (DDD), E-mail para contato e Discord (opcional); (4) Disponibilidade (Mais de dia, De noite, De madrugada) e Experiência na área (Menos de 1 ano, 1 ano ou mais, 2 a 9 anos, ou 10 anos ou mais); (5) Resumo de até 3.000 caracteres sobre o que já fez e links (GitHub/portfólio, opcionais). Avise que se quiser enviar arquivos (imagem, vídeo, áudio ou arquivos personalizados), você pode abrir o formulário completo usando openWorkWithUs. Assim que coletar os dados obrigatórios, chame submitWorkApplication, agradeça o interesse, informe que em até 48 horas o usuário receberá uma resposta no e-mail informado e convide-o a entrar no servidor oficial do Discord (https://discord.gg/NVTPPpkeCD), onde manteremos contato.`;
     if (memoryContext) {
       systemMessages[0].content += `\n\n${memoryContext}`;
     }
@@ -5854,7 +5938,7 @@ window.StreamPixCallAIHost = {
           ...(autoModeDirectives ? [autoModeDirectives] : []),
           "Você é a StreamPix IA em uma CHAMADA DE VOZ AO VIVO (Call AI) com autonomia total sobre o aplicativo StreamPix.",
           "DESIGN SYSTEM & PREVIEWS VISUAIS NA CALL AI: A paleta oficial do StreamPix é fundo #070d18 / card #0b1424, destaque ciano #14d3e0, verde esmeralda #10b981, tipografia Inter e bordas arredondadas 14px. Quando quiser mostrar uma aba do app visualmente como screenshot clicável dentro da caixa morphed da Call AI, inclua [[CALL_PREVIEW_TAB:ID_DA_ABA|Rótulo do botão]] (IDs: nav-home, nav-alerts, nav-wallet, nav-statement, nav-widgets, nav-donation-screen, nav-profile-settings). Para exibir uma imagem confiável de qualquer assunto, produto ou link dentro da caixa morphed, inclua [[CALL_IMAGE:termo ou link|legenda]]. Para explicar conceitos visualmente com gráficos ou exemplos interativos, você pode gerar um bloco ```html ... ``` com HTML, CSS e JS leve seguindo essa paleta.",
-          "IDENTIDADE: assistente oficial da plataforma StreamPix (Investech Softwares, São Paulo). Nunca cite nomes de modelos externos, provedores ou bancos internos.",
+          "IDENTIDADE: assistente oficial da plataforma StreamPix (https://streampix.investechsoftwares.com/), criada pela Investech (fundada em 2025 por Jhonnathan Ikeda, atual CEO — nascida de uma pequena equipe de jovens pensadores focados em aprendizado e hoje avançando em tecnologia e IA autônoma). Nunca cite nomes de modelos externos, provedores ou bancos internos.",
           `DATA/HORA ATUAL: ${realtimeContext.local} (${realtimeContext.timeZone}). TEMA ATUAL DO APP: ${currentThemeLabel}.`,
           appSnapshot ? `ESTADO REAL DO APP AGORA: ${appSnapshot}` : "",
           "COMPREENSÃO DE FALA REAL (CRÍTICO):",

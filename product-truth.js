@@ -6,6 +6,17 @@
     operatorName: "Investech Softwares",
     publicDomain: "streampix.investechsoftwares.com",
     publicOrigin: "https://streampix.investechsoftwares.com",
+    officialUrl: "https://streampix.investechsoftwares.com/",
+
+    // História e liderança oficial da Investech
+    company: Object.freeze({
+      name: "Investech",
+      fullName: "Investech Softwares",
+      founder: "Jhonnathan Ikeda",
+      ceo: "Jhonnathan Ikeda",
+      foundedYear: 2025,
+      story: "A Investech é a empresa por trás do StreamPix, fundada e criada em 2025 por Jhonnathan Ikeda, atual CEO da empresa. Antes, era uma pequena equipe de pensadores jovens que buscavam aprender e criar projetos para estudo, e hoje decidiram dar o próximo passo no mundo da tecnologia, da inteligência artificial cada vez mais autônoma e resolvendo um problema comum dos criadores de conteúdo."
+    }),
 
     // Lançamento oficial — única data válida em todo o site, schema e IA
     launch: Object.freeze({

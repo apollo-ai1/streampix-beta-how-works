@@ -79,13 +79,23 @@
       return nativeFetch(apiPath, safeInit);
     }
 
+    const isSlowEndpoint = /\/api\/(payments|donate|ai-chat|tts|youtube|work-with-us)/i.test(apiPath);
+    const localTimeoutMs = isSlowEndpoint ? 20000 : 5000;
+    const workerTimeoutMs = isSlowEndpoint ? 20000 : 6000;
+
     if (resolvedMode === "worker") {
-      return nativeFetch(`${REMOTE_WORKER}${apiPath}`, safeInit);
+      try {
+        const wRes = await fetchWithFastTimeout(`${REMOTE_WORKER}${apiPath}`, safeInit, workerTimeoutMs);
+        if (wRes && wRes.status < 500) return wRes;
+      } catch {}
+      // Worker falhou (500/CORS/timeout): limpa cache e tenta same-origin
+      try { sessionStorage.removeItem(MODE_CACHE_KEY); } catch {}
+      resolvedMode = "auto";
     }
 
-    // 1. Tenta o backend nativo na mesma origem com timeout rápido (evita lentidão no failover!)
+    // 1. Tenta o backend nativo na mesma origem (timeout amplo para PIX/IA/TTS, rápido para demais rotas)
     try {
-      const localRes = await fetchWithFastTimeout(apiPath, safeInit, 3200);
+      const localRes = await fetchWithFastTimeout(apiPath, safeInit, localTimeoutMs);
       if (isValidApiResponse(localRes)) {
         rememberMode("same-origin");
         return localRes;
@@ -93,11 +103,18 @@
     } catch {}
 
     // 2. Fallback transparente para Cloudflare Worker + D1 (zero downtime mesmo sem PHP)
-    const workerRes = await nativeFetch(`${REMOTE_WORKER}${apiPath}`, safeInit);
-    if (workerRes && workerRes.status < 500) {
-      rememberMode("worker");
+    try {
+      const workerRes = await fetchWithFastTimeout(`${REMOTE_WORKER}${apiPath}`, safeInit, workerTimeoutMs);
+      if (workerRes && workerRes.status < 500) {
+        rememberMode("worker");
+      }
+      return workerRes;
+    } catch {
+      return new Response(JSON.stringify({ ok: false, error: "Serviço temporariamente indisponível." }), {
+        status: 503,
+        headers: { "content-type": "application/json" }
+      });
     }
-    return workerRes;
   };
 
   window.StreamPixAPI = {

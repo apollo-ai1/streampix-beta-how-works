@@ -11,7 +11,7 @@ const LEDGER_KEY = "streampix-wallet-ledger";
 const SESSION_KEY = "streampix-auth-session-v1";
 const TOKEN_KEY = "streampix-auth-token-v1";
 
-const API_BASE = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
+const API_BASE = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
   ? ""
   : "https://streampix.jhonnathan-dev1.workers.dev";
 

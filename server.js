@@ -625,7 +625,9 @@ async function callGoogleModel(apiKey, model, systemPrompt, rawMessages, timeout
 // ===================== StreamPix IA Agent (tool calling) =====================
 const STREAMPIX_AI_KNOWLEDGE = [
   "CONHECIMENTO OFICIAL DO STREAMPIX (FONTE ÚNICA DE VERDADE — NUNCA contradiga nem invente recursos):",
-  "- StreamPix é operado pela Investech Softwares no domínio oficial streampix.investechsoftwares.com (NUNCA cite streampix.gg).",
+  "- Site oficial do aplicativo: https://streampix.investechsoftwares.com/ (NUNCA cite streampix.gg ou outro domínio).",
+  "- Empresa & História: a Investech (Investech Softwares) é a empresa por trás do StreamPix, fundada e criada em 2025 por Jhonnathan Ikeda, atual CEO da empresa. Antes, era uma pequena equipe de pensadores jovens que buscavam aprender e criar projetos para estudo, e hoje decidiram dar o próximo passo no mundo da tecnologia, da IA cada vez mais autônoma e resolvendo um problema comum.",
+  "- Trabalhe Conosco / Colaborar com o StreamPix: se o usuário disser que quer trabalhar conosco, colaborar ou ajudar a construir o app, conduza uma entrevista amigável coletando os dados necessários em poucas etapas: áreas de interesse (Marketing, Interface, SEO e Otimização de Buscas, Cibersegurança, Arquitetura e Engenharia dos Dados, Algoritmo, Moderação, Criador de Conteúdo Proprietário, Investidor), Nome, Sobrenome, Telefone com código do país (DDI) e DDD, E-mail de contato, Disponibilidade (Mais de dia, De noite, De madrugada), Experiência na área (Menos de 1 ano, 1 ano ou mais, 2 a 9 anos, ou 10 anos ou mais), Discord (opcional), Data de nascimento, um resumo de até 3.000 caracteres sobre o que já fez e links (GitHub/portfólio, opcionais). Informe também que, se quiser anexar arquivos (imagem, vídeo, áudio ou documentos), você pode abrir o formulário visual com openWorkWithUs. Ao coletar tudo, chame submitWorkApplication, agradeça o interesse, informe que a resposta chegará em até 48 horas no e-mail informado e convide o candidato para o Discord oficial (https://discord.gg/NVTPPpkeCD) onde manteremos contato.",
   "- Lançamento oficial: 25/12/2026 (cadastro pessoal já aberto). NÃO existem planos pagos (Pro/Advanced/Ultra) nem StreamPix Gaming no lançamento — NUNCA prometa esses produtos.",
   "- Menu lateral: Visão Geral (KPIs, gráfico, mensagens recentes), Alertas (lista de alertas, Estúdio de Vozes IA, visual e som do card de donate), Carteira (Depósito via PIX, Sacar dinheiro, Extrato), Widgets OBS (QR Code Clássico, Alertas, Anúncio Dinâmico Beta), Meu Perfil (bio, contas conectadas Twitch/Kick/YouTube/TikTok/Kwai, link público), Tela de Doações.",
   "- Taxas oficiais (sem mensalidade, sem taxa fixa, sem IOF): Pix externo via Mercado Pago = 1,19% total para valores abaixo de R$ 100,00 (0,99% Pix + 0,20% StreamPix) e 1,04% total para valores a partir de R$ 100,00 (0,99% Pix + 0,05% StreamPix). Exemplos exatos: R$ 50,00 → taxa R$ 0,60 → criador recebe R$ 49,40; R$ 100,00 → taxa R$ 1,04 → criador recebe R$ 98,96. StreamPix Pay = 0% EXCLUSIVAMENTE quando o apoiador paga usando saldo já disponível na conta StreamPix.",
@@ -936,7 +938,7 @@ function buildSafeMpPayer(body, externalRef) {
   const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail);
   const email = isValidEmail && rawEmail !== MP_COLLECTOR_EMAIL
     ? rawEmail
-    : `pagador.${externalRef.toLowerCase()}@streampix.gg`;
+    : `pagador.${externalRef.toLowerCase()}@streampix.investechsoftwares.com`;
   const parts = String(body?.payerName || "Criador StreamPix").trim().split(/\s+/);
   const first_name = (parts[0] || "Criador").slice(0, 40);
   const last_name = (parts.slice(1).join(" ") || "StreamPix").slice(0, 40);
@@ -949,27 +951,34 @@ export default {
     if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
-    const res = await handleWorkerRequest(request, env, url);
-    if (url.pathname === "/api/support/ticket" && request.method === "POST") {
-    let body = {};
-    try { body = await request.json(); } catch {}
-    const name = String(body?.name || "").trim().slice(0, 80);
-    const email = String(body?.email || "").trim().slice(0, 140);
-    const topic = String(body?.topic || "outro").trim().slice(0, 40);
-    const message = String(body?.message || "").trim().slice(0, 1200);
-    if (!name || !email || !email.includes("@") || message.length < 6) {
-      return withCors(Response.json({ ok: false, error: "Preencha nome, e-mail válido e uma mensagem com pelo menos 6 caracteres." }, { status: 400 }));
+    try {
+      const res = await handleWorkerRequest(request, env, url);
+      if (url.pathname === "/api/support/ticket" && request.method === "POST") {
+        let body = {};
+        try { body = await request.json(); } catch {}
+        const name = String(body?.name || "").trim().slice(0, 80);
+        const email = String(body?.email || "").trim().slice(0, 140);
+        const topic = String(body?.topic || "outro").trim().slice(0, 40);
+        const message = String(body?.message || "").trim().slice(0, 1200);
+        if (!name || !email || !email.includes("@") || message.length < 6) {
+          return withCors(Response.json({ ok: false, error: "Preencha nome, e-mail válido e uma mensagem com pelo menos 6 caracteres." }, { status: 400 }));
+        }
+        const ticketId = "SUP-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+        const record = { ticketId, name, email, topic, message, createdAt: new Date().toISOString() };
+        await updateServerConfig(env?.DB, { [`support.ticket.${ticketId}`]: record }).catch(() => {});
+        return withCors(Response.json({ ok: true, ticketId }));
+      }
+      if (url.pathname.startsWith("/api/")) {
+        return withCors(res);
+      }
+      return res;
+    } catch (err) {
+      const msg = String(err?.message || "Erro interno no servidor.");
+      if (url.pathname.startsWith("/api/")) {
+        return withCors(Response.json({ ok: false, error: msg }, { status: 500 }));
+      }
+      return new Response("Erro interno temporário.", { status: 500, headers: { "content-type": "text/plain; charset=utf-8" } });
     }
-    const ticketId = "SUP-" + crypto.randomUUID().slice(0, 8).toUpperCase();
-    const record = { ticketId, name, email, topic, message, createdAt: new Date().toISOString() };
-    await updateServerConfig(env?.DB, { [`support.ticket.${ticketId}`]: record }).catch(() => {});
-    return withCors(Response.json({ ok: true, ticketId }));
-  }
-
-  if (url.pathname.startsWith("/api/")) {
-      return withCors(res);
-    }
-    return res;
   }
 };
 
@@ -2649,9 +2658,10 @@ async function resolveYouTubeComingPlaylist() {
           breakdown
         }));
       }
-      return withCors(Response.json({ error: "Não foi possível gerar o QR Code PIX agora. Tente novamente em instantes." }, { status: 502 }));
-    } catch {
-      return withCors(Response.json({ error: "Erro de conexão ao gerar o QR Code PIX." }, { status: 502 }));
+      const mpDetail = data?.cause?.[0]?.description || data?.message || `HTTP ${res.status}`;
+      return withCors(Response.json({ error: `Não foi possível gerar o QR Code PIX agora (${mpDetail}). Tente novamente em instantes.` }, { status: 502 }));
+    } catch (mpErr) {
+      return withCors(Response.json({ error: `Erro de conexão ao gerar o QR Code PIX (${mpErr?.message || "timeout"}).` }, { status: 502 }));
     }
   }
   if (url.pathname === "/api/payments/pix-status" || url.pathname === "/api/payments/mercadopago/pix-status" || url.pathname === "/api/payments/asaas/pix-status") {
@@ -3648,6 +3658,104 @@ async function resolveYouTubeComingPlaylist() {
       return withCors(Response.json({ ok: true, note }));
     }
     return withCors(Response.json({ error: "Método não permitido." }, { status: 405 }));
+  }
+
+  // ===================== Work With Us (Recrutamento / Colaboradores Investech) =====================
+  if (url.pathname === "/api/work-with-us") {
+    const user = await getRequestUser(request, env).catch(() => null);
+    let applications = [];
+    try {
+      const cfg = await getServerConfigMap(env?.DB, { publicOnly: false });
+      const raw = cfg["work_with_us.applications"];
+      if (Array.isArray(raw)) applications = raw;
+      else if (typeof raw === "string") applications = JSON.parse(raw || "[]");
+    } catch {}
+
+    if (request.method === "GET") {
+      if (!user || !isAdminUser(user, env)) {
+        return withCors(Response.json({ ok: false, error: "Acesso restrito à administração." }, { status: 403 }));
+      }
+      return withCors(Response.json({ ok: true, total: applications.length, applications }));
+    }
+
+    if (request.method === "POST") {
+      let body = {};
+      try { body = await request.json(); } catch {}
+      const areas = Array.isArray(body?.areas)
+        ? body.areas.map((a) => String(a || "").trim().slice(0, 80)).filter(Boolean).slice(0, 12)
+        : [];
+      const firstName = String(body?.firstName || "").trim().slice(0, 80);
+      const lastName = String(body?.lastName || "").trim().slice(0, 80);
+      const phoneCountryCode = String(body?.phoneCountryCode || "+55").trim().slice(0, 10);
+      const phoneAreaCode = String(body?.phoneAreaCode || "").replace(/[^\d]/g, "").slice(0, 6);
+      const phoneNumber = String(body?.phoneNumber || "").replace(/[^\d\s()-]/g, "").trim().slice(0, 24);
+      const email = String(body?.email || "").trim().toLowerCase().slice(0, 140);
+      const availability = Array.isArray(body?.availability)
+        ? body.availability.map((v) => String(v || "").trim().slice(0, 40)).filter(Boolean).slice(0, 4)
+        : (body?.availability ? [String(body.availability).trim().slice(0, 40)] : []);
+      const experience = String(body?.experience || "").trim().slice(0, 60);
+      const discordUsername = String(body?.discordUsername || "").trim().slice(0, 80);
+      const birthDate = String(body?.birthDate || "").trim().slice(0, 20);
+      const about = String(body?.about || "").trim().slice(0, 3000);
+      const links = Array.isArray(body?.links)
+        ? body.links.map((l) => String(l || "").trim().slice(0, 300)).filter((l) => /^https?:\/\//i.test(l)).slice(0, 12)
+        : [];
+      const attachments = Array.isArray(body?.attachments)
+        ? body.attachments.slice(0, 8).map((f) => ({
+            name: String(f?.name || "arquivo").slice(0, 140),
+            type: String(f?.type || "application/octet-stream").slice(0, 80),
+            size: Math.max(0, Number(f?.size || 0)),
+            hasPreview: Boolean(f?.dataUrl && String(f.dataUrl).length <= 360000),
+            dataUrl: (f?.dataUrl && String(f.dataUrl).length <= 360000) ? String(f.dataUrl) : undefined
+          }))
+        : [];
+
+      if (!areas.length) return withCors(Response.json({ ok: false, error: "Selecione pelo menos uma área de interesse." }, { status: 400 }));
+      if (!firstName || !lastName) return withCors(Response.json({ ok: false, error: "Informe seu nome e sobrenome." }, { status: 400 }));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return withCors(Response.json({ ok: false, error: "Informe um e-mail de contato válido." }, { status: 400 }));
+      if (!phoneNumber || phoneNumber.replace(/\D/g, "").length < 6) return withCors(Response.json({ ok: false, error: "Informe um telefone válido com código do país e DDD." }, { status: 400 }));
+      if (!availability.length) return withCors(Response.json({ ok: false, error: "Selecione sua disponibilidade." }, { status: 400 }));
+      if (!experience) return withCors(Response.json({ ok: false, error: "Informe sua experiência na área." }, { status: 400 }));
+      if (!birthDate) return withCors(Response.json({ ok: false, error: "Informe sua data de nascimento." }, { status: 400 }));
+      if (about.length < 10) return withCors(Response.json({ ok: false, error: "Conte um pouco sobre você e o que já fez (mínimo 10 caracteres)." }, { status: 400 }));
+
+      const id = `WWU-${Date.now().toString(36).slice(-5).toUpperCase()}${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+      const record = {
+        id,
+        areas,
+        firstName,
+        lastName,
+        phone: `${phoneCountryCode} ${phoneAreaCode ? `(${phoneAreaCode}) ` : ""}${phoneNumber}`.trim(),
+        phoneCountryCode,
+        phoneAreaCode,
+        phoneNumber,
+        email,
+        availability,
+        experience,
+        discordUsername,
+        birthDate,
+        about,
+        links,
+        attachments,
+        source: body?.source === "ai_chat" ? "ai_chat" : "modal",
+        userId: user?.id || null,
+        userHandle: user?.handle ? `@${user.handle}` : null,
+        status: "Recebida",
+        createdAt: new Date().toISOString()
+      };
+
+      const next = [record, ...applications].slice(0, 120);
+      await updateServerConfig(env?.DB, { "work_with_us.applications": next }).catch(() => {});
+      return withCors(Response.json({
+        ok: true,
+        id,
+        estimatedReplyHours: 48,
+        discordUrl: "https://discord.gg/NVTPPpkeCD",
+        message: "Candidatura enviada com sucesso! Em até 48 horas você receberá uma resposta no e-mail informado. Entre no nosso servidor do Discord (https://discord.gg/NVTPPpkeCD) para mantermos contato."
+      }, { status: 201 }));
+    }
+
+    return withCors(Response.json({ ok: false, error: "Método não permitido." }, { status: 405 }));
   }
 
   if (url.pathname === "/api/ai-chat/appeal" && request.method === "POST") {

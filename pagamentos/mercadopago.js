@@ -50,7 +50,7 @@ export async function createMercadoPagoPix({
   const normalizedEmail = String(payerEmail || "").trim().toLowerCase();
   const safeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail) && normalizedEmail !== MERCADO_PAGO_CONFIG.collectorEmail
     ? normalizedEmail
-    : `pagador.${externalReference.toLowerCase()}@streampix.gg`;
+    : `pagador.${externalReference.toLowerCase()}@streampix.investechsoftwares.com`;
 
   const data = await mpRequest("/v1/payments", {
     method: "POST",

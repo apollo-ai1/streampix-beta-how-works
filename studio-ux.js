@@ -1,6 +1,6 @@
 // StreamPix Studio UX (Beta Conectada ao Servidor — QR Clássico Estilo LivePix, Microcomercial Broadcast, Estúdio de Vozes IA & Overlays OBS)
 import { generateQrSvg } from "./assets/qrcode-gen.js?v=20261201s18";
-import { StreamPixPromoBumper } from "./assets/promo-bumper.js?v=20261201s23";
+import { StreamPixPromoBumper } from "./assets/promo-bumper.js?v=20261217w2";
 
 const SESSION_KEY = "streampix-auth-session-v1";
 const TOKEN_KEY = "streampix-auth-token-v1";
@@ -1037,19 +1037,27 @@ function initVoiceStudio() {
 function initTopbarSidebarToggle() {
   const topBtn = document.querySelector("#topbar-sidebar-toggle");
   const edgeBtn = document.querySelector("#sidebar-edge-toggle");
-  if (!topBtn || !edgeBtn) return;
+  if (!edgeBtn) return;
 
   const sync = () => {
     const collapsed = document.body.classList.contains("sidebar-collapsed");
-    topBtn.setAttribute("aria-expanded", String(!collapsed));
-    topBtn.setAttribute("aria-label", collapsed ? "Expandir menu lateral" : "Recolher menu lateral");
-    topBtn.title = collapsed ? "Expandir menu lateral" : "Recolher menu lateral";
+    const label = collapsed ? "Expandir barra lateral" : "Recolher barra lateral";
+    edgeBtn.setAttribute("aria-expanded", String(!collapsed));
+    edgeBtn.setAttribute("aria-label", label);
+    edgeBtn.title = label;
+    if (topBtn) {
+      topBtn.setAttribute("aria-expanded", String(!collapsed));
+      topBtn.setAttribute("aria-label", label);
+      topBtn.title = label;
+    }
   };
 
-  topBtn.addEventListener("click", () => {
-    edgeBtn.click();
-    sync();
-  });
+  if (topBtn) {
+    topBtn.addEventListener("click", () => {
+      edgeBtn.click();
+      sync();
+    });
+  }
 
   const observer = new MutationObserver(sync);
   observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });

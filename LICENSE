@@ -1,24 +1,106 @@
-StreamPix — Source-Available Showcase License (All Rights Reserved)
+===============================================================================
+STREAMPIX — LICENÇA PROPRIETÁRIA DE CÓDIGO VISÍVEL (SOURCE-AVAILABLE)
+TODOS OS DIREITOS RESERVADOS / ALL RIGHTS RESERVED
+===============================================================================
 
-Copyright (c) 2026 StreamPix · Investech Softwares. All rights reserved.
+Copyright (c) 2025–2026 Investech Softwares (fundada por Jhonnathan Ikeda).
+Plataforma oficial: https://streampix.investechsoftwares.com/
+Todos os direitos reservados.
 
-Este repositório é disponibilizado publicamente EXCLUSIVAMENTE para fins de
-transparência, demonstração técnica, aprendizado e auditoria educacional de
-como o software StreamPix funciona.
+-------------------------------------------------------------------------------
+1. OBJETO E FINALIDADE (PT-BR)
+-------------------------------------------------------------------------------
+Este repositório e todo o conteúdo nele contido — incluindo código-fonte,
+interfaces visuais, estilos, fluxos de pagamento, arquitetura de agentes de IA,
+documentação técnica, textos, marcas e ativos gráficos — pertencem
+exclusivamente à Investech Softwares ("Titular").
 
-PERMITIDO:
-- Visualizar, ler e estudar o código-fonte e a documentação.
-- Executar localmente em ambiente privado exclusivamente para fins de teste
-  e avaliação pessoal, utilizando suas próprias credenciais de API.
+O código é publicado em caráter "Source-Available" EXCLUSIVAMENTE para fins de:
+  (a) transparência pública sobre o funcionamento da plataforma StreamPix;
+  (b) demonstração técnica, leitura e estudo educacional individual;
+  (c) auditoria independente de segurança com reporte responsável, conforme
+      descrito no arquivo SECURITY.md.
 
-PROIBIDO (sem autorização prévia e por escrito da Investech Softwares):
-- Copiar, redistribuir, revender, sublicenciar ou publicar este código (total
-  ou parcialmente) como produto próprio ou concorrente.
-- Hospedar instâncias públicas ou comerciais baseadas neste código.
-- Remover avisos de direitos autorais, marcas registradas ("StreamPix",
-  "Investech Softwares") ou atribuições originais.
-- Utilizar o código para engenharia reversa maliciosa, fraude financeira,
-  spam ou violação de direitos de terceiros.
+Esta licença NÃO é uma licença Open Source (não é MIT, Apache ou GPL) e NÃO
+concede direitos de uso comercial, redistribuição ou criação de obras derivadas.
 
-O software é fornecido "no estado em que se encontra" ("AS IS"), sem garantias
-de qualquer tipo. Contato oficial: https://discord.gg/NVTPPpkeCD
+-------------------------------------------------------------------------------
+2. USOS PERMITIDOS
+-------------------------------------------------------------------------------
+Sem autorização prévia, você PODE exclusivamente:
+  - Visualizar, ler e estudar o código-fonte e a documentação.
+  - Executar localmente em ambiente privado e isolado, apenas para fins de
+    estudo pessoal e avaliação técnica, utilizando suas próprias credenciais.
+  - Reportar vulnerabilidades de segurança de forma privada e responsável ao
+    Titular pelos canais oficiais (SECURITY.md).
+
+-------------------------------------------------------------------------------
+3. USOS EXPRESSAMENTE PROIBIDOS
+-------------------------------------------------------------------------------
+Salvo autorização prévia, expressa e por escrito da Investech Softwares, é
+ESTRITAMENTE PROIBIDO:
+  1. Copiar, clonar, redistribuir, republicar, vender, alugar ou sublicenciar
+     este código-fonte, no todo ou em parte, em qualquer meio ou plataforma.
+  2. Hospedar, implantar ou operar instâncias públicas, comerciais, SaaS ou
+     serviços concorrentes baseados total ou parcialmente neste repositório.
+  3. Criar obras derivadas, versões modificadas ou "white-label" destinadas a
+     terceiros ou a uso em produção.
+  4. Remover, ocultar ou alterar avisos de direitos autorais, atribuições de
+     autoria ou marcas registradas/proprietárias ("StreamPix", "StreamPix Pay",
+     "StreamPix Shield", "StreamPix IA", "Investech", "Investech Softwares").
+  5. Utilizar o código ou documentação para engenharia reversa maliciosa,
+     evasão de mecanismos antifraude, ataques cibernéticos, spam, fraude
+     financeira ou violação de direitos de terceiros.
+  6. Utilizar este código-fonte como base de treinamento ou extração comercial
+     para sistemas/produtos concorrentes sem licença específica.
+
+-------------------------------------------------------------------------------
+4. PROPRIEDADE INTELECTUAL E MARCAS
+-------------------------------------------------------------------------------
+Nenhuma disposição desta licença transfere titularidade ou concede direito de
+uso das marcas, nomes comerciais, domínios, logotipos ou identidade visual do
+StreamPix ou da Investech Softwares.
+
+-------------------------------------------------------------------------------
+5. ISENÇÃO DE GARANTIAS E LIMITAÇÃO DE RESPONSABILIDADE
+-------------------------------------------------------------------------------
+O SOFTWARE É FORNECIDO "NO ESTADO EM QUE SE ENCONTRA" ("AS IS"), SEM GARANTIAS
+DE QUALQUER NATUREZA, EXPRESSAS OU IMPLÍCITAS, INCLUINDO, SEM LIMITAÇÃO,
+GARANTIAS DE COMERCIALIZAÇÃO, ADEQUAÇÃO A UM FIM ESPECÍFICO OU NÃO VIOLAÇÃO.
+EM NENHUMA HIPÓTESE A INVESTECH SOFTWARES OU SEUS FUNDADORES/COLABORADORES
+SERÃO RESPONSÁVEIS POR QUAISQUER DANOS DIRETOS, INDIRETOS, INCIDENTAIS OU
+CONSEQUENTES DECORRENTES DO USO OU IMPOSSIBILIDADE DE USO DESTE MATERIAL.
+
+-------------------------------------------------------------------------------
+6. LEGISLAÇÃO APLICÁVEL E CONTATO OFICIAL
+-------------------------------------------------------------------------------
+Esta licença é regida pelas leis da República Federativa do Brasil, em especial
+a Lei nº 9.609/1998 (Lei de Software) e a Lei nº 9.610/1998 (Lei de Direitos
+Autorais), bem como tratados internacionais aplicáveis.
+
+Para licenciamento comercial, parcerias ou dúvidas jurídicas:
+  - Site oficial: https://streampix.investechsoftwares.com/
+  - Comunidade / Suporte oficial: https://discord.gg/NVTPPpkeCD
+
+===============================================================================
+ENGLISH SUMMARY (BINDING TERMS ABOVE APPLY)
+===============================================================================
+Copyright (c) 2025–2026 Investech Softwares (founded by Jhonnathan Ikeda).
+All rights reserved.
+
+This repository is made available under a Source-Available, All Rights Reserved
+license SOLELY for public transparency, personal educational study, and
+responsible security auditing (see SECURITY.md).
+
+You MAY view, read, study, and run locally in a private environment for
+personal evaluation using your own API credentials.
+
+You MAY NOT copy, redistribute, sell, sublicense, host public/commercial
+instances, build competing or derivative products, strip copyright/trademark
+notices ("StreamPix", "Investech Softwares"), or use this codebase for
+malicious reverse engineering, fraud, or unauthorized commercial purposes
+without prior written permission from Investech Softwares.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+Official website: https://streampix.investechsoftwares.com/
+Official Discord: https://discord.gg/NVTPPpkeCD
