@@ -104,7 +104,9 @@ class StreamPixAdminEngine {
     btn.id = "header-admin-toggle";
     btn.type = "button";
     btn.className = "header-action sp-ceo-header-btn";
-    btn.innerHTML = '<i class="fa-solid fa-crown" aria-hidden="true"></i><span>Painel CEO</span>';
+    btn.setAttribute("aria-label", "Painel CEO");
+    btn.title = "Painel CEO";
+    btn.innerHTML = '<i class="fa-solid fa-crown" aria-hidden="true"></i>';
     btn.addEventListener("click", () => this.setMode(true));
     actions.insertBefore(btn, actions.firstChild);
   }

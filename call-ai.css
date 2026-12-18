@@ -2259,3 +2259,51 @@ body.sp-call-ai-compact .search-assistant {
 .sp-call-live-reply-btn:hover {
   background: rgba(20, 211, 224, 0.24);
 }
+
+
+/* Mobile Call AI topbar — organização limpa em 2 linhas sem sobreposição */
+@media (max-width: 760px) {
+  .sp-call-topbar {
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    padding: 0 2px !important;
+  }
+
+  .sp-call-brand {
+    order: 1 !important;
+    flex: 0 1 auto !important;
+    max-width: calc(100% - 84px) !important;
+    padding: 6px 11px !important;
+    overflow: hidden !important;
+  }
+
+  .sp-call-top-actions {
+    order: 2 !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .sp-call-voice-select-wrap {
+    max-width: 150px !important;
+    flex: 1 1 120px !important;
+  }
+
+  .sp-call-voice-select {
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  .sp-call-fast-btn,
+  .sp-call-mode-btn {
+    flex: 0 0 auto !important;
+    height: 32px !important;
+    padding: 0 10px !important;
+    font-size: 11.5px !important;
+  }
+}

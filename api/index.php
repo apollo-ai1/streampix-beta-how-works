@@ -320,7 +320,7 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
 
         "CREATE TABLE IF NOT EXISTS server_config (
           config_key VARCHAR(100) PRIMARY KEY,
-          config_value TEXT NOT NULL,
+          config_value LONGTEXT NOT NULL,
           value_type VARCHAR(20) NOT NULL DEFAULT 'string',
           category VARCHAR(40) NOT NULL DEFAULT 'general',
           description VARCHAR(255) NOT NULL DEFAULT '',
@@ -1195,11 +1195,11 @@ function spx_public_creator(PDO $pdo, string $rawHandle, bool $includeDonationBa
     $pageBgUrl = null;
     $pageBgType = null;
     try {
-        $bgSt = $pdo->prepare("SELECT value FROM server_config WHERE `key` = ? LIMIT 1");
+        $bgSt = $pdo->prepare("SELECT config_value FROM server_config WHERE config_key = ? LIMIT 1");
         $bgSt->execute(['creator.bg.' . $row['id']]);
         $bgRow = $bgSt->fetch();
-        if ($bgRow && !empty($bgRow['value'])) {
-            $dec = json_decode((string) $bgRow['value'], true);
+        if ($bgRow && !empty($bgRow['config_value'])) {
+            $dec = json_decode((string) $bgRow['config_value'], true);
             if (is_array($dec)) {
                 $pageBgUrl = $dec['url'] ?? null;
                 $pageBgType = $dec['type'] ?? null;
@@ -2341,7 +2341,7 @@ try {
             array_unshift($apps, $record);
             $apps = array_slice($apps, 0, 120);
             try {
-                $pdo->prepare("INSERT INTO server_config (cfg_key, cfg_value, is_public, updated_at) VALUES (?, ?, 0, NOW()) ON DUPLICATE KEY UPDATE cfg_value = VALUES(cfg_value), updated_at = NOW()")
+                $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Work With Us', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                     ->execute(['work_with_us.applications', json_encode($apps, JSON_UNESCAPED_UNICODE)]);
             } catch (Throwable $e) {}
 
@@ -2383,7 +2383,7 @@ try {
         $gain = $rewards[$nextDay - 1] ?? 10;
         $st = ['credits' => (int) ($st['credits'] ?? 20) + $gain, 'claimedDays' => $nextDay, 'lastClaimDate' => $today];
         try {
-            $pdo->prepare("INSERT INTO server_config (cfg_key, cfg_value, is_public, updated_at) VALUES (?, ?, 0, NOW()) ON DUPLICATE KEY UPDATE cfg_value = VALUES(cfg_value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Work With Us', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute([$cfgKey, json_encode($st, JSON_UNESCAPED_UNICODE)]);
         } catch (Throwable $e) {}
         spx_json(['ok' => true, 'reward' => $gain, 'credits' => $st['credits'], 'claimedDays' => $st['claimedDays'], 'lastClaimDate' => $today]);
@@ -2566,7 +2566,7 @@ try {
         $ticketId = 'SUP-' . strtoupper(spx_rand_hex(4));
         $rec = ['ticketId' => $ticketId, 'name' => $name, 'email' => $email, 'topic' => $topic, 'message' => $msg, 'createdAt' => gmdate('c')];
         try {
-            $pdo->prepare("INSERT INTO server_config (cfg_key, cfg_value, is_public, updated_at) VALUES (?, ?, 0, NOW()) ON DUPLICATE KEY UPDATE cfg_value = VALUES(cfg_value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Work With Us', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute(['support.ticket.' . $ticketId, json_encode($rec, JSON_UNESCAPED_UNICODE)]);
         } catch (Throwable $e) {}
         spx_json(['ok' => true, 'ticketId' => $ticketId]);
@@ -3815,17 +3815,18 @@ try {
                 $bgUrl = $body['pageBgUrl'] ? substr(trim((string) $body['pageBgUrl']), 0, 900000) : null;
                 $bgType = $body['pageBgType'] ? substr(trim((string) $body['pageBgType']), 0, 24) : ($bgUrl ? 'auto' : null);
                 $bgVal = json_encode(['url' => $bgUrl, 'type' => $bgType], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-                $pdo->prepare("INSERT INTO server_config (`key`, value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Fundo personalizado da página do criador', 1, NOW()) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = NOW()")
+                try { $pdo->exec("ALTER TABLE server_config MODIFY COLUMN config_value LONGTEXT NOT NULL"); } catch (Throwable $e) {}
+                $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Fundo personalizado da página do criador', 1, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                     ->execute(['creator.bg.' . $user['id'], $bgVal]);
             }
             $st2 = $pdo->prepare("SELECT * FROM users WHERE id = ?");
             $st2->execute([$user['id']]);
             $uOut = spx_serialize_user($st2->fetch() ?: null, $CFG);
-            $bgSt = $pdo->prepare("SELECT value FROM server_config WHERE `key` = ? LIMIT 1");
+            $bgSt = $pdo->prepare("SELECT config_value FROM server_config WHERE config_key = ? LIMIT 1");
             $bgSt->execute(['creator.bg.' . $user['id']]);
             $bgRow = $bgSt->fetch();
-            if ($bgRow && !empty($bgRow['value'])) {
-                $bgDec = json_decode((string) $bgRow['value'], true);
+            if ($bgRow && !empty($bgRow['config_value'])) {
+                $bgDec = json_decode((string) $bgRow['config_value'], true);
                 if (is_array($bgDec)) {
                     $uOut['pageBgUrl'] = $bgDec['url'] ?? null;
                     $uOut['pageBgType'] = $bgDec['type'] ?? null;
@@ -3860,7 +3861,7 @@ try {
                 'pixKey'    => $enabled ? $pixKey : '',
                 'updatedAt' => gmdate('c'),
             ];
-            $pdo->prepare("INSERT INTO server_config (cfg_key, cfg_value, is_public, updated_at) VALUES (?, ?, 0, NOW()) ON DUPLICATE KEY UPDATE cfg_value = VALUES(cfg_value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Work With Us', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute([$cfgKey, json_encode($next, JSON_UNESCAPED_UNICODE)]);
             spx_json(['ok' => true, 'config' => $next]);
         }

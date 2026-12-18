@@ -230,7 +230,14 @@
 
   const INSIGHTS_DISMISSED_KEY = "streampix-ai-insights-dismissed-v1";
 
-  function offerInsightForSection(sectionLabel = "") {
+  function offerInsightForSection() {
+    // Removido: popup automático de insights desativado para manter a interface limpa.
+    const existing = document.getElementById("sp-ai-insight-pill");
+    if (existing) existing.remove();
+    return;
+  }
+
+  function _legacyOfferInsightDisabled(sectionLabel = "") {
     if (
       document.documentElement.classList.contains("sp-gate-locked") ||
       document.documentElement.classList.contains("sp-landing-active") ||

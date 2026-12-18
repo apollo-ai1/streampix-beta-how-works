@@ -1861,9 +1861,91 @@ function answerStreamPixModelFlow(chatSession, userMessage, consent) {
   mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
 }
 
+function openChatHistoryContextMenu(session, index, cardEl) {
+  closeChatHistoryContextMenu();
+  const rect = cardEl.getBoundingClientRect();
+  const backdrop = document.createElement("div");
+  backdrop.id = "mobile-chat-ctx-backdrop";
+  backdrop.className = "mobile-chat-ctx-backdrop";
+  backdrop.setAttribute("role", "dialog");
+  backdrop.setAttribute("aria-modal", "true");
+
+  const highlight = document.createElement("div");
+  highlight.className = "mobile-chat-ctx-highlight";
+  highlight.style.top = `${Math.max(12, Math.min(window.innerHeight - 180, rect.top))}px`;
+  highlight.style.left = `${Math.max(12, rect.left)}px`;
+  highlight.style.width = `${Math.min(window.innerWidth - 24, rect.width)}px`;
+  highlight.innerHTML = `
+    <strong class="mobile-chat-ctx-h-title">${session.pinned ? '<i class="fa-solid fa-thumbtack" style="color:#14d3e0;margin-right:6px;font-size:11px;"></i>' : ""}${String(session.title || "Nova conversa").replace(/</g, "&lt;")}</strong>
+    <small class="mobile-chat-ctx-h-meta">${formatChatTimestamp(session.updatedAt)}</small>
+  `;
+
+  const menu = document.createElement("div");
+  menu.className = "mobile-chat-ctx-menu";
+  const showAbove = rect.bottom + 175 > window.innerHeight;
+  menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 216, rect.left))}px`;
+  if (showAbove) {
+    menu.style.bottom = `${Math.max(16, window.innerHeight - rect.top + 10)}px`;
+  } else {
+    menu.style.top = `${Math.min(window.innerHeight - 168, rect.bottom + 10)}px`;
+  }
+
+  const mkBtn = (icon, label, cls, onClick) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = `mobile-chat-ctx-btn${cls ? ` ${cls}` : ""}`;
+    b.innerHTML = `<i class="${icon}" aria-hidden="true"></i><span>${label}</span>`;
+    b.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      closeChatHistoryContextMenu();
+      onClick();
+    });
+    return b;
+  };
+
+  menu.append(
+    mkBtn("fa-solid fa-thumbtack", session.pinned ? "Desafixar" : "Fixar", "", () => {
+      session.pinned = !session.pinned;
+      persistMobileChatSessions();
+      renderMobileChatHistoryList();
+    }),
+    mkBtn("fa-solid fa-at", "Mencionar", "", () => {
+      setMobileChatHistoryView(false);
+      const refText = `Sobre a conversa "${session.title || `Conversa #${index}`}": `;
+      if (mobileChatInput) {
+        mobileChatInput.value = mobileChatInput.value ? `${mobileChatInput.value.trim()} ${refText}` : refText;
+        mobileChatInput.dispatchEvent(new Event("input", { bubbles: true }));
+        mobileChatInput.focus();
+      }
+    }),
+    mkBtn("fa-solid fa-trash", "Deletar", "is-danger", () => {
+      const wasActive = session.id === activeMobileChatId;
+      mobileChatSessions = mobileChatSessions.filter((s) => s.id !== session.id);
+      persistMobileChatSessions();
+      if (wasActive) {
+        if (mobileChatSessions.length) {
+          openMobileChatSession(sortedMobileChatSessions()[0].id);
+        } else {
+          startNewMobileChat();
+        }
+      }
+      renderMobileChatHistoryList();
+    })
+  );
+
+  backdrop.addEventListener("click", closeChatHistoryContextMenu);
+  backdrop.append(highlight, menu);
+  document.body.appendChild(backdrop);
+  requestAnimationFrame(() => backdrop.classList.add("is-open"));
+}
+
+function closeChatHistoryContextMenu() {
+  document.getElementById("mobile-chat-ctx-backdrop")?.remove();
+}
+
 function renderMobileChatHistoryList() {
   const sessions = sortedMobileChatSessions();
-  mobileChatHistoryCount.textContent = `${sessions.length} ${sessions.length === 1 ? "conversa" : "conversas"} · neste dispositivo`;
+  mobileChatHistoryCount.textContent = `${sessions.length} ${sessions.length === 1 ? "conversa" : "conversas"}`;
   mobileChatHistoryList.replaceChildren();
   if (!sessions.length) {
     const empty = document.createElement("p");
@@ -1874,29 +1956,65 @@ function renderMobileChatHistoryList() {
   }
   sessions.forEach((session, index) => {
     const card = document.createElement("article");
-    card.className = `mobile-chat-history-card${session.id === activeMobileChatId ? " is-current" : ""}${session.pinned ? " is-pinned" : ""}`;
+    card.className = `mobile-chat-history-card is-minimal${session.id === activeMobileChatId ? " is-current" : ""}${session.pinned ? " is-pinned" : ""}`;
     const open = document.createElement("button");
     open.className = "mobile-chat-history-open";
     open.type = "button";
     open.dataset.chatIndex = String(index);
-    open.setAttribute("aria-label", `Abrir conversa ${index}, ${session.title}`);
+    open.setAttribute("aria-label", `Abrir conversa ${session.title || "Nova conversa"}`);
+
+    const titleRow = document.createElement("span");
+    titleRow.className = "mobile-chat-history-title-row";
+    if (session.pinned) {
+      const pinDot = document.createElement("i");
+      pinDot.className = "fa-solid fa-thumbtack mobile-chat-pinned-indicator";
+      pinDot.setAttribute("aria-hidden", "true");
+      titleRow.append(pinDot);
+    }
     const title = document.createElement("strong");
     title.textContent = session.title || "Nova conversa";
+    titleRow.append(title);
+
     const dates = document.createElement("small");
-    dates.textContent = `Criada ${formatChatTimestamp(session.createdAt)} · Última interação ${formatChatTimestamp(session.updatedAt)}`;
-    const number = document.createElement("span");
-    number.className = "mobile-chat-history-number";
-    number.textContent = String(index);
-    open.append(number, title, dates);
-    const pin = document.createElement("button");
-    pin.className = "mobile-chat-history-pin";
-    pin.type = "button";
-    pin.dataset.pinChatId = session.id;
-    pin.setAttribute("aria-label", session.pinned ? `Desafixar ${session.title}` : `Fixar ${session.title}`);
-    pin.setAttribute("aria-pressed", String(session.pinned));
-    pin.title = session.pinned ? "Desafixar conversa" : "Fixar conversa";
-    pin.innerHTML = '<i class="fa-solid fa-thumbtack" aria-hidden="true"></i>';
-    card.append(open, pin);
+    dates.textContent = formatChatTimestamp(session.updatedAt);
+    open.append(titleRow, dates);
+
+    // Long-press (mobile) & right-click (desktop) para Fixar / Mencionar / Deletar
+    let pressTimer = null;
+    let longPressed = false;
+    let startX = 0, startY = 0;
+
+    open.addEventListener("pointerdown", (ev) => {
+      if (ev.button && ev.button !== 0) return;
+      longPressed = false;
+      startX = ev.clientX;
+      startY = ev.clientY;
+      clearTimeout(pressTimer);
+      pressTimer = setTimeout(() => {
+        longPressed = true;
+        if (navigator.vibrate) try { navigator.vibrate(18); } catch {}
+        openChatHistoryContextMenu(session, index, card);
+      }, 420);
+    });
+    const cancelPress = () => clearTimeout(pressTimer);
+    open.addEventListener("pointermove", (ev) => {
+      if (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10) cancelPress();
+    });
+    open.addEventListener("pointerup", cancelPress);
+    open.addEventListener("pointercancel", cancelPress);
+    open.addEventListener("click", (ev) => {
+      if (longPressed) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        longPressed = false;
+      }
+    }, true);
+    card.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
+      openChatHistoryContextMenu(session, index, card);
+    });
+
+    card.append(open);
     mobileChatHistoryList.append(card);
   });
 }
@@ -7763,27 +7881,69 @@ function spRenderDropPreview(previewEl, url, fallbackIcon) {
   }
 }
 
-function spBindInteractiveDropzone({ dropzone, fileInput, urlInput, previewEl, labelEl, fallbackIcon, defaultLabel, onData }) {
-  if (!dropzone) return;
-  const handleFile = (file) => {
-    if (!file) return;
-    if (!/^(image|video)\//i.test(file.type)) return;
-    if (file.size > 5 * 1024 * 1024) {
-      if (labelEl) labelEl.textContent = "Arquivo acima de 5MB — cole um link direto ou YouTube.";
+function spCompressImageFile(file, maxW = 640, maxH = 640, quality = 0.84) {
+  return new Promise((resolve) => {
+    if (!file || !/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ""));
+      r.onerror = () => resolve("");
+      r.readAsDataURL(file);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const dataUrl = String(reader.result || "");
-      onData(dataUrl);
-      if (urlInput) urlInput.value = "";
-      spRenderDropPreview(previewEl, dataUrl, fallbackIcon);
-      if (labelEl) labelEl.textContent = `${file.name} pronto!`;
-      dropzone.classList.remove("is-dragover");
-      dropzone.classList.add("is-dropped");
-      setTimeout(() => dropzone.classList.remove("is-dropped"), 650);
+    const img = new Image();
+    const objUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        let { width, height } = img;
+        const scale = Math.min(1, maxW / Math.max(1, width), maxH / Math.max(1, height));
+        width = Math.max(1, Math.round(width * scale));
+        height = Math.max(1, Math.round(height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, width, height);
+        const out = canvas.toDataURL("image/jpeg", quality);
+        URL.revokeObjectURL(objUrl);
+        resolve(out);
+      } catch {
+        URL.revokeObjectURL(objUrl);
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result || ""));
+        r.onerror = () => resolve("");
+        r.readAsDataURL(file);
+      }
     };
-    reader.readAsDataURL(file);
+    img.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+      resolve("");
+    };
+    img.src = objUrl;
+  });
+}
+
+function spBindInteractiveDropzone({ dropzone, fileInput, urlInput, previewEl, labelEl, fallbackIcon, defaultLabel, maxW = 640, maxH = 640, onData }) {
+  if (!dropzone) return;
+  const handleFile = async (file) => {
+    if (!file) return;
+    if (!/^(image|video)\//i.test(file.type)) return;
+    if (file.size > 12 * 1024 * 1024) {
+      if (labelEl) labelEl.textContent = "Arquivo acima de 12MB — cole um link direto ou YouTube.";
+      return;
+    }
+    if (labelEl) labelEl.textContent = "Otimizando imagem...";
+    const dataUrl = await spCompressImageFile(file, maxW, maxH, 0.84);
+    if (!dataUrl) {
+      if (labelEl) labelEl.textContent = "Não foi possível ler este arquivo.";
+      return;
+    }
+    onData(dataUrl);
+    if (urlInput) urlInput.value = "";
+    spRenderDropPreview(previewEl, dataUrl, fallbackIcon);
+    if (labelEl) labelEl.textContent = `${file.name} pronto!`;
+    dropzone.classList.remove("is-dragover");
+    dropzone.classList.add("is-dropped");
+    setTimeout(() => dropzone.classList.remove("is-dropped"), 650);
   };
   dropzone.addEventListener("click", () => fileInput?.click());
   fileInput?.addEventListener("change", () => { if (fileInput.files?.[0]) handleFile(fileInput.files[0]); });
@@ -7833,6 +7993,8 @@ spBindInteractiveDropzone({
   labelEl: profileAvatarDropLabel,
   fallbackIcon: "fa-solid fa-cloud-arrow-up",
   defaultLabel: "Arraste imagem, GIF ou vídeo aqui",
+  maxW: 512,
+  maxH: 512,
   onData: (d) => { pendingAvatarMediaData = d; }
 });
 
@@ -7844,6 +8006,8 @@ spBindInteractiveDropzone({
   labelEl: profileBgDropLabel,
   fallbackIcon: "fa-solid fa-photo-film",
   defaultLabel: "Arraste o fundo da página /@canal aqui",
+  maxW: 1280,
+  maxH: 720,
   onData: (d) => { pendingBgMediaData = d; }
 });
 
@@ -7905,26 +8069,54 @@ profileEditForm.addEventListener("submit", async (event) => {
 
   const curUser = window.StreamPixAuth?.getUser?.();
   const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
-  const nextBg = pendingBgMediaData || profilePageBgInput?.value?.trim() || "";
+  const existingBg = (() => {
+    if (curUser?.pageBgUrl) return curUser.pageBgUrl;
+    try { return JSON.parse(localStorage.getItem(`streampix-creator-bg-v1:${handleKey}`) || "null")?.url || ""; } catch { return ""; }
+  })();
+  const typedBg = profilePageBgInput?.value?.trim() || "";
+  const nextBg = pendingBgMediaData || typedBg || existingBg;
   const nextBgType = nextBg ? spDetectMediaType(nextBg) : "";
   try {
     if (nextBg) localStorage.setItem(`streampix-creator-bg-v1:${handleKey}`, JSON.stringify({ url: nextBg, type: nextBgType }));
     else localStorage.removeItem(`streampix-creator-bg-v1:${handleKey}`);
   } catch {}
 
+  // Atualiza avatar na sidebar imediatamente
+  if (nextAvatar) {
+    const sidebarAvatarImg = document.querySelector("#profile-avatar img");
+    const sidebarAvatarWrap = document.querySelector("#profile-avatar");
+    if (sidebarAvatarImg) sidebarAvatarImg.src = nextAvatar;
+    if (sidebarAvatarWrap) sidebarAvatarWrap.hidden = false;
+  }
+
   const tok = window.StreamPixAuth?.getToken?.();
   if (tok) {
     try {
       const payload = { name: savedName || undefined, bio };
       if (nextAvatar) payload.avatarUrl = nextAvatar;
-      payload.pageBgUrl = nextBg || null;
-      payload.pageBgType = nextBgType || null;
-      await fetch("/api/profile/me", {
+      if (pendingBgMediaData || typedBg) {
+        payload.pageBgUrl = nextBg || null;
+        payload.pageBgType = nextBgType || null;
+      }
+      const res = await fetch("/api/profile/me", {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
         body: JSON.stringify(payload)
       });
-    } catch {}
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok && data?.user) {
+        try {
+          const syncedUser = { ...data.user, avatar_url: data.user.avatarUrl || data.user.avatar_url || nextAvatar || null };
+          localStorage.setItem("streampix-auth-session-v1", JSON.stringify(syncedUser));
+          sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(syncedUser));
+        } catch {}
+        window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: data.user }));
+      } else if (!res.ok) {
+        console.warn("[StreamPix Profile] Erro ao salvar perfil:", data?.error || res.status);
+      }
+    } catch (err) {
+      console.warn("[StreamPix Profile] Falha de rede ao salvar perfil:", err);
+    }
   }
 
   closeProfileModals();

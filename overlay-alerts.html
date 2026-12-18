@@ -547,11 +547,9 @@
     const unlockBtn = document.querySelector("#audio-unlock-btn");
 
     const SOUND_FILES = {
+      default_new: "/assets/sounds/donate-default.mp3",
       twitch_bits: "/assets/media/alert-chime-twitch-bits.mp3",
-      live_pop: "/assets/media/alert-chime-live-pop.wav",
-      streampix: "/assets/media/alert-chime-streampix.mp3",
-      coin: "/assets/media/alert-chime-coin.mp3",
-      broadcast: "/assets/media/alert-chime-broadcast.mp3"
+      live_pop: "/assets/media/alert-chime-live-pop.wav"
     };
 
     const seenIds = new Set();
@@ -563,7 +561,7 @@
       speed: 1.0,
       minVoiceCents: 100,
       alertStyle: params.get("style") === "floating" ? "floating" : "leaf",
-      alertSound: params.get("sound") || "twitch_bits",
+      alertSound: params.get("sound") || "default_new",
       alertSoundVolume: 0.9
     };
 
@@ -625,7 +623,13 @@
 
     function playChimeSound(kind, volume = 0.9) {
       if (!kind || kind === "none") return Promise.resolve();
-      const src = SOUND_FILES[kind] || SOUND_FILES.streampix;
+      let src = SOUND_FILES[kind] || SOUND_FILES.default_new;
+      if (kind === "custom") {
+        try {
+          const saved = JSON.parse(localStorage.getItem("streampix-custom-alert-sound-v1") || "null");
+          if (saved?.dataUrl) src = saved.dataUrl;
+        } catch {}
+      }
       return new Promise((resolve) => {
         const audio = new Audio(src);
         audio.volume = Math.max(0.05, Math.min(1, Number(volume) || 0.9));
@@ -635,18 +639,12 @@
           settled = true;
           resolve();
         };
-        // Libera a voz IA ~950ms após o início do chime (sobreposição natural broadcast, igual ao vídeo!)
-        const overlapTimer = setTimeout(done, 1050);
+        const overlapTimer = setTimeout(done, 1150);
         audio.addEventListener("ended", () => { clearTimeout(overlapTimer); done(); }, { once: true });
-        audio.addEventListener("error", async () => {
+        audio.addEventListener("error", () => { clearTimeout(overlapTimer); done(); }, { once: true });
+        audio.play().catch(() => {
           clearTimeout(overlapTimer);
-          await playSynthChime(kind, volume);
-          done();
-        }, { once: true });
-        audio.play().catch(async () => {
-          clearTimeout(overlapTimer);
-          const ok = await playSynthChime(kind, volume);
-          if (!ok) unlockBtn.hidden = false;
+          unlockBtn.hidden = false;
           done();
         });
       });

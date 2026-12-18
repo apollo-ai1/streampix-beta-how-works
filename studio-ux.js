@@ -656,27 +656,48 @@ function initVoiceStudio() {
     minVoiceCents: 100,
     testText: testTextInput?.value || "",
     alertStyle: "leaf",
-    alertSound: "streampix",
-    alertSoundVolume: 0.9
+    alertSound: "default_new",
+    alertSoundVolume: 0.9,
+    customAlertSoundName: ""
+  };
+
+  const CUSTOM_ALERT_SOUND_KEY = "streampix-custom-alert-sound-v1";
+  const getCustomAlertAudio = () => {
+    try { return JSON.parse(localStorage.getItem(CUSTOM_ALERT_SOUND_KEY) || "null"); } catch { return null; }
+  };
+  const setCustomAlertAudio = (obj) => {
+    try {
+      if (!obj) localStorage.removeItem(CUSTOM_ALERT_SOUND_KEY);
+      else localStorage.setItem(CUSTOM_ALERT_SOUND_KEY, JSON.stringify(obj));
+    } catch {}
   };
 
   let prefs = (() => {
     try {
-      return { ...defaultPrefs, ...JSON.parse(localStorage.getItem(VOICE_PREFS_STORAGE_KEY) || "{}") };
+      const saved = JSON.parse(localStorage.getItem(VOICE_PREFS_STORAGE_KEY) || "{}");
+      const merged = { ...defaultPrefs, ...saved };
+      if (["streampix", "coin", "broadcast"].includes(merged.alertSound)) {
+        merged.alertSound = "default_new";
+      }
+      return merged;
     } catch {
       return { ...defaultPrefs };
     }
   })();
 
   const ALERT_SOUND_FILES = {
-    streampix: "assets/media/alert-chime-streampix.mp3",
-    coin: "assets/media/alert-chime-coin.mp3",
-    broadcast: "assets/media/alert-chime-broadcast.mp3"
+    default_new: "assets/sounds/donate-default.mp3",
+    twitch_bits: "assets/media/alert-chime-twitch-bits.mp3",
+    live_pop: "assets/media/alert-chime-live-pop.wav"
   };
 
-  const playAlertChimePreview = (kind = prefs.alertSound || "streampix", vol = prefs.alertSoundVolume ?? 0.9) => {
+  const playAlertChimePreview = (kind = prefs.alertSound || "default_new", vol = prefs.alertSoundVolume ?? 0.9) => {
     if (!kind || kind === "none") return;
-    const src = ALERT_SOUND_FILES[kind] || ALERT_SOUND_FILES.streampix;
+    let src = ALERT_SOUND_FILES[kind] || ALERT_SOUND_FILES.default_new;
+    if (kind === "custom") {
+      const custom = getCustomAlertAudio();
+      src = custom?.dataUrl || ALERT_SOUND_FILES.default_new;
+    }
     const a = new Audio(src);
     a.volume = Math.max(0.05, Math.min(1, Number(vol) || 0.9));
     a.play().catch(() => {});
@@ -684,6 +705,10 @@ function initVoiceStudio() {
 
   const alertStyleBtns = [...document.querySelectorAll("#alert-style-grid .alert-style-option")];
   const alertSoundSelect = document.querySelector("#alert-sound-select");
+  const alertSoundCustomOpt = document.querySelector("#alert-sound-custom-opt");
+  const alertSoundUploadBtn = document.querySelector("#alert-sound-upload-btn");
+  const alertSoundUploadInput = document.querySelector("#alert-sound-upload-input");
+  const alertSoundCustomStatus = document.querySelector("#alert-sound-custom-status");
   const alertSoundVol = document.querySelector("#alert-sound-volume");
   const alertSoundVolOut = document.querySelector("#alert-sound-volume-output");
   const prevLeafEl = document.querySelector("#sp-prev-leaf");
@@ -694,12 +719,37 @@ function initVoiceStudio() {
 
   const syncAlertDesignUI = () => {
     const st = prefs.alertStyle === "floating" ? "floating" : "leaf";
+    const custom = getCustomAlertAudio();
+    if (alertSoundCustomOpt) {
+      alertSoundCustomOpt.hidden = !custom?.dataUrl;
+      alertSoundCustomOpt.textContent = custom?.name ? `Personalizado: ${custom.name}` : "Áudio personalizado";
+    }
+    if (alertSoundCustomStatus) {
+      if (custom?.dataUrl) {
+        alertSoundCustomStatus.hidden = false;
+        alertSoundCustomStatus.innerHTML = `<i class="fa-solid fa-music" style="color:#14d3e0;"></i> Áudio salvo: <strong>${String(custom.name || "Personalizado").replace(/</g, "&lt;")}</strong> <button type="button" id="alert-sound-remove-custom" style="margin-left:8px;background:none;border:none;color:#f87171;cursor:pointer;font-size:11.5px;text-decoration:underline;">Remover</button>`;
+        alertSoundCustomStatus.querySelector("#alert-sound-remove-custom")?.addEventListener("click", () => {
+          setCustomAlertAudio(null);
+          prefs.customAlertSoundName = "";
+          if (prefs.alertSound === "custom") prefs.alertSound = "default_new";
+          saveLocalPrefs();
+          syncAlertDesignUI();
+          showQuickToast("Áudio personalizado removido. Voltamos para o som padrão.");
+        });
+      } else {
+        alertSoundCustomStatus.hidden = true;
+        alertSoundCustomStatus.textContent = "";
+      }
+    }
     alertStyleBtns.forEach((b) => {
       const act = b.dataset.alertStyle === st;
       b.classList.toggle("is-active", act);
       b.setAttribute("aria-pressed", String(act));
     });
-    if (alertSoundSelect) alertSoundSelect.value = prefs.alertSound || "streampix";
+    if (alertSoundSelect) {
+      const targetVal = prefs.alertSound || "default_new";
+      alertSoundSelect.value = [...alertSoundSelect.options].some((o) => o.value === targetVal && !o.hidden) ? targetVal : "default_new";
+    }
     const volPct = Math.round(Math.max(0.1, Math.min(1, Number(prefs.alertSoundVolume ?? 0.9))) * 100);
     if (alertSoundVol) alertSoundVol.value = String(volPct);
     if (alertSoundVolOut) alertSoundVolOut.textContent = `${volPct}%`;
@@ -712,6 +762,34 @@ function initVoiceStudio() {
     if (prevLeafMsg) prevLeafMsg.textContent = sampleMsg;
     if (prevFloatMsg) prevFloatMsg.textContent = sampleMsg;
   };
+
+  alertSoundUploadBtn?.addEventListener("click", () => alertSoundUploadInput?.click());
+  alertSoundUploadInput?.addEventListener("change", () => {
+    const file = alertSoundUploadInput.files?.[0];
+    alertSoundUploadInput.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("audio/") && !/\.(mp3|wav|ogg|m4a)$/i.test(file.name)) {
+      showQuickToast("Selecione um arquivo de áudio válido (.mp3, .wav, .ogg ou .m4a).");
+      return;
+    }
+    if (file.size > 1.8 * 1024 * 1024) {
+      showQuickToast("O áudio personalizado deve ter no máximo 1,8 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      if (!dataUrl.startsWith("data:")) return;
+      setCustomAlertAudio({ name: file.name, type: file.type || "audio/mpeg", dataUrl });
+      prefs.alertSound = "custom";
+      prefs.customAlertSoundName = file.name;
+      saveLocalPrefs();
+      syncAlertDesignUI();
+      playAlertChimePreview("custom", prefs.alertSoundVolume ?? 0.9);
+      showQuickToast(`Áudio "${file.name}" anexado e salvo!`);
+    };
+    reader.readAsDataURL(file);
+  });
 
   let simTimers = [];
   const runAlertSimulation = () => {
