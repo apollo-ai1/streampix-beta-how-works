@@ -1114,6 +1114,18 @@ async function notifyDiscordNewAccount(user, env) {
   } catch {}
 }
 
+  if (url.pathname === "/api/auth/check-handle" || /^\/api\/public\/channel\/([^/]+)$/.test(url.pathname)) {
+    const m = url.pathname.match(/^\/api\/public\/channel\/([^/]+)$/);
+    const rawHandle = m ? decodeURIComponent(m[1]) : (url.searchParams.get("handle") || "");
+    const clean = String(rawHandle || "").toLowerCase().replace(/^@+/, "").replace(/[^a-z0-9_.-]/g, "").slice(0, 32);
+    if (clean.length < 3) {
+      return withCors(Response.json({ ok: true, handle: clean, available: false, taken: false, reason: "too_short" }));
+    }
+    const allUsers = await listAdminUsers(env?.DB).catch(() => []);
+    const exists = allUsers.some((u) => String(u?.handle || "").toLowerCase() === clean);
+    return withCors(Response.json({ ok: true, handle: clean, available: !exists, taken: exists }));
+  }
+
   // ========================================================================
   if (url.pathname === "/api/auth/register") {
     if (request.method !== "POST") return withCors(Response.json({ error: "Use POST para criar conta." }, { status: 405 }));

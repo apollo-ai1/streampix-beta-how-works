@@ -839,31 +839,37 @@ function initAuth() {
       const seq = ++handleCheckSeq;
       handleCheckTimer = setTimeout(async () => {
         try {
-          const res = await fetch(`${API_BASE}/api/public/channel/${encodeURIComponent(clean)}`);
+          const res = await fetch(`${API_BASE}/api/auth/check-handle?handle=${encodeURIComponent(clean)}`);
           if (seq !== handleCheckSeq) return;
-          if (res.status === 404) {
-            handleStatus.textContent = "Disponível";
-            handleStatus.className = "sp-hint is-ok";
-            handleInput.classList.add("is-valid");
-            handleInput.dataset.taken = "0";
-          } else if (res.ok) {
-            handleStatus.textContent = "Já em uso";
-            handleStatus.className = "sp-hint";
-            handleStatus.style.color = "#f87171";
-            handleInput.classList.remove("is-valid");
-            handleInput.dataset.taken = "1";
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && typeof data.available === "boolean") {
+            if (data.available) {
+              handleStatus.textContent = "Disponível";
+              handleStatus.className = "sp-hint is-ok";
+              handleStatus.style.color = "";
+              handleInput.classList.add("is-valid");
+              handleInput.dataset.taken = "0";
+            } else {
+              handleStatus.textContent = "Já em uso";
+              handleStatus.className = "sp-hint";
+              handleStatus.style.color = "#f87171";
+              handleInput.classList.remove("is-valid");
+              handleInput.dataset.taken = "1";
+            }
           } else {
             handleStatus.textContent = "Formato válido";
             handleStatus.className = "sp-hint is-ok";
+            handleStatus.style.color = "";
             handleInput.classList.add("is-valid");
           }
         } catch {
           if (seq !== handleCheckSeq) return;
           handleStatus.textContent = "Formato válido";
           handleStatus.className = "sp-hint is-ok";
+          handleStatus.style.color = "";
           handleInput.classList.add("is-valid");
         }
-      }, 360);
+      }, 320);
     }
   });
 

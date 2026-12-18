@@ -3109,6 +3109,18 @@ try {
     }
 
     // ---- AUTH ----
+    if ($uriPath === '/api/auth/check-handle' || preg_match('#^/api/public/channel/([^/]+)$#', $uriPath, $mhc)) {
+        $rawHandle = isset($mhc[1]) ? rawurldecode($mhc[1]) : (string) ($_GET['handle'] ?? '');
+        $clean = spx_normalize_handle($rawHandle);
+        if (strlen($clean) < 3) {
+            spx_json(['ok' => true, 'handle' => $clean, 'available' => false, 'taken' => false, 'reason' => 'too_short']);
+        }
+        $st = $pdo->prepare("SELECT id FROM users WHERE LOWER(handle) = LOWER(?) LIMIT 1");
+        $st->execute([$clean]);
+        $exists = (bool) $st->fetch();
+        spx_json(['ok' => true, 'handle' => $clean, 'available' => !$exists, 'taken' => $exists]);
+    }
+
     if ($uriPath === '/api/auth/register') {
         if ($method !== 'POST') spx_json(['error' => 'Use POST para criar conta.'], 405);
         try {
