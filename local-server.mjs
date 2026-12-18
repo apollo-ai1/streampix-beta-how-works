@@ -19,7 +19,10 @@ const YTDLP_PUBLIC_KEY_URL = "https://github.com/apurb-coder/yt-video-api";
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = process.cwd();
 const localDB = getLocalDatabase();
-const localEnv = { DB: localDB };
+const localEnv = {
+  DB: localDB,
+  DISCORD_SIGNUP_WEBHOOK: process.env.DISCORD_SIGNUP_WEBHOOK || "disabled"
+};
 const MIME = {
   ".html": "text/html; charset=utf-8",
   ".js": "application/javascript; charset=utf-8",
