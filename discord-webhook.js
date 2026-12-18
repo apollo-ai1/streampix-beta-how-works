@@ -236,6 +236,7 @@
       throw new Error("Configure um Webhook válido do Discord na aba Meu Perfil primeiro.");
     }
 
+    let apiErrMsg = "";
     try {
       const res = await fetch("/api/discord-webhook/send", {
         method: "POST",
@@ -245,15 +246,20 @@
         },
         body: JSON.stringify({ webhookUrl, ...parsedPayload })
       });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({ ok: true }));
-        if (data?.ok) return data;
-      }
-      if (res.status !== 404 && res.status < 500) {
-        const errData = await res.json().catch(() => ({}));
-        throw new Error(errData?.error || `Falha no envio (HTTP ${res.status}).`);
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data?.ok) return data;
+      if (res.status >= 400 && res.status < 500 && res.status !== 404) {
+        apiErrMsg = data?.error || `Falha no envio (HTTP ${res.status}).`;
       }
     } catch {}
+
+    if (apiErrMsg) {
+      throw new Error(apiErrMsg);
+    }
+
+    if (!webhookUrl || !/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\//i.test(webhookUrl)) {
+      throw new Error("Configure um Webhook válido do Discord na aba Meu Perfil antes de enviar.");
+    }
 
     const title = String(parsedPayload?.title || "Aviso · StreamPix AI").slice(0, 200);
     const subtitle = String(parsedPayload?.subtitle || "").slice(0, 260);

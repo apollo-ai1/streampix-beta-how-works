@@ -302,7 +302,7 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
 
     if (!$force) {
         try {
-            $check = $pdo->query("SELECT version FROM schema_migrations WHERE version = '2026.12.17.account_code' LIMIT 1");
+            $check = $pdo->query("SELECT version FROM schema_migrations WHERE version = '2026.12.18.notif_collation' LIMIT 1");
             if ($check && $check->fetch()) {
                 $ready = true;
                 return ['connected' => true, 'driver' => 'mysql-hostinger', 'schemaVersion' => $cfg['schema_version']];
@@ -548,14 +548,14 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
 
     // Unifica collation de todas as tabelas (corrige MariaDB 11 utf8mb4_uca1400_ai_ci vs utf8mb4_unicode_ci)
     try {
-        $colChk = $pdo->prepare("SELECT 1 FROM schema_migrations WHERE version = '2026.12.17.collation' LIMIT 1");
+        $colChk = $pdo->prepare("SELECT 1 FROM schema_migrations WHERE version = '2026.12.18.notif_collation' LIMIT 1");
         $colChk->execute();
         if (!$colChk->fetch()) {
             $tablesToUnify = [
                 'schema_migrations', 'server_config', 'users', 'user_platforms', 'user_sessions',
                 'wallets', 'pix_transactions', 'withdrawal_limits', 'alerts_messages', 'subscriptions',
                 'widgets', 'moderation_flags', 'beta_applications', 'user_notifications',
-                'withdrawals', 'shield_ml_samples', 'notification_replies', 'notification_user_states'
+                'withdrawals', 'shield_ml_samples', 'notification_replies', 'user_notification_states'
             ];
             try { $pdo->exec("SET FOREIGN_KEY_CHECKS = 0"); } catch (Throwable $e) {}
             foreach ($tablesToUnify as $tbl) {
@@ -565,7 +565,7 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
             }
             try { $pdo->exec("SET FOREIGN_KEY_CHECKS = 1"); } catch (Throwable $e) {}
             try {
-                $pdo->prepare("INSERT IGNORE INTO schema_migrations (version, name) VALUES ('2026.12.17.collation', 'unify_utf8mb4_unicode_ci')")
+                $pdo->prepare("INSERT IGNORE INTO schema_migrations (version, name) VALUES ('2026.12.18.notif_collation', 'unify_all_tables_utf8mb4_unicode_ci')")
                     ->execute();
             } catch (Throwable $e) {}
         }

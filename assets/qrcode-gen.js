@@ -118,13 +118,16 @@ function drawFormatBits(modules, size, mask) {
   let rem = data;
   for (let i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) * 0x537);
   const bits = ((data << 10) | rem) ^ 0x5412;
-  for (let i = 0; i <= 5; i++) modules[8][i] = (bits >>> i) & 1;
-  modules[8][7] = (bits >>> 6) & 1;
+  // ISO/IEC 18004 Fig. 25 — bit 14 (MSB) em (8,0) até bit 0 (LSB) em (0,8)
+  for (let i = 0; i <= 5; i++) modules[8][i] = (bits >>> (14 - i)) & 1;
+  modules[8][7] = (bits >>> 8) & 1;
   modules[8][8] = (bits >>> 7) & 1;
-  modules[7][8] = (bits >>> 8) & 1;
-  for (let i = 9; i < 15; i++) modules[14 - i][8] = (bits >>> i) & 1;
-  for (let i = 0; i < 8; i++) modules[size - 1 - i][8] = (bits >>> i) & 1;
-  for (let i = 8; i < 15; i++) modules[8][size - 15 + i] = (bits >>> i) & 1;
+  modules[7][8] = (bits >>> 6) & 1;
+  for (let i = 0; i <= 5; i++) modules[5 - i][8] = (bits >>> (5 - i)) & 1;
+
+  // Cópia secundária: bits 14..8 na vertical inferior esquerda e bits 7..0 na horizontal superior direita
+  for (let i = 0; i < 7; i++) modules[size - 1 - i][8] = (bits >>> (14 - i)) & 1;
+  for (let i = 0; i < 8; i++) modules[8][size - 8 + i] = (bits >>> (7 - i)) & 1;
   modules[size - 8][8] = 1;
 }
 
@@ -188,7 +191,7 @@ function penaltyScore(modules, size) {
 }
 
 export function encodeQrMatrix(text) {
-  const bytes = new TextEncoder().encode(String(text || "https://streampix.gg"));
+  const bytes = new TextEncoder().encode(String(text || "https://streampix.investechsoftwares.com/"));
   const ver = chooseVersion(bytes.length);
   const size = ver * 4 + 17;
   const codewords = buildCodewords(bytes, ver);
@@ -318,7 +321,7 @@ export function generateQrSvg(
   {
     fg = "#000000",
     bg = "#ffffff",
-    quietZone = 1,
+    quietZone = 3,
     centerIcon = true,
     iconHref = "/streampix-mark.png",
     moduleStyle = "fluid"

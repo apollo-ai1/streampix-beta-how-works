@@ -9400,3 +9400,141 @@ body[data-theme="light"] .mobile-chat-ctx-btn.is-danger {
     transform-origin: center center !important;
   }
 }
+
+
+/* ==========================================================================
+   POLISH 2026-12-18:
+   1. Sidebar recolhida: logo StreamPix e "Mais opções" 100% centralizados
+   2. Alertas: card "Efeito sonoro ao chegar donate" limpo sem sobreposição
+   ========================================================================== */
+@media (min-width: 701px) and (min-height: 501px) {
+  body.sidebar-collapsed .sidebar {
+    padding: 14px 8px !important;
+    align-items: center !important;
+  }
+
+  body.sidebar-collapsed .sidebar .brand {
+    width: 100% !important;
+    padding: 0 !important;
+    margin: 0 auto 14px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+
+  body.sidebar-collapsed .sidebar .brand-icon {
+    margin: 0 auto !important;
+    display: block !important;
+  }
+
+  body.sidebar-collapsed .sidebar .side-navigation,
+  body.sidebar-collapsed .sidebar .nav-list,
+  body.sidebar-collapsed .sidebar .nav-more-group {
+    width: 100% !important;
+    align-items: center !important;
+  }
+
+  body.sidebar-collapsed .sidebar .nav-button,
+  body.sidebar-collapsed .sidebar .nav-more-toggle {
+    width: 46px !important;
+    min-width: 46px !important;
+    height: 44px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 0 !important;
+  }
+
+  body.sidebar-collapsed .sidebar .nav-button i,
+  body.sidebar-collapsed .sidebar .nav-more-toggle i {
+    margin: 0 !important;
+    width: auto !important;
+    text-align: center !important;
+  }
+
+  body.sidebar-collapsed .sidebar .nav-more-toggle > span {
+    display: none !important;
+  }
+}
+
+/* 2. Card de Efeito Sonoro organizado em grid limpo de 2 linhas (zero sobreposição) */
+.alert-sound-row {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 0.85fr) !important;
+  gap: 14px 16px !important;
+  align-items: end !important;
+  padding: 16px !important;
+  border-radius: 14px !important;
+  background: rgba(15, 23, 42, 0.42) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+}
+
+body[data-theme="light"] .alert-sound-row {
+  background: rgba(241, 245, 249, 0.85) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.alert-sound-row .voice-control-field {
+  min-width: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 7px !important;
+  margin: 0 !important;
+}
+
+.alert-sound-row .voice-control-field > span {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  white-space: nowrap !important;
+}
+
+.alert-sound-row #alert-sound-select {
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 40px !important;
+}
+
+.alert-sound-row .alert-volume-field {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.alert-sound-row #alert-sound-volume {
+  width: 100% !important;
+  height: 40px !important;
+  margin: 0 !important;
+}
+
+.alert-sound-row .alert-sound-actions-inline {
+  grid-column: 1 / -1 !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding-top: 2px !important;
+}
+
+.alert-sound-row .alert-sound-btn {
+  height: 38px !important;
+  padding: 0 15px !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+}
+
+.alert-sound-row #alert-sound-custom-status {
+  grid-column: 1 / -1 !important;
+}
+
+@media (max-width: 640px) {
+  .alert-sound-row {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
+    padding: 14px !important;
+  }
+}

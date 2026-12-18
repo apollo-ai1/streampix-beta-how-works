@@ -141,14 +141,27 @@ function setAccountUser(user) {
   profileButton.classList.toggle("is-logged-in", loggedIn);
   profileButton.setAttribute("aria-label", loggedIn ? `Menu da conta ${label}` : "Conta: faça log-in agora");
   profileAvatar.hidden = !loggedIn;
+  const resolvedAvatar = loggedIn
+    ? (user?.avatarUrl || user?.avatar_url || (() => { try { return localStorage.getItem("streampix-profile-avatar-media-v1") || ""; } catch { return ""; } })())
+    : "";
   const image = profileAvatar.querySelector("img");
   if (image) {
-    if (loggedIn && user?.avatar_url) image.src = user.avatar_url;
-    else image.removeAttribute("src");
+    if (resolvedAvatar && !/^data:video\//i.test(resolvedAvatar) && !/\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(resolvedAvatar)) {
+      image.src = resolvedAvatar;
+    } else {
+      image.removeAttribute("src");
+    }
   }
-  const settingsAvatar = document.querySelector("#settings-profile-avatar");
+  const photoFrame = document.querySelector(".profile-photo-frame");
+  if (photoFrame && typeof spRenderAvatarIntoFrame === "function") {
+    spRenderAvatarIntoFrame(photoFrame, resolvedAvatar);
+  } else {
+    const settingsAvatar = document.querySelector("#settings-profile-avatar");
+    if (settingsAvatar && settingsAvatar.tagName === "IMG") {
+      settingsAvatar.src = resolvedAvatar || "assets/profile-avatar.svg";
+    }
+  }
   const profileHandle = document.querySelector("#settings-profile-handle");
-  if (settingsAvatar) settingsAvatar.src = loggedIn && user?.avatar_url ? user.avatar_url : "assets/profile-avatar.svg";
   if (profileHandle) profileHandle.textContent = loggedIn ? `@${activeStreamPixUser.username}` : "@—";
   renderProfileBio(activeStreamPixUser?.username || "");
   renderProfileDisplayName(activeStreamPixUser?.username || "");
@@ -1926,7 +1939,7 @@ function openChatHistoryContextMenu(session, index, cardEl) {
         if (mobileChatSessions.length) {
           openMobileChatSession(sortedMobileChatSessions()[0].id);
         } else {
-          startNewMobileChat();
+          mobileChatNew?.click();
         }
       }
       renderMobileChatHistoryList();
@@ -1954,7 +1967,7 @@ function renderMobileChatHistoryList() {
   newChatBtn.className = "mobile-chat-history-new-btn";
   newChatBtn.innerHTML = '<i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><span>Novo chat</span>';
   newChatBtn.addEventListener("click", () => {
-    startNewMobileChat();
+    mobileChatNew?.click();
     setMobileChatHistoryView(false);
   });
   mobileChatHistoryList.append(newChatBtn);
@@ -7900,16 +7913,30 @@ function spDetectMediaType(url) {
 function spRenderAvatarIntoFrame(frameEl, url) {
   if (!frameEl) return;
   const clean = String(url || "").trim();
+  const baseStyle = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;";
   if (!clean) {
-    frameEl.innerHTML = `<img id="settings-profile-avatar" src="assets/profile-avatar.svg" alt="Avatar do usuário">`;
+    frameEl.innerHTML = `<img id="settings-profile-avatar" src="assets/profile-avatar.svg" alt="Avatar do usuário" style="${baseStyle}">`;
     return;
   }
   const kind = spDetectMediaType(clean);
   const safeUrl = clean.replace(/"/g, "&quot;");
   if (kind === "video") {
-    frameEl.innerHTML = `<video id="settings-profile-avatar" src="${safeUrl}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>`;
+    frameEl.innerHTML = `<video id="settings-profile-avatar" src="${safeUrl}" autoplay loop muted playsinline style="${baseStyle}"></video>`;
+    const vid = frameEl.querySelector("video");
+    if (vid) {
+      vid.play?.().catch(() => {});
+      vid.addEventListener("error", () => {
+        frameEl.innerHTML = `<img id="settings-profile-avatar" src="assets/profile-avatar.svg" alt="Avatar do usuário" style="${baseStyle}">`;
+      }, { once: true });
+    }
   } else {
-    frameEl.innerHTML = `<img id="settings-profile-avatar" src="${safeUrl}" alt="Avatar do usuário">`;
+    frameEl.innerHTML = `<img id="settings-profile-avatar" src="${safeUrl}" alt="Avatar do usuário" style="${baseStyle}">`;
+    const img = frameEl.querySelector("img");
+    if (img) {
+      img.addEventListener("error", () => {
+        img.src = "assets/profile-avatar.svg";
+      }, { once: true });
+    }
   }
 }
 
@@ -8158,8 +8185,13 @@ profileEditForm.addEventListener("submit", async (event) => {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data?.ok && data?.user) {
+        const finalAvatar = data.user.avatarUrl || data.user.avatar_url || nextAvatar || "";
+        if (finalAvatar) {
+          spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), finalAvatar);
+          try { localStorage.setItem(profileAvatarStorageKey, finalAvatar); } catch {}
+        }
         try {
-          const syncedUser = { ...data.user, avatar_url: data.user.avatarUrl || data.user.avatar_url || nextAvatar || null };
+          const syncedUser = { ...data.user, avatarUrl: finalAvatar || null, avatar_url: finalAvatar || null };
           localStorage.setItem("streampix-auth-session-v1", JSON.stringify(syncedUser));
           sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(syncedUser));
         } catch {}

@@ -266,7 +266,7 @@
   </div>
 
   <script type="module">
-    import { generateQrSvg } from "/assets/qrcode-gen.js?v=20261201s18";
+    import { generateQrSvg } from "/assets/qrcode-gen.js?v=20261218w2";
     import { StreamPixPromoBumper, formatCountdownMMSS } from "/assets/promo-bumper.js?v=20261217w2";
 
     const params = new URLSearchParams(location.search);
@@ -381,7 +381,7 @@
       svgWrap.innerHTML = generateQrSvg(donateUrl, {
         fg: "#000000",
         bg: "#ffffff",
-        quietZone: 1,
+        quietZone: 3,
         centerIcon,
         iconHref: "/streampix-mark.png",
         moduleStyle

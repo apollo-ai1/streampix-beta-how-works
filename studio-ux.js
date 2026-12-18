@@ -1,5 +1,5 @@
 // StreamPix Studio UX (Beta Conectada ao Servidor — QR Clássico Estilo LivePix, Microcomercial Broadcast, Estúdio de Vozes IA & Overlays OBS)
-import { generateQrSvg } from "./assets/qrcode-gen.js?v=20261201s18";
+import { generateQrSvg } from "./assets/qrcode-gen.js?v=20261218w2";
 import { StreamPixPromoBumper } from "./assets/promo-bumper.js?v=20261217w2";
 
 const SESSION_KEY = "streampix-auth-session-v1";
@@ -203,7 +203,7 @@ function syncQrStudioVisuals() {
     wrap.innerHTML = generateQrSvg(donateUrl, {
       fg: "#000000",
       bg: "#ffffff",
-      quietZone: 1,
+      quietZone: 3,
       centerIcon: qrStudioState.centerIcon !== false,
       iconHref: "streampix-mark.png",
       moduleStyle: qrStudioState.moduleStyle || "fluid"
@@ -801,7 +801,7 @@ function initVoiceStudio() {
     if (!el) return;
     el.classList.remove("stage-icon", "stage-open");
     void el.offsetWidth;
-    playAlertChimePreview(prefs.alertSound || "streampix", prefs.alertSoundVolume ?? 0.9);
+    playAlertChimePreview(prefs.alertSound || "default_new", prefs.alertSoundVolume ?? 0.9);
     simTimers.push(setTimeout(() => el.classList.add("stage-icon"), 40));
     simTimers.push(setTimeout(() => el.classList.add("stage-open"), 380));
   };
@@ -834,7 +834,7 @@ function initVoiceStudio() {
       showQuickToast("Efeito sonoro está desativado. Escolha um som para ouvir.");
       return;
     }
-    playAlertChimePreview(prefs.alertSound || "streampix", prefs.alertSoundVolume ?? 0.9);
+    playAlertChimePreview(prefs.alertSound || "default_new", prefs.alertSoundVolume ?? 0.9);
   });
 
   document.querySelector("#alert-simulate-btn")?.addEventListener("click", runAlertSimulation);
@@ -850,12 +850,22 @@ function initVoiceStudio() {
     try { localStorage.setItem(VOICE_PREFS_STORAGE_KEY, JSON.stringify(prefs)); } catch {}
   };
 
+  const VOICE_DEFAULT_MODELS = {
+    alex: { sample: "Salve na live! Aqui é o Alex, sua voz clássica e natural no StreamPix.", pitch: 0.96, rate: 1.0 },
+    clara: { sample: "Oi pessoal! Eu sou a Clara, trazendo alertas leves e expressivos pra sua live!", pitch: 1.15, rate: 1.02 },
+    lucas: { sample: "E aí galera! Lucas na área, pronto pra mandar aquele salve animado no PIX!", pitch: 1.06, rate: 1.08 },
+    sofia: { sample: "Olá! Sou a Sofia, agradecendo cada apoio com carinho aqui no StreamPix.", pitch: 1.12, rate: 0.96 },
+    marina: { sample: "Chegou apoio novo! Aqui é a Marina, voz carismática de estúdio na sua transmissão!", pitch: 1.08, rate: 1.03 },
+    bruno: { sample: "Atenção na live! Bruno falando, voz grave e envolvente celebrando sua doação.", pitch: 0.82, rate: 0.95 },
+    narrador: { sample: "Em um momento épico da transmissão, um apoiador lendário acaba de enviar um PIX!", pitch: 0.72, rate: 0.90 },
+    locutor: { sample: "Atenção galera da live! Acabou de pintar aquele apoio pesado no StreamPix!", pitch: 1.0, rate: 1.14 }
+  };
+  const voicePreviewBlobCache = new Map();
+
   const stopAudio = () => {
+    try { window.speechSynthesis?.cancel(); } catch {}
     if (currentAudio) {
       try { currentAudio.pause(); } catch {}
-      if (currentAudio._objUrl) {
-        try { URL.revokeObjectURL(currentAudio._objUrl); } catch {}
-      }
       currentAudio = null;
     }
     playingVoiceId = null;
@@ -917,8 +927,47 @@ function initVoiceStudio() {
       previewBtn.classList.add("is-playing");
       previewBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i><span>Gerando...</span>`;
       const voiceObj = catalog.find((v) => v.id === vid);
+      const modelCfg = VOICE_DEFAULT_MODELS[vid] || VOICE_DEFAULT_MODELS.alex;
       const customText = (testTextInput?.value || "").trim();
-      const textToSpeak = customText || voiceObj?.sample || "Salve na live! Testando a voz do StreamPix.";
+      const textToSpeak = customText || voiceObj?.sample || modelCfg.sample;
+      const cacheKey = `${vid}|${Number(prefs.speed || 1.0)}|${textToSpeak}`;
+
+      const playBlobUrl = async (url) => {
+        const audio = new Audio(url);
+        currentAudio = audio;
+        previewBtn.innerHTML = `<i class="fa-solid fa-stop" aria-hidden="true"></i><span>Parar</span>`;
+        audio.addEventListener("ended", stopAudio, { once: true });
+        audio.addEventListener("error", stopAudio, { once: true });
+        await audio.play();
+      };
+
+      const playBrowserFallback = () => {
+        if (typeof window.speechSynthesis === "undefined") return false;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(textToSpeak);
+          u.lang = "pt-BR";
+          u.pitch = modelCfg.pitch;
+          u.rate = Math.max(0.75, Math.min(1.4, modelCfg.rate * Number(prefs.speed || 1.0)));
+          const ptVoices = window.speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang));
+          if (ptVoices.length) u.voice = ptVoices[0];
+          previewBtn.innerHTML = `<i class="fa-solid fa-stop" aria-hidden="true"></i><span>Parar</span>`;
+          u.onend = () => { if (playingVoiceId === vid) stopAudio(); };
+          u.onerror = () => { if (playingVoiceId === vid) stopAudio(); };
+          window.speechSynthesis.speak(u);
+          return true;
+        } catch {
+          return false;
+        }
+      };
+
+      if (voicePreviewBlobCache.has(cacheKey)) {
+        try {
+          await playBlobUrl(voicePreviewBlobCache.get(cacheKey));
+          return;
+        } catch {}
+      }
+
       try {
         const res = await fetch("/api/tts", {
           method: "POST",
@@ -929,19 +978,16 @@ function initVoiceStudio() {
         if (res.ok && (res.headers.get("content-type") || "").includes("audio")) {
           const blob = await res.blob();
           const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audio._objUrl = url;
-          currentAudio = audio;
-          previewBtn.innerHTML = `<i class="fa-solid fa-stop" aria-hidden="true"></i><span>Parar</span>`;
-          audio.addEventListener("ended", stopAudio, { once: true });
-          audio.addEventListener("error", stopAudio, { once: true });
-          await audio.play();
+          voicePreviewBlobCache.set(cacheKey, url);
+          await playBlobUrl(url);
           return;
         }
-        showQuickToast("Não foi possível gerar prévia de voz agora. Tente novamente.");
-      } catch {
-        showQuickToast("Erro de conexão ao gerar prévia da voz.");
+      } catch {}
+
+      if (playingVoiceId === vid && playBrowserFallback()) {
+        return;
       }
+      showQuickToast("Não foi possível reproduzir o modelo de voz agora.");
       stopAudio();
       return;
     }
