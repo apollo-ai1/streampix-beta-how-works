@@ -9519,10 +9519,10 @@ body[data-theme="light"] .mobile-chat-ctx-btn.is-danger {
 /* 2. Card de Efeito Sonoro organizado em grid limpo de 2 linhas (zero sobreposição) */
 .alert-sound-row {
   display: grid !important;
-  grid-template-columns: minmax(0, 1.35fr) minmax(150px, 0.85fr) !important;
-  gap: 14px 16px !important;
-  align-items: end !important;
-  padding: 16px !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  gap: 10px 14px !important;
+  align-items: center !important;
+  padding: 12px 13px !important;
   border-radius: 14px !important;
   background: rgba(15, 23, 42, 0.42) !important;
   border: 1px solid rgba(148, 163, 184, 0.16) !important;
@@ -9537,15 +9537,19 @@ body[data-theme="light"] .alert-sound-row {
   min-width: 0 !important;
   display: flex !important;
   flex-direction: column !important;
-  gap: 7px !important;
+  gap: 5px !important;
   margin: 0 !important;
+}
+
+.alert-sound-row .sp-sfx-current-field {
+  grid-column: 1 / -1 !important;
 }
 
 .alert-sound-row .voice-control-field > span {
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  font-size: 12px !important;
+  font-size: 11.5px !important;
   font-weight: 600 !important;
   white-space: nowrap !important;
 }
@@ -9553,33 +9557,37 @@ body[data-theme="light"] .alert-sound-row {
 .alert-sound-row #alert-sound-select {
   width: 100% !important;
   min-width: 0 !important;
-  height: 40px !important;
+  height: 36px !important;
 }
 
 .alert-sound-row .alert-volume-field {
   min-width: 0 !important;
   width: 100% !important;
+  grid-column: 1 !important;
 }
 
 .alert-sound-row #alert-sound-volume {
   width: 100% !important;
-  height: 40px !important;
+  height: 24px !important;
   margin: 0 !important;
 }
 
 .alert-sound-row .alert-sound-actions-inline {
-  grid-column: 1 / -1 !important;
+  grid-column: 2 !important;
   display: flex !important;
-  flex-wrap: wrap !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 10px !important;
-  padding-top: 2px !important;
+  justify-content: flex-end !important;
+  gap: 7px !important;
+  padding-top: 0 !important;
+  align-self: end !important;
 }
 
 .alert-sound-row .alert-sound-btn {
-  height: 38px !important;
-  padding: 0 15px !important;
-  border-radius: 10px !important;
+  height: 32px !important;
+  padding: 0 11px !important;
+  border-radius: 9px !important;
+  font-size: 12px !important;
   white-space: nowrap !important;
 }
 
@@ -9590,8 +9598,14 @@ body[data-theme="light"] .alert-sound-row {
 @media (max-width: 640px) {
   .alert-sound-row {
     grid-template-columns: 1fr !important;
-    gap: 12px !important;
-    padding: 14px !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+  .alert-sound-row .alert-volume-field,
+  .alert-sound-row .alert-sound-actions-inline {
+    grid-column: 1 / -1 !important;
+    justify-content: flex-start !important;
+    flex-wrap: wrap !important;
   }
 }
 
@@ -9721,8 +9735,8 @@ body[data-theme="light"] .live-alert-receipt-btn {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 11px;
-  border-radius: 13px;
+  padding: 7px 10px;
+  border-radius: 11px;
   background: rgba(9, 17, 30, 0.72);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
@@ -9735,14 +9749,15 @@ body[data-theme="light"] .sp-sfx-equipped-box {
 .sp-sfx-equipped-info {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   min-width: 0;
+  flex: 1;
 }
 
 .sp-sfx-equipped-icon {
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: rgba(20, 211, 224, 0.14);
   border: 1px solid rgba(20, 211, 224, 0.3);
   color: #22d3ee;
@@ -9750,18 +9765,21 @@ body[data-theme="light"] .sp-sfx-equipped-box {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .sp-sfx-equipped-text {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
+  gap: 1px;
 }
 
 .sp-sfx-equipped-text strong {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  line-height: 1.2;
   color: var(--sp-text);
   white-space: nowrap;
   overflow: hidden;
@@ -9769,17 +9787,22 @@ body[data-theme="light"] .sp-sfx-equipped-box {
 }
 
 .sp-sfx-equipped-text small {
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.2;
   color: var(--sp-text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sp-sfx-open-btn {
   flex-shrink: 0;
-  height: 34px !important;
-  padding: 0 13px !important;
-  font-size: 12px !important;
+  height: 30px !important;
+  padding: 0 11px !important;
+  font-size: 11.5px !important;
   font-weight: 700 !important;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
+  white-space: nowrap !important;
   background: linear-gradient(135deg, rgba(20, 211, 224, 0.2), rgba(16, 185, 129, 0.18)) !important;
   border: 1px solid rgba(20, 211, 224, 0.45) !important;
   color: #67e8f9 !important;
