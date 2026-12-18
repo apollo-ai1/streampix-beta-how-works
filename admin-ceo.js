@@ -1760,43 +1760,43 @@ window.StreamPixReceipt = {
     }
 
     modal.innerHTML = `
-      <div class="sp-bot-dialog" style="width:min(490px,96vw);padding:0;border-radius:22px;background:linear-gradient(165deg,#0c1526 0%,#070d18 100%);border:1px solid rgba(20,211,224,0.28);color:#f1f5f9;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,0.72);" role="dialog" aria-modal="true" aria-label="${esc(headingTitle)} StreamPix">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:radial-gradient(circle at top left,rgba(20,211,224,0.16),transparent 62%);border-bottom:1px solid rgba(148,163,184,0.12);">
-          <div style="display:flex;align-items:center;gap:11px;">
-            <div style="width:38px;height:38px;border-radius:12px;background:rgba(20,211,224,0.12);border:1px solid rgba(20,211,224,0.3);display:grid;place-items:center;">
-              <img src="streampix-mark.png" alt="StreamPix" style="width:24px;height:24px;object-fit:contain;">
+      <div class="sp-bot-dialog sp-rcpt-dialog" style="width:min(490px,96vw);max-height:min(92dvh,780px);display:flex;flex-direction:column;padding:0;border-radius:22px;background:linear-gradient(165deg,#0c1526 0%,#070d18 100%);border:1px solid rgba(20,211,224,0.28);color:#f1f5f9;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,0.72);" role="dialog" aria-modal="true" aria-label="${esc(headingTitle)} StreamPix">
+        <div style="flex-shrink:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 20px;background:radial-gradient(circle at top left,rgba(20,211,224,0.16),transparent 62%);border-bottom:1px solid rgba(148,163,184,0.12);">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div style="width:36px;height:36px;flex-shrink:0;border-radius:11px;background:rgba(20,211,224,0.12);border:1px solid rgba(20,211,224,0.3);display:grid;place-items:center;">
+              <img src="streampix-mark.png" alt="StreamPix" style="width:22px;height:22px;object-fit:contain;">
             </div>
-            <div>
-              <strong style="display:block;font-size:15.5px;letter-spacing:-0.01em;">${esc(headingTitle)}</strong>
+            <div style="min-width:0;">
+              <strong style="display:block;font-size:15px;letter-spacing:-0.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(headingTitle)}</strong>
               <small style="color:#94a3b8;font-size:11.5px;">StreamPix · Investech Softwares</small>
             </div>
           </div>
-          <button type="button" class="sp-auth-close" id="sp-receipt-close" style="position:static;" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          <button type="button" class="sp-auth-close" id="sp-receipt-close" style="position:static;flex-shrink:0;" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div style="padding:18px 22px 20px;display:grid;gap:16px;">
-          <div id="sp-receipt-printable" style="position:relative;padding:20px 18px;border-radius:18px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.16);display:grid;gap:14px;">
+        <div style="flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:16px 20px;scrollbar-width:thin;">
+          <div id="sp-receipt-printable" style="position:relative;padding:16px;border-radius:16px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.16);display:grid;gap:12px;">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-              <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.05em;background:${st.bg};color:${st.color};border:1px solid ${st.border};"><i class="fa-solid ${st.icon}"></i> ${st.label}</span>
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.05em;background:${st.bg};color:${st.color};border:1px solid ${st.border};"><i class="fa-solid ${st.icon}"></i> ${st.label}</span>
               <code style="font-size:11px;color:#22d3ee;background:rgba(20,211,224,0.1);padding:4px 9px;border-radius:8px;border:1px solid rgba(20,211,224,0.22);">${esc(code)}</code>
             </div>
 
-            <div style="text-align:center;padding:12px 0 16px;border-bottom:1.5px dashed rgba(148,163,184,0.22);">
-              <span style="display:block;font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">${isDonation ? "Crédito líquido recebido" : "Valor da transferência"}</span>
-              <strong style="font-size:34px;font-weight:900;background:linear-gradient(135deg,#ffffff 30%,#67e8f9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;">${esc(amountStr)}</strong>
+            <div style="text-align:center;padding:8px 0 12px;border-bottom:1.5px dashed rgba(148,163,184,0.22);">
+              <span style="display:block;font-size:10.5px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">${isDonation ? "Crédito líquido recebido" : "Valor da transferência"}</span>
+              <strong style="font-size:clamp(26px,5vw,32px);font-weight:900;background:linear-gradient(135deg,#ffffff 30%,#67e8f9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;">${esc(amountStr)}</strong>
             </div>
 
-            <div style="display:grid;gap:9px;font-size:12.5px;">
+            <div style="display:grid;gap:8px;font-size:12.5px;">
               ${detailRows.map(([k, v]) => `
                 <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
-                  <span style="color:#94a3b8;">${esc(k)}</span>
-                  <strong style="text-align:right;color:${k.includes("Chave") || k.includes("Crédito") ? "#67e8f9" : "#f1f5f9"};word-break:break-word;">${esc(v)}</strong>
+                  <span style="color:#94a3b8;flex-shrink:0;">${esc(k)}</span>
+                  <strong style="text-align:right;color:${k.includes("Chave") || k.includes("Crédito") ? "#67e8f9" : "#f1f5f9"};word-break:break-word;min-width:0;">${esc(v)}</strong>
                 </div>
               `).join("")}
             </div>
 
             ${w.messageText ? `
-              <div style="padding:10px 12px;border-radius:11px;background:rgba(7,13,24,0.68);border-left:3px solid #14d3e0;font-size:12.5px;color:#e2e8f0;line-height:1.45;">
+              <div style="padding:10px 12px;border-radius:11px;background:rgba(7,13,24,0.68);border-left:3px solid #14d3e0;font-size:12.5px;color:#e2e8f0;line-height:1.45;word-break:break-word;">
                 <small style="display:block;font-size:10.5px;color:#94a3b8;margin-bottom:3px;">Mensagem do apoiador</small>
                 "${esc(w.messageText)}"
               </div>
@@ -1807,12 +1807,12 @@ window.StreamPixReceipt = {
               <span>streampix.investechsoftwares.com</span>
             </div>
           </div>
+        </div>
 
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
-            <button type="button" class="sp-submit-btn" id="sp-receipt-download-png" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-solid fa-download"></i> PNG</button>
-            <button type="button" class="sp-secondary-btn" id="sp-receipt-copy" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-regular fa-copy"></i> Copiar</button>
-            <button type="button" class="sp-secondary-btn" id="sp-receipt-print" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-solid fa-print"></i> PDF</button>
-          </div>
+        <div style="flex-shrink:0;padding:12px 20px 16px;border-top:1px solid rgba(148,163,184,0.14);background:rgba(4,8,16,0.55);display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <button type="button" class="sp-submit-btn" id="sp-receipt-download-png" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-solid fa-download"></i> PNG</button>
+          <button type="button" class="sp-secondary-btn" id="sp-receipt-copy" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-regular fa-copy"></i> Copiar</button>
+          <button type="button" class="sp-secondary-btn" id="sp-receipt-print" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-solid fa-print"></i> PDF</button>
         </div>
       </div>
     `;

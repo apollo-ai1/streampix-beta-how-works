@@ -26,9 +26,10 @@
       ]
     },
     {
-      title: "Comunidade, Conteúdo & Capital",
+      title: "Comunidade, Parcerias & Capital",
       icon: "fa-solid fa-people-group",
       items: [
+        { id: "Parcerias & Marcas", icon: "fa-solid fa-handshake", desc: "Marcas, patrocínios, agências, co-marketing e integrações comerciais." },
         { id: "Moderação", icon: "fa-solid fa-gavel", desc: "Segurança da comunidade, suporte aos criadores e qualidade no Discord." },
         { id: "Criador de Conteúdo Proprietário", icon: "fa-solid fa-video", desc: "Lives, vídeos, demonstrações oficiais e rosto do StreamPix." },
         { id: "Investidor", icon: "fa-solid fa-chart-line", desc: "Parcerias estratégicas, capital e expansão da Investech." }
@@ -154,6 +155,8 @@
       experience: "",
       discordUsername: "",
       birthDate: "",
+      companyName: "",
+      partnershipType: "",
       about: ""
     }
   };
@@ -280,6 +283,8 @@
     state.form.experience = getVal("wwu-experience");
     state.form.discordUsername = getVal("wwu-discord");
     state.form.birthDate = getVal("wwu-birthdate");
+    state.form.companyName = getVal("wwu-company-name");
+    state.form.partnershipType = getVal("wwu-partnership-type");
     state.form.about = getVal("wwu-about");
   }
 
@@ -345,7 +350,12 @@
           experience: f.experience,
           discordUsername: f.discordUsername.trim(),
           birthDate: f.birthDate,
-          about: f.about.trim().slice(0, 3000),
+          companyName: (f.companyName || "").trim(),
+          partnershipType: (f.partnershipType || "").trim(),
+          about: [
+            f.companyName ? `[Marca/Empresa: ${f.companyName.trim()}${f.partnershipType ? ` · ${f.partnershipType.trim()}` : ""}]` : "",
+            f.about.trim()
+          ].filter(Boolean).join("\n\n").slice(0, 3000),
           links: state.links,
           attachments: state.attachments,
           source: "modal"
@@ -446,6 +456,22 @@
           <span style="font-size:12px;color:#94a3b8;font-weight:600;">Áreas:</span>
           ${state.selectedAreas.map((a) => `<span class="wwu-selected-chip">${esc(a)}</span>`).join("")}
         </div>
+
+        ${state.selectedAreas.some((a) => a === "Parcerias & Marcas" || a === "Investidor") ? `
+          <div class="wwu-brand-box" style="margin-bottom:14px;">
+            <div class="wwu-field">
+              <label class="wwu-label" for="wwu-company-name"><span>Marca / Empresa / Agência</span><span class="wwu-opt">Opcional</span></label>
+              <input class="wwu-input" id="wwu-company-name" type="text" placeholder="Ex.: Nome da sua marca ou empresa" value="${esc(f.companyName || "")}">
+            </div>
+            <div class="wwu-field">
+              <label class="wwu-label" for="wwu-partnership-type"><span>Tipo de parceria</span><span class="wwu-opt">Opcional</span></label>
+              <select class="wwu-select" id="wwu-partnership-type">
+                <option value="">Selecione...</option>
+                ${["Patrocínio / Campanha", "Agência de Criadores", "Integração Tecnológica / B2B", "Co-marketing / Evento", "Investimento / Venture"].map((opt) => `<option value="${esc(opt)}" ${f.partnershipType === opt ? "selected" : ""}>${esc(opt)}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+        ` : ""}
 
         <div class="wwu-form-grid">
           <div class="wwu-field">
