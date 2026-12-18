@@ -10185,11 +10185,19 @@ function setDatePickerOpen(open) {
   }
 }
 
-function getSelectedDays() {
+function getSelectedDays(metricKey = selectedMetricKey) {
   const days = [];
+  const dailyMap = window.__STREAMPIX_DAILY_METRICS__ || {};
   const date = new Date(appliedStart);
   while (date <= appliedEnd) {
-    days.push({ date: new Date(date), value: 0 });
+    const key = dateKey(date);
+    const bucket = dailyMap[key] || { receivedCents: 0, deposits: 0, messages: 0 };
+    let val = 0;
+    if (metricKey === "received") val = Number(bucket.receivedCents || 0) / 100;
+    else if (metricKey === "messages") val = Number(bucket.messages || 0);
+    else if (metricKey === "deposits") val = Number(bucket.deposits || 0);
+    else if (metricKey === "avgTicket") val = bucket.deposits > 0 ? (Number(bucket.receivedCents || 0) / 100) / bucket.deposits : 0;
+    days.push({ date: new Date(date), value: val });
     date.setDate(date.getDate() + 1);
   }
   return days;
@@ -10226,7 +10234,7 @@ function svgElement(tag, attributes = {}) {
 function renderMetricChart(metricKey) {
   const metric = overviewMetrics[metricKey];
   if (!metric || !chartSvg) return;
-  const days = getSelectedDays();
+  const days = getSelectedDays(metricKey);
   const left = 58;
   const right = 790;
   const zeroY = 185;
@@ -10234,29 +10242,37 @@ function renderMetricChart(metricKey) {
   chartSvg.replaceChildren();
   chartTitle.textContent = metric.chart;
   const hasActivity = days.some((day) => day.value > 0);
+  const maxVal = Math.max(1, ...days.map((d) => d.value));
+  const fmtMetricVal = (v) => (metricKey === "received" || metricKey === "avgTicket")
+    ? Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+    : String(Math.round(Number(v || 0)));
   chartDescription.textContent = hasActivity ? metric.description : "Sem movimentações registradas neste período.";
   chartEmptyState.hidden = hasActivity;
   chartSvg.hidden = !hasActivity;
-  chartSvg.setAttribute("aria-label", `${metric.chart}, todos os valores zerados de ${formatRangeDate(appliedStart)} até ${formatRangeDate(appliedEnd)}.`);
+  chartSvg.setAttribute("aria-label", `${metric.chart} de ${formatRangeDate(appliedStart)} até ${formatRangeDate(appliedEnd)}.`);
   chartSvg.setAttribute("aria-hidden", String(document.documentElement.classList.contains("values-hidden")));
 
   [top, 64, 104, 144, zeroY].forEach((y, index) => {
     chartSvg.append(svgElement("line", { x1: left, y1: y, x2: right, y2: y, class: "grid-line" }));
-    if (index === 4) {
+    if (index === 0 || index === 4) {
       const label = svgElement("text", { x: left - 10, y: y + 4, "text-anchor": "end", class: "axis-label" });
-      label.textContent = metric.unit;
+      label.textContent = index === 0 ? fmtMetricVal(maxVal) : metric.unit;
       chartSvg.append(label);
     }
   });
 
-  const points = days.map((day, index) => ({ x: days.length === 1 ? (left + right) / 2 : left + (right - left) * index / (days.length - 1), y: zeroY, day }));
+  const points = days.map((day, index) => ({
+    x: days.length === 1 ? (left + right) / 2 : left + (right - left) * index / (days.length - 1),
+    y: hasActivity ? zeroY - ((day.value / maxVal) * (zeroY - top)) : zeroY,
+    day
+  }));
   const path = points.map((point, index) => (index ? "L" : "M") + point.x + "," + point.y).join(" ");
   chartSvg.append(svgElement("path", { d: path, class: "data-line" }));
   points.forEach((point, index) => {
-    if (index % 5 !== 0 && index !== points.length - 1) return;
-    const circle = svgElement("circle", { cx: point.x, cy: point.y, r: 3.5, class: "data-point" });
+    if (point.day.value <= 0 && index % 5 !== 0 && index !== points.length - 1) return;
+    const circle = svgElement("circle", { cx: point.x, cy: point.y, r: point.day.value > 0 ? 4.2 : 3, class: "data-point" });
     const tooltip = svgElement("title");
-    tooltip.textContent = point.day.date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + ": " + metric.unit;
+    tooltip.textContent = point.day.date.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + ": " + fmtMetricVal(point.day.value);
     circle.append(tooltip);
     chartSvg.append(circle);
   });
@@ -10276,12 +10292,14 @@ function renderMetricChart(metricKey) {
     const day = document.createElement("span");
     day.textContent = date.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
     const amount = document.createElement("strong");
-    amount.textContent = metricKey === "received" ? "R$ 0,00" : String(value);
+    amount.textContent = fmtMetricVal(value);
     amount.setAttribute("aria-hidden", String(document.documentElement.classList.contains("values-hidden")));
     row.append(day, amount);
     dailyValues.append(row);
   });
 }
+
+window.addEventListener("streampix:overview-metrics-updated", () => renderMetricChart(selectedMetricKey));
 
 metricCards.forEach((card) => {
   card.addEventListener("click", () => {

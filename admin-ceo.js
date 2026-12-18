@@ -1708,23 +1708,48 @@ window.StreamPixCeoLiveMod = (() => {
 })();
 
 // ============================================================================
-// GERADOR OFICIAL DE COMPROVANTE PIX STREAMPIX (MODAL + DOWNLOAD PNG + IMPRIMIR)
+// GERADOR OFICIAL DE COMPROVANTE STREAMPIX PREMIUM (DOAÇÃO / SAQUE PIX)
 // ============================================================================
 window.StreamPixReceipt = {
   open(w = {}) {
     const fmt = (c) => (Math.max(0, Number(c || 0)) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    const isDonation = w.kind === "donation";
     const statusMap = {
-      paid: { label: "TRANSFERÊNCIA PAGA", color: "#10b981", bg: "rgba(16,185,129,0.14)" },
-      pending: { label: "PAGAMENTO PENDENTE", color: "#f59e0b", bg: "rgba(245,158,11,0.14)" },
-      rejected: { label: "SOLICITAÇÃO REPROVADA", color: "#ef4444", bg: "rgba(239,68,68,0.14)" }
+      paid: { label: isDonation ? "DOAÇÃO CONFIRMADA" : "TRANSFERÊNCIA PAGA", color: "#34d399", bg: "rgba(16,185,129,0.16)", border: "rgba(16,185,129,0.38)", icon: "fa-circle-check" },
+      pending: { label: "PAGAMENTO PENDENTE", color: "#fbbf24", bg: "rgba(245,158,11,0.16)", border: "rgba(245,158,11,0.38)", icon: "fa-clock" },
+      rejected: { label: "SOLICITAÇÃO REPROVADA", color: "#f87171", bg: "rgba(239,68,68,0.16)", border: "rgba(239,68,68,0.38)", icon: "fa-circle-xmark" }
     };
-    const st = statusMap[w.status] || statusMap.pending;
+    const st = statusMap[w.status] || statusMap.paid;
     const typeLabels = { cpf: "CPF", phone: "Telefone", email: "E-mail", random: "Chave aleatória" };
     const code = w.receiptCode || w.ref || `SPX-${Date.now().toString(36).toUpperCase()}`;
-    const amountStr = fmt(w.amountCents ?? w.netCents ?? w.grossCents ?? 0);
+    const grossCents = Number(w.grossCents ?? w.amountCents ?? w.netCents ?? 0);
+    const feeCents = Number(w.feeCents ?? 0);
+    const netCents = Number(w.netCents ?? w.amountCents ?? grossCents);
+    const amountStr = fmt(isDonation ? netCents : (w.amountCents ?? netCents));
     const createdStr = w.createdAt || w.creditedAt ? new Date(w.createdAt || w.creditedAt).toLocaleString("pt-BR") : new Date().toLocaleString("pt-BR");
-    const paidStr = w.paidAt ? new Date(w.paidAt).toLocaleString("pt-BR") : (w.status === "paid" ? new Date().toLocaleString("pt-BR") : "Aguardando liquidação");
+    const paidStr = w.paidAt ? new Date(w.paidAt).toLocaleString("pt-BR") : (w.status === "paid" ? createdStr : "Aguardando liquidação");
+    const headingTitle = isDonation ? "Comprovante de Doação" : "Comprovante de Saque PIX";
+
+    const detailRows = isDonation
+      ? [
+          ["Apoiador", w.senderName || "Apoiador"],
+          ["Criador beneficiado", `${w.userName || "Criador StreamPix"}${w.userHandle ? ` (@${w.userHandle})` : ""}`],
+          ["Método", w.paymentMethod || "PIX"],
+          ["Valor bruto", fmt(grossCents)],
+          ["Taxa aplicada", feeCents > 0 ? `- ${fmt(feeCents)}` : "R$ 0,00 (Isento)"],
+          ["Crédito líquido", fmt(netCents)],
+          ["Referência", w.ref || "—"],
+          ["Data e hora", createdStr]
+        ]
+      : [
+          ["Beneficiário", `${w.userName || "Criador StreamPix"}${w.userHandle ? ` (@${w.userHandle})` : ""}`],
+          [`Chave PIX (${typeLabels[w.pixType] || w.pixType || "PIX"})`, w.pixKey || "—"],
+          ["Referência", w.ref || "—"],
+          ["Solicitado em", createdStr],
+          ["Liquidação", paidStr],
+          ...(w.adminNote ? [["Observação", w.adminNote]] : [])
+        ];
 
     let modal = document.querySelector("#sp-receipt-modal");
     if (!modal) {
@@ -1735,43 +1760,59 @@ window.StreamPixReceipt = {
     }
 
     modal.innerHTML = `
-      <div class="sp-bot-dialog" style="width:min(480px,96vw);padding:22px;border-radius:18px;background:#111114;border:1px solid rgba(255,255,255,0.12);color:#f4f4f5;display:grid;gap:14px;" role="dialog" aria-modal="true" aria-label="Comprovante PIX StreamPix">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <div style="display:flex;align-items:center;gap:9px;">
-            <img src="streampix-mark.png" alt="StreamPix" style="width:28px;height:28px;object-fit:contain;">
+      <div class="sp-bot-dialog" style="width:min(490px,96vw);padding:0;border-radius:22px;background:linear-gradient(165deg,#0c1526 0%,#070d18 100%);border:1px solid rgba(20,211,224,0.28);color:#f1f5f9;overflow:hidden;box-shadow:0 30px 90px rgba(0,0,0,0.72);" role="dialog" aria-modal="true" aria-label="${esc(headingTitle)} StreamPix">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;background:radial-gradient(circle at top left,rgba(20,211,224,0.16),transparent 62%);border-bottom:1px solid rgba(148,163,184,0.12);">
+          <div style="display:flex;align-items:center;gap:11px;">
+            <div style="width:38px;height:38px;border-radius:12px;background:rgba(20,211,224,0.12);border:1px solid rgba(20,211,224,0.3);display:grid;place-items:center;">
+              <img src="streampix-mark.png" alt="StreamPix" style="width:24px;height:24px;object-fit:contain;">
+            </div>
             <div>
-              <strong style="display:block;font-size:15px;">Comprovante de Saque PIX</strong>
-              <small style="color:#a1a1aa;font-size:11.5px;">StreamPix · Autenticação Oficial</small>
+              <strong style="display:block;font-size:15.5px;letter-spacing:-0.01em;">${esc(headingTitle)}</strong>
+              <small style="color:#94a3b8;font-size:11.5px;">StreamPix · Investech Softwares</small>
             </div>
           </div>
           <button type="button" class="sp-auth-close" id="sp-receipt-close" style="position:static;" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div id="sp-receipt-printable" style="padding:16px;border-radius:14px;background:#18181c;border:1px solid rgba(255,255,255,0.09);display:grid;gap:12px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <span style="padding:4px 10px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.05em;background:${st.bg};color:${st.color};">${st.label}</span>
-            <code style="font-size:11px;color:#a1a1aa;">${esc(code)}</code>
-          </div>
-          <div style="text-align:center;padding:8px 0;border-bottom:1px dashed rgba(255,255,255,0.1);">
-            <span style="display:block;font-size:11px;color:#a1a1aa;text-transform:uppercase;letter-spacing:.06em;">Valor da transferência</span>
-            <strong style="font-size:30px;font-weight:850;color:#fafafa;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;">${esc(amountStr)}</strong>
-          </div>
-          <div style="display:grid;gap:7px;font-size:12.5px;">
-            <div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#a1a1aa;">Beneficiário</span><strong style="text-align:right;">${esc(w.userName || "Criador StreamPix")} ${w.userHandle ? `(@${esc(w.userHandle)})` : ""}</strong></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#a1a1aa;">Chave PIX (${esc(typeLabels[w.pixType] || w.pixType || "PIX")})</span><strong style="text-align:right;color:#67e8f9;word-break:break-all;">${esc(w.pixKey || "—")}</strong></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#a1a1aa;">Referência</span><strong style="text-align:right;">${esc(w.ref || "—")}</strong></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#a1a1aa;">Solicitado em</span><strong style="text-align:right;">${esc(createdStr)}</strong></div>
-            <div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#a1a1aa;">Liquidação</span><strong style="text-align:right;">${esc(paidStr)}</strong></div>
-            ${w.adminNote ? `<div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:#a1a1aa;">Observação</span><strong style="text-align:right;">${esc(w.adminNote)}</strong></div>` : ""}
-          </div>
-          <div style="padding-top:8px;border-top:1px solid rgba(255,255,255,0.07);font-size:11px;color:#71717a;text-align:center;">
-            StreamPix Pagamentos · Suporte oficial: discord.gg/NVTPPpkeCD
-          </div>
-        </div>
+        <div style="padding:18px 22px 20px;display:grid;gap:16px;">
+          <div id="sp-receipt-printable" style="position:relative;padding:20px 18px;border-radius:18px;background:rgba(15,23,42,0.72);border:1px solid rgba(148,163,184,0.16);display:grid;gap:14px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <span style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:.05em;background:${st.bg};color:${st.color};border:1px solid ${st.border};"><i class="fa-solid ${st.icon}"></i> ${st.label}</span>
+              <code style="font-size:11px;color:#22d3ee;background:rgba(20,211,224,0.1);padding:4px 9px;border-radius:8px;border:1px solid rgba(20,211,224,0.22);">${esc(code)}</code>
+            </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <button type="button" class="sp-submit-btn" id="sp-receipt-download-png" style="height:40px;font-size:12.5px;"><i class="fa-solid fa-download"></i> Baixar PNG</button>
-          <button type="button" class="sp-secondary-btn" id="sp-receipt-print" style="height:40px;font-size:12.5px;"><i class="fa-solid fa-print"></i> Imprimir / PDF</button>
+            <div style="text-align:center;padding:12px 0 16px;border-bottom:1.5px dashed rgba(148,163,184,0.22);">
+              <span style="display:block;font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;">${isDonation ? "Crédito líquido recebido" : "Valor da transferência"}</span>
+              <strong style="font-size:34px;font-weight:900;background:linear-gradient(135deg,#ffffff 30%,#67e8f9 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;">${esc(amountStr)}</strong>
+            </div>
+
+            <div style="display:grid;gap:9px;font-size:12.5px;">
+              ${detailRows.map(([k, v]) => `
+                <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;">
+                  <span style="color:#94a3b8;">${esc(k)}</span>
+                  <strong style="text-align:right;color:${k.includes("Chave") || k.includes("Crédito") ? "#67e8f9" : "#f1f5f9"};word-break:break-word;">${esc(v)}</strong>
+                </div>
+              `).join("")}
+            </div>
+
+            ${w.messageText ? `
+              <div style="padding:10px 12px;border-radius:11px;background:rgba(7,13,24,0.68);border-left:3px solid #14d3e0;font-size:12.5px;color:#e2e8f0;line-height:1.45;">
+                <small style="display:block;font-size:10.5px;color:#94a3b8;margin-bottom:3px;">Mensagem do apoiador</small>
+                "${esc(w.messageText)}"
+              </div>
+            ` : ""}
+
+            <div style="padding-top:10px;border-top:1px solid rgba(148,163,184,0.12);font-size:11px;color:#64748b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <span><i class="fa-solid fa-shield-halved" style="color:#14d3e0;"></i> Autenticado pelo StreamPix</span>
+              <span>streampix.investechsoftwares.com</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+            <button type="button" class="sp-submit-btn" id="sp-receipt-download-png" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-solid fa-download"></i> PNG</button>
+            <button type="button" class="sp-secondary-btn" id="sp-receipt-copy" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-regular fa-copy"></i> Copiar</button>
+            <button type="button" class="sp-secondary-btn" id="sp-receipt-print" style="height:40px;font-size:12px;padding:0 10px;"><i class="fa-solid fa-print"></i> PDF</button>
+          </div>
         </div>
       </div>
     `;
@@ -1784,68 +1825,79 @@ window.StreamPixReceipt = {
     modal.querySelector("#sp-receipt-close")?.addEventListener("click", close);
     modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
 
+    modal.querySelector("#sp-receipt-copy")?.addEventListener("click", async (ev) => {
+      const summary = [
+        `${headingTitle} — StreamPix`,
+        `Status: ${st.label}`,
+        `Código: ${code}`,
+        `Valor: ${amountStr}`,
+        ...detailRows.map(([k, v]) => `${k}: ${v}`),
+        ...(w.messageText ? [`Mensagem: "${w.messageText}"`] : [])
+      ].join("\n");
+      try {
+        await navigator.clipboard.writeText(summary);
+        ev.currentTarget.innerHTML = '<i class="fa-solid fa-check"></i> Copiado';
+        setTimeout(() => { ev.currentTarget.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar'; }, 1800);
+      } catch {}
+    });
+
     modal.querySelector("#sp-receipt-print")?.addEventListener("click", () => {
-      const win = window.open("", "_blank", "width=560,height=720");
+      const win = window.open("", "_blank", "width=560,height=740");
       if (!win) return;
-      win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Comprovante ${esc(code)}</title><style>body{font-family:Inter,Arial,sans-serif;background:#fff;color:#111;padding:32px;max-width:460px;margin:0 auto;}h2{margin:0 0 6px;}table{width:100%;border-collapse:collapse;margin-top:16px;}td{padding:9px 0;border-bottom:1px solid #e4e4e7;font-size:13px;}td:last-child{text-align:right;font-weight:700;}.val{font-size:28px;font-weight:800;margin:14px 0;}.st{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#ecfdf5;color:#047857;}</style></head><body><h2>StreamPix · Comprovante PIX</h2><span class="st">${esc(st.label)}</span><div class="val">${esc(amountStr)}</div><table><tr><td>Comprovante</td><td>${esc(code)}</td></tr><tr><td>Referência</td><td>${esc(w.ref || "—")}</td></tr><tr><td>Beneficiário</td><td>${esc(w.userName || "Criador")} ${w.userHandle ? `(@${esc(w.userHandle)})` : ""}</td></tr><tr><td>Chave PIX</td><td>${esc(w.pixKey || "—")}</td></tr><tr><td>Solicitado em</td><td>${esc(createdStr)}</td></tr><tr><td>Liquidação</td><td>${esc(paidStr)}</td></tr></table><p style="margin-top:20px;font-size:11px;color:#52525b;">Suporte oficial StreamPix: https://discord.gg/NVTPPpkeCD</p><script>window.onload=()=>window.print();</script></body></html>`);
+      win.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(headingTitle)} ${esc(code)}</title><style>body{font-family:Inter,Arial,sans-serif;background:#fff;color:#0f172a;padding:32px;max-width:480px;margin:0 auto;}h2{margin:0 0 6px;font-size:20px;}table{width:100%;border-collapse:collapse;margin-top:16px;}td{padding:10px 0;border-bottom:1px solid #e2e8f0;font-size:13px;}td:last-child{text-align:right;font-weight:700;}.val{font-size:32px;font-weight:800;margin:14px 0;color:#0f172a;}.st{display:inline-block;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700;background:#ecfdf5;color:#047857;}.msg{margin-top:14px;padding:10px 12px;background:#f8fafc;border-left:3px solid #0ea5e9;font-size:13px;}</style></head><body><h2>StreamPix · ${esc(headingTitle)}</h2><span class="st">${esc(st.label)}</span><div class="val">${esc(amountStr)}</div><table><tr><td>Autenticação</td><td>${esc(code)}</td></tr>${detailRows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>${w.messageText ? `<div class="msg"><strong>Mensagem:</strong> "${esc(w.messageText)}"</div>` : ""}<p style="margin-top:22px;font-size:11px;color:#64748b;">Documento oficial StreamPix · Investech Softwares · https://streampix.investechsoftwares.com/</p><script>window.onload=()=>window.print();</script></body></html>`);
       win.document.close();
     });
 
     modal.querySelector("#sp-receipt-download-png")?.addEventListener("click", () => {
       const c = document.createElement("canvas");
-      c.width = 920;
-      c.height = 1040;
+      c.width = 960;
+      c.height = 1120;
       const ctx = c.getContext("2d");
-      ctx.fillStyle = "#09090b";
+      const bgGrad = ctx.createLinearGradient(0, 0, c.width, c.height);
+      bgGrad.addColorStop(0, "#050b16");
+      bgGrad.addColorStop(1, "#091527");
+      ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, c.width, c.height);
-      ctx.fillStyle = "#18181c";
-      ctx.strokeStyle = "rgba(255,255,255,0.14)";
-      ctx.lineWidth = 2;
+
+      ctx.fillStyle = "#0e1a2e";
+      ctx.strokeStyle = "rgba(20,211,224,0.34)";
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(48, 48, 824, 944, 28);
+      ctx.roundRect(52, 52, 856, 1016, 32);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = "#06b6d4";
+      ctx.fillStyle = "#14d3e0";
       ctx.font = "800 32px Inter, Arial, sans-serif";
-      ctx.fillText("StreamPix · Comprovante PIX", 96, 128);
+      ctx.fillText(`StreamPix · ${headingTitle}`, 100, 134);
       ctx.fillStyle = st.color;
       ctx.font = "700 20px Inter, Arial, sans-serif";
-      ctx.fillText(st.label, 96, 174);
+      ctx.fillText(`${st.label}  ·  ${code}`, 100, 178);
 
-      ctx.fillStyle = "#fafafa";
-      ctx.font = "800 62px Inter, Arial, sans-serif";
-      ctx.fillText(amountStr, 96, 274);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 66px Inter, Arial, sans-serif";
+      ctx.fillText(amountStr, 100, 276);
 
-      const rows = [
-        ["Código", code],
-        ["Referência", w.ref || "—"],
-        ["Beneficiário", `${w.userName || "Criador"}${w.userHandle ? ` (@${w.userHandle})` : ""}`],
-        ["Tipo de chave", typeLabels[w.pixType] || w.pixType || "PIX"],
-        ["Chave PIX", w.pixKey || "—"],
-        ["Solicitado em", createdStr],
-        ["Liquidação", paidStr]
-      ];
-      let y = 360;
-      rows.forEach(([k, v]) => {
-        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+      let y = 356;
+      detailRows.slice(0, 8).forEach(([k, v]) => {
+        ctx.strokeStyle = "rgba(148,163,184,0.14)";
         ctx.beginPath();
-        ctx.moveTo(96, y - 34);
-        ctx.lineTo(824, y - 34);
+        ctx.moveTo(100, y - 34);
+        ctx.lineTo(860, y - 34);
         ctx.stroke();
-        ctx.fillStyle = "#a1a1aa";
+        ctx.fillStyle = "#94a3b8";
         ctx.font = "500 22px Inter, Arial, sans-serif";
-        ctx.fillText(k, 96, y);
-        ctx.fillStyle = "#f4f4f5";
+        ctx.fillText(String(k), 100, y);
+        ctx.fillStyle = "#f1f5f9";
         ctx.font = "700 22px Inter, Arial, sans-serif";
         const str = String(v).slice(0, 38);
         const tw = ctx.measureText(str).width;
-        ctx.fillText(str, 824 - tw, y);
-        y += 74;
+        ctx.fillText(str, 860 - tw, y);
+        y += 70;
       });
-      ctx.fillStyle = "#71717a";
+      ctx.fillStyle = "#64748b";
       ctx.font = "500 18px Inter, Arial, sans-serif";
-      ctx.fillText("Documento gerado oficialmente pelo StreamPix · discord.gg/NVTPPpkeCD", 96, 938);
+      ctx.fillText("Autenticado pelo StreamPix · Investech Softwares · streampix.investechsoftwares.com", 100, 1014);
 
       const link = document.createElement("a");
       link.download = `comprovante-${code}.png`;

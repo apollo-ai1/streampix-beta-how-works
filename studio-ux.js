@@ -1708,22 +1708,81 @@ async function syncAlertsFromServer() {
     if (!data?.ok || !Array.isArray(data.items)) return;
 
     const nonSpam = data.items.filter((i) => !i.isSpam);
+    window.__STREAMPIX_ALERTS_CACHE__ = nonSpam;
     const msgCard = document.querySelector('.metric-card[data-metric="messages"] .metric-value');
     if (msgCard) msgCard.textContent = String(nonSpam.length);
 
+    const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
     const alertsList = document.querySelector("#alerts-main-list");
     if (alertsList && nonSpam.length > 0) {
-      alertsList.innerHTML = nonSpam.slice(0, 20).map((item) => `
-        <article class="live-alert-row">
-          <div class="live-alert-main">
-            <strong>${item.senderName}</strong>
-            <span class="live-alert-amount">${formatBRL(item.amountCents)}</span>
-            <span class="live-alert-badge">${item.paymentMethod === "streampix_pay" ? "StreamPix Pay · 0%" : item.paymentMethod === "test" ? "Teste OBS" : "PIX"}</span>
-          </div>
-          ${item.messageText ? `<p class="live-alert-msg">${item.messageText}</p>` : ""}
-        </article>
-      `).join("");
+      alertsList.innerHTML = nonSpam.slice(0, 30).map((item, idx) => {
+        const isTest = item.paymentMethod === "test";
+        const isSpxPay = item.paymentMethod === "streampix_pay";
+        const grossCents = Number(item.amountCents || 0);
+        const feeCents = isTest || isSpxPay ? 0 : Math.round(grossCents * (grossCents >= 10000 ? 0.0104 : 0.0119));
+        const netCents = Math.max(0, grossCents - feeCents);
+        const methodLabel = isSpxPay ? "StreamPix Pay · Taxa 0%" : isTest ? "Teste OBS" : "PIX Mercado Pago";
+        const dt = item.createdAt ? new Date(item.createdAt) : null;
+        const dateLabel = dt && !Number.isNaN(dt.getTime())
+          ? dt.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })
+          : "Recente";
+        const voiceLabel = item.voiceId ? String(item.voiceId) : "Padrão";
+        const refLabel = item.id ? String(item.id).slice(0, 14).toUpperCase() : `ALT-${idx + 1}`;
+        return `
+          <article class="live-alert-row is-detailed" data-alert-idx="${idx}">
+            <div class="live-alert-top">
+              <div class="live-alert-ident">
+                <strong style="font-size:14.5px;">${escHtml(item.senderName || "Apoiador")}</strong>
+                <span class="live-alert-amount">${formatBRL(grossCents)}</span>
+                <span class="live-alert-badge">${escHtml(methodLabel)}</span>
+              </div>
+              ${!isTest ? `<button type="button" class="live-alert-receipt-btn" data-open-alert-receipt="${idx}"><i class="fa-solid fa-file-invoice-dollar"></i> Comprovante</button>` : ""}
+            </div>
+            ${item.messageText ? `<p class="live-alert-msg-box">${escHtml(item.messageText)}</p>` : ""}
+            <div class="live-alert-meta-pills">
+              <span><i class="fa-regular fa-clock"></i> ${escHtml(dateLabel)}</span>
+              ${!isTest ? `<span><i class="fa-solid fa-wallet" style="color:#34d399;"></i> Líquido: <strong>${formatBRL(netCents)}</strong> (Taxa: ${formatBRL(feeCents)})</span>` : `<span><i class="fa-solid fa-flask"></i> Simulação sem movimentação financeira</span>`}
+              <span><i class="fa-solid fa-microphone-lines"></i> Voz: ${escHtml(voiceLabel)}</span>
+              <span><i class="fa-solid fa-hashtag"></i> ${escHtml(refLabel)}</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+
+      alertsList.querySelectorAll("[data-open-alert-receipt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const idx = Number(btn.getAttribute("data-open-alert-receipt"));
+          const item = nonSpam[idx];
+          if (!item || !window.StreamPixReceipt?.open) return;
+          const isSpxPay = item.paymentMethod === "streampix_pay";
+          const grossCents = Number(item.amountCents || 0);
+          const feeCents = isSpxPay ? 0 : Math.round(grossCents * (grossCents >= 10000 ? 0.0104 : 0.0119));
+          const netCents = Math.max(0, grossCents - feeCents);
+          const curUser = readSession();
+          window.StreamPixReceipt.open({
+            kind: "donation",
+            status: "paid",
+            ref: item.id || `DON-${idx + 1}`,
+            receiptCode: `SPX-DON-${String(item.id || idx + 1).slice(-6).toUpperCase()}`,
+            senderName: item.senderName || "Apoiador",
+            userName: curUser?.name || "Criador StreamPix",
+            userHandle: getCreatorHandle(curUser),
+            paymentMethod: isSpxPay ? "StreamPix Pay (Taxa 0%)" : "PIX (Mercado Pago)",
+            grossCents,
+            feeCents,
+            netCents,
+            amountCents: netCents,
+            messageText: item.messageText || "",
+            createdAt: item.createdAt,
+            paidAt: item.createdAt
+          });
+        });
+      });
     }
+
+    // Re-sincroniza os KPIs da Visão Geral incluindo as donates recebidas
+    syncOverviewFromLedger();
   } catch {}
 }
 
@@ -1734,11 +1793,51 @@ function syncOverviewFromLedger() {
     if (Array.isArray(parsed)) ledger = parsed;
   } catch {}
 
-  const receivedEntries = ledger.filter((i) => i?.direction !== "donate_sent");
-  const totalNetCents = receivedEntries.reduce((sum, item) => sum + Number(item?.netCents || 0), 0);
-  const totalGrossCents = receivedEntries.reduce((sum, item) => sum + Number(item?.grossCents || 0), 0);
+  const ledgerReceived = ledger.filter((i) => i && i.direction !== "donate_sent" && i.direction !== "withdraw" && i.paymentMethod !== "pix_withdraw");
+  const realAlerts = (Array.isArray(window.__STREAMPIX_ALERTS_CACHE__) ? window.__STREAMPIX_ALERTS_CACHE__ : [])
+    .filter((a) => a && !a.isSpam && a.paymentMethod !== "test" && Number(a.amountCents || 0) > 0);
+
+  // Combina ledger + donates reais sem duplicar (se o ledger local estiver vazio, usa os alertas reais do servidor)
+  const receivedEntries = ledgerReceived.length > 0
+    ? ledgerReceived
+    : realAlerts.map((a) => {
+        const isSpxPay = a.paymentMethod === "streampix_pay";
+        const grossCents = Number(a.amountCents || 0);
+        const feeCents = isSpxPay ? 0 : Math.round(grossCents * (grossCents >= 10000 ? 0.0104 : 0.0119));
+        return {
+          ref: a.senderName || a.id || "Donate StreamPix",
+          grossCents,
+          feeCents,
+          netCents: Math.max(0, grossCents - feeCents),
+          creditedAt: a.createdAt || new Date().toISOString(),
+          paymentMethod: a.paymentMethod
+        };
+      });
+
+  const totalNetCents = receivedEntries.reduce((sum, item) => sum + Number(item?.netCents ?? item?.grossCents ?? 0), 0);
+  const totalGrossCents = receivedEntries.reduce((sum, item) => sum + Number(item?.grossCents ?? item?.netCents ?? 0), 0);
   const count = receivedEntries.length;
   const avgCents = count > 0 ? Math.round(totalGrossCents / count) : 0;
+
+  // Mapa diário para o gráfico da Visão Geral
+  const dailyMap = {};
+  receivedEntries.forEach((item) => {
+    const dt = item.creditedAt || item.createdAt ? new Date(item.creditedAt || item.createdAt) : new Date();
+    if (Number.isNaN(dt.getTime())) return;
+    const key = [dt.getFullYear(), String(dt.getMonth() + 1).padStart(2, "0"), String(dt.getDate()).padStart(2, "0")].join("-");
+    if (!dailyMap[key]) dailyMap[key] = { receivedCents: 0, deposits: 0, messages: 0 };
+    dailyMap[key].receivedCents += Number(item?.netCents ?? item?.grossCents ?? 0);
+    dailyMap[key].deposits += 1;
+  });
+  (Array.isArray(window.__STREAMPIX_ALERTS_CACHE__) ? window.__STREAMPIX_ALERTS_CACHE__ : []).forEach((a) => {
+    const dt = a?.createdAt ? new Date(a.createdAt) : new Date();
+    if (Number.isNaN(dt.getTime())) return;
+    const key = [dt.getFullYear(), String(dt.getMonth() + 1).padStart(2, "0"), String(dt.getDate()).padStart(2, "0")].join("-");
+    if (!dailyMap[key]) dailyMap[key] = { receivedCents: 0, deposits: 0, messages: 0 };
+    dailyMap[key].messages += 1;
+  });
+  window.__STREAMPIX_DAILY_METRICS__ = dailyMap;
+  window.dispatchEvent(new CustomEvent("streampix:overview-metrics-updated"));
 
   const receivedCard = document.querySelector('.metric-card[data-metric="received"] .metric-value');
   if (receivedCard) receivedCard.textContent = formatBRL(totalNetCents);
