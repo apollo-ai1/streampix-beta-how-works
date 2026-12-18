@@ -9124,39 +9124,98 @@ body.mobile-chat-split-open #mobile-chat-workspace {
   }
 }
 
-/* Lista de conversas compacta, sem borda e sem fundo */
+/* Lista de conversas estilo ChatGPT: limpa, agrupada por data, com scroll real e zero esmagamento */
 .mobile-chat-history-list {
   display: flex !important;
   flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
   gap: 2px !important;
-  padding: 4px 2px !important;
+  padding: 6px 8px 18px !important;
 }
 
-.mobile-chat-history-card.is-minimal {
-  border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
+.mobile-chat-history-new-btn {
+  flex: 0 0 auto !important;
+  width: 100% !important;
+  height: 38px !important;
+  padding: 0 11px !important;
+  margin-bottom: 10px !important;
   border-radius: 10px !important;
-  padding: 0 !important;
-  min-height: 0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  background: rgba(255, 255, 255, 0.04) !important;
+  color: inherit !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  cursor: pointer !important;
   transition: background 0.15s ease !important;
 }
 
-.mobile-chat-history-card.is-minimal:hover,
+.mobile-chat-history-new-btn:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+}
+
+body[data-theme="light"] .mobile-chat-history-new-btn {
+  background: rgba(15, 23, 42, 0.04) !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.mobile-chat-history-group-label {
+  flex: 0 0 auto !important;
+  padding: 12px 10px 5px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: rgba(148, 163, 184, 0.78) !important;
+  letter-spacing: 0.01em !important;
+}
+
+.mobile-chat-history-card.is-minimal {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  width: 100% !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 9px !important;
+  padding: 0 !important;
+  transition: background 0.14s ease !important;
+}
+
+.mobile-chat-history-card.is-minimal:hover {
+  background: rgba(255, 255, 255, 0.065) !important;
+}
+
 .mobile-chat-history-card.is-minimal.is-current {
-  background: rgba(20, 211, 224, 0.1) !important;
+  background: rgba(20, 211, 224, 0.13) !important;
+}
+
+body[data-theme="light"] .mobile-chat-history-card.is-minimal:hover {
+  background: rgba(15, 23, 42, 0.06) !important;
+}
+
+body[data-theme="light"] .mobile-chat-history-card.is-minimal.is-current {
+  background: rgba(14, 165, 233, 0.12) !important;
 }
 
 .mobile-chat-history-card.is-minimal .mobile-chat-history-open {
-  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  height: 36px !important;
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
-  gap: 10px !important;
-  padding: 9px 10px !important;
+  padding: 0 10px !important;
   border: none !important;
   background: transparent !important;
   text-align: left !important;
+  cursor: pointer !important;
   user-select: none !important;
   -webkit-user-select: none !important;
 }
@@ -9164,24 +9223,53 @@ body.mobile-chat-split-open #mobile-chat-workspace {
 .mobile-chat-history-title-row {
   display: flex !important;
   align-items: center !important;
-  gap: 6px !important;
+  gap: 7px !important;
   min-width: 0 !important;
-  flex: 1 1 auto !important;
+  width: 100% !important;
 }
 
 .mobile-chat-history-card.is-minimal strong {
-  font-size: 13px !important;
-  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  font-weight: 450 !important;
+  line-height: 1.3 !important;
   white-space: nowrap !important;
   overflow: hidden !important;
   text-overflow: ellipsis !important;
+  color: inherit !important;
 }
 
-.mobile-chat-history-card.is-minimal small {
-  font-size: 10.5px !important;
-  opacity: 0.58 !important;
-  flex-shrink: 0 !important;
-  white-space: nowrap !important;
+.mobile-chat-history-more-btn {
+  flex: 0 0 auto !important;
+  width: 28px !important;
+  height: 28px !important;
+  margin-right: 4px !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background: transparent !important;
+  color: rgba(148, 163, 184, 0.85) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 12px !important;
+  cursor: pointer !important;
+  opacity: 0 !important;
+  transition: opacity 0.14s ease, background 0.14s ease !important;
+}
+
+.mobile-chat-history-card.is-minimal:hover .mobile-chat-history-more-btn,
+.mobile-chat-history-card.is-minimal:focus-within .mobile-chat-history-more-btn {
+  opacity: 1 !important;
+}
+
+.mobile-chat-history-more-btn:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+}
+
+@media (hover: none) {
+  .mobile-chat-history-more-btn {
+    display: none !important;
+  }
 }
 
 .mobile-chat-pinned-indicator {

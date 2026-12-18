@@ -600,27 +600,35 @@ class StreamPixCallAiEngine {
             <span class="sp-call-live-dot" aria-hidden="true"></span>
             <span class="sp-call-brand-title" id="sp-call-brand-title">StreamPix Call AI</span>
             <span class="sp-call-timer" id="sp-call-timer">00:00</span>
-            <button type="button" class="sp-call-chars-btn" id="sp-call-chars-btn" title="Ver personagens públicos e privados da comunidade" aria-expanded="false">
-              <i class="fa-solid fa-masks-theater" aria-hidden="true"></i>
-              <span>Personagens</span>
-            </button>
             <span class="sp-call-vision-chip" id="sp-call-vision-chip" hidden><i class="fa-solid fa-eye" aria-hidden="true"></i> Visão ativa</span>
           </div>
           <div class="sp-call-top-actions">
-            <button type="button" class="sp-call-live-btn" id="sp-call-live-btn" title="Live Co-Host: detectar live e ler/interagir com o chat ao vivo enquanto ouve você" aria-expanded="false">
-              <span class="sp-call-live-pill-dot" aria-hidden="true"></span>
-              <span id="sp-call-live-btn-label">Live Chat</span>
-            </button>
-            <button type="button" class="sp-call-fast-btn" id="sp-call-fast-mode-btn" title="Modo Respostas Rápidas (meta <= 3s com motor leve)" aria-pressed="true">
-              <i class="fa-solid fa-bolt" aria-hidden="true"></i>
-              <span>Rápido</span>
-            </button>
-            <label class="sp-call-voice-select-wrap" title="Escolher voz expressiva da chamada">
-              <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
-              <select class="sp-call-voice-select" id="sp-call-voice-select" aria-label="Voz da StreamPix IA">
-                ${CALL_VOICES.map((v) => `<option value="${v.id}" ${v.id === this.voiceId ? "selected" : ""}>${v.label}</option>`).join("")}
-              </select>
-            </label>
+            <div class="sp-call-more-wrap">
+              <button type="button" class="sp-call-top-btn sp-call-more-btn" id="sp-call-more-btn" aria-label="Mais opções da chamada" title="Mais opções" aria-expanded="false" aria-controls="sp-call-more-menu">
+                <i class="fa-solid fa-ellipsis" aria-hidden="true"></i>
+                <span>Mais opções</span>
+              </button>
+              <div class="sp-call-more-menu" id="sp-call-more-menu" hidden role="menu" aria-label="Mais opções da chamada">
+                <button type="button" class="sp-call-chars-btn sp-call-menu-item" id="sp-call-chars-btn" title="Ver personagens públicos e privados da comunidade" aria-expanded="false">
+                  <i class="fa-solid fa-masks-theater" aria-hidden="true"></i>
+                  <span>Personagens</span>
+                </button>
+                <button type="button" class="sp-call-live-btn sp-call-menu-item" id="sp-call-live-btn" title="Live Co-Host: detectar live e ler/interagir com o chat ao vivo enquanto ouve você" aria-expanded="false">
+                  <span class="sp-call-live-pill-dot" aria-hidden="true"></span>
+                  <span id="sp-call-live-btn-label">Live Chat</span>
+                </button>
+                <button type="button" class="sp-call-fast-btn sp-call-menu-item" id="sp-call-fast-mode-btn" title="Modo Respostas Rápidas (meta <= 3s com motor leve)" aria-pressed="true">
+                  <i class="fa-solid fa-bolt" aria-hidden="true"></i>
+                  <span>Modo Rápido</span>
+                </button>
+                <label class="sp-call-voice-select-wrap sp-call-menu-voice" title="Escolher voz expressiva da chamada">
+                  <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                  <select class="sp-call-voice-select" id="sp-call-voice-select" aria-label="Voz da StreamPix IA">
+                    ${CALL_VOICES.map((v) => `<option value="${v.id}" ${v.id === this.voiceId ? "selected" : ""}>${v.label}</option>`).join("")}
+                  </select>
+                </label>
+              </div>
+            </div>
             <button type="button" class="sp-call-top-btn" id="sp-call-compact-top-btn" aria-label="Compactar para o canto da tela" title="Compactar e usar o app enquanto conversa">
               <i class="fa-solid fa-down-left-and-up-right-to-center" aria-hidden="true"></i>
               <span>Compactar</span>
@@ -845,6 +853,26 @@ class StreamPixCallAiEngine {
     sec.dataset.bound = "1";
 
     this.overlay = sec;
+    const moreBtn = sec.querySelector("#sp-call-more-btn");
+    const moreMenu = sec.querySelector("#sp-call-more-menu");
+    if (moreBtn && moreMenu) {
+      const setMoreOpen = (open) => {
+        moreMenu.hidden = !open;
+        moreBtn.setAttribute("aria-expanded", String(open));
+      };
+      moreBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        setMoreOpen(moreMenu.hidden);
+      });
+      sec.addEventListener("click", (ev) => {
+        if (!moreMenu.hidden && !ev.target.closest(".sp-call-more-wrap")) {
+          setMoreOpen(false);
+        }
+      });
+      moreMenu.querySelectorAll("button").forEach((b) => {
+        b.addEventListener("click", () => setTimeout(() => setMoreOpen(false), 60));
+      });
+    }
     this.canvas = sec.querySelector("#sp-call-orb-canvas");
     this.ctx = this.canvas?.getContext("2d") || null;
     this.haloEl = sec.querySelector("#sp-call-orb-halo");

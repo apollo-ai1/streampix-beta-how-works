@@ -7,7 +7,7 @@ const LEDGER_KEY = "streampix-wallet-ledger";
 const AUTH_SEEN_KEY = "streampix-auth-seen-v1";
 const CEO_EMAIL = "admin@example.com";
 
-const API_BASE = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
+const API_BASE = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
   ? ""
   : "https://streampix.jhonnathan-dev1.workers.dev";
 

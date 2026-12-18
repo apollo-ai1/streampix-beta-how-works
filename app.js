@@ -1947,6 +1947,18 @@ function renderMobileChatHistoryList() {
   const sessions = sortedMobileChatSessions();
   mobileChatHistoryCount.textContent = `${sessions.length} ${sessions.length === 1 ? "conversa" : "conversas"}`;
   mobileChatHistoryList.replaceChildren();
+
+  // Botão "Novo chat" no topo (estilo ChatGPT)
+  const newChatBtn = document.createElement("button");
+  newChatBtn.type = "button";
+  newChatBtn.className = "mobile-chat-history-new-btn";
+  newChatBtn.innerHTML = '<i class="fa-regular fa-pen-to-square" aria-hidden="true"></i><span>Novo chat</span>';
+  newChatBtn.addEventListener("click", () => {
+    startNewMobileChat();
+    setMobileChatHistoryView(false);
+  });
+  mobileChatHistoryList.append(newChatBtn);
+
   if (!sessions.length) {
     const empty = document.createElement("p");
     empty.className = "mobile-chat-history-empty";
@@ -1954,68 +1966,109 @@ function renderMobileChatHistoryList() {
     mobileChatHistoryList.append(empty);
     return;
   }
+
+  // Agrupamento estilo ChatGPT: Fixadas, Hoje, Ontem, Últimos 7 dias, Recentes
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startOfYesterday = startOfToday - 86400000;
+  const startOfWeek = startOfToday - 7 * 86400000;
+
+  const groups = [
+    { key: "pinned", label: "Fixadas", items: [] },
+    { key: "today", label: "Hoje", items: [] },
+    { key: "yesterday", label: "Ontem", items: [] },
+    { key: "week", label: "Últimos 7 dias", items: [] },
+    { key: "older", label: "Recentes", items: [] }
+  ];
+
   sessions.forEach((session, index) => {
-    const card = document.createElement("article");
-    card.className = `mobile-chat-history-card is-minimal${session.id === activeMobileChatId ? " is-current" : ""}${session.pinned ? " is-pinned" : ""}`;
-    const open = document.createElement("button");
-    open.className = "mobile-chat-history-open";
-    open.type = "button";
-    open.dataset.chatIndex = String(index);
-    open.setAttribute("aria-label", `Abrir conversa ${session.title || "Nova conversa"}`);
+    const ts = Number(session.updatedAt || session.createdAt || 0);
+    if (session.pinned) groups[0].items.push({ session, index });
+    else if (ts >= startOfToday) groups[1].items.push({ session, index });
+    else if (ts >= startOfYesterday) groups[2].items.push({ session, index });
+    else if (ts >= startOfWeek) groups[3].items.push({ session, index });
+    else groups[4].items.push({ session, index });
+  });
 
-    const titleRow = document.createElement("span");
-    titleRow.className = "mobile-chat-history-title-row";
-    if (session.pinned) {
-      const pinDot = document.createElement("i");
-      pinDot.className = "fa-solid fa-thumbtack mobile-chat-pinned-indicator";
-      pinDot.setAttribute("aria-hidden", "true");
-      titleRow.append(pinDot);
-    }
-    const title = document.createElement("strong");
-    title.textContent = session.title || "Nova conversa";
-    titleRow.append(title);
+  groups.forEach((group) => {
+    if (!group.items.length) return;
+    const heading = document.createElement("div");
+    heading.className = "mobile-chat-history-group-label";
+    heading.textContent = group.label;
+    mobileChatHistoryList.append(heading);
 
-    const dates = document.createElement("small");
-    dates.textContent = formatChatTimestamp(session.updatedAt);
-    open.append(titleRow, dates);
+    group.items.forEach(({ session, index }) => {
+      const card = document.createElement("article");
+      card.className = `mobile-chat-history-card is-minimal${session.id === activeMobileChatId ? " is-current" : ""}${session.pinned ? " is-pinned" : ""}`;
+      const open = document.createElement("button");
+      open.className = "mobile-chat-history-open";
+      open.type = "button";
+      open.dataset.chatIndex = String(index);
+      open.setAttribute("aria-label", `Abrir conversa ${session.title || "Nova conversa"}`);
 
-    // Long-press (mobile) & right-click (desktop) para Fixar / Mencionar / Deletar
-    let pressTimer = null;
-    let longPressed = false;
-    let startX = 0, startY = 0;
+      const titleRow = document.createElement("span");
+      titleRow.className = "mobile-chat-history-title-row";
+      if (session.pinned) {
+        const pinDot = document.createElement("i");
+        pinDot.className = "fa-solid fa-thumbtack mobile-chat-pinned-indicator";
+        pinDot.setAttribute("aria-hidden", "true");
+        titleRow.append(pinDot);
+      }
+      const title = document.createElement("strong");
+      title.textContent = session.title || "Nova conversa";
+      titleRow.append(title);
+      open.append(titleRow);
 
-    open.addEventListener("pointerdown", (ev) => {
-      if (ev.button && ev.button !== 0) return;
-      longPressed = false;
-      startX = ev.clientX;
-      startY = ev.clientY;
-      clearTimeout(pressTimer);
-      pressTimer = setTimeout(() => {
-        longPressed = true;
-        if (navigator.vibrate) try { navigator.vibrate(18); } catch {}
-        openChatHistoryContextMenu(session, index, card);
-      }, 420);
-    });
-    const cancelPress = () => clearTimeout(pressTimer);
-    open.addEventListener("pointermove", (ev) => {
-      if (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10) cancelPress();
-    });
-    open.addEventListener("pointerup", cancelPress);
-    open.addEventListener("pointercancel", cancelPress);
-    open.addEventListener("click", (ev) => {
-      if (longPressed) {
+      // Botão discreto de opções (visível no hover no desktop)
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "mobile-chat-history-more-btn";
+      moreBtn.setAttribute("aria-label", "Opções da conversa");
+      moreBtn.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
+      moreBtn.addEventListener("click", (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
-        longPressed = false;
-      }
-    }, true);
-    card.addEventListener("contextmenu", (ev) => {
-      ev.preventDefault();
-      openChatHistoryContextMenu(session, index, card);
-    });
+        openChatHistoryContextMenu(session, index, card);
+      });
 
-    card.append(open);
-    mobileChatHistoryList.append(card);
+      // Long-press (mobile) & right-click (desktop) para Fixar / Mencionar / Deletar
+      let pressTimer = null;
+      let longPressed = false;
+      let startX = 0, startY = 0;
+
+      open.addEventListener("pointerdown", (ev) => {
+        if (ev.button && ev.button !== 0) return;
+        longPressed = false;
+        startX = ev.clientX;
+        startY = ev.clientY;
+        clearTimeout(pressTimer);
+        pressTimer = setTimeout(() => {
+          longPressed = true;
+          if (navigator.vibrate) try { navigator.vibrate(18); } catch {}
+          openChatHistoryContextMenu(session, index, card);
+        }, 420);
+      });
+      const cancelPress = () => clearTimeout(pressTimer);
+      open.addEventListener("pointermove", (ev) => {
+        if (Math.abs(ev.clientX - startX) > 10 || Math.abs(ev.clientY - startY) > 10) cancelPress();
+      });
+      open.addEventListener("pointerup", cancelPress);
+      open.addEventListener("pointercancel", cancelPress);
+      open.addEventListener("click", (ev) => {
+        if (longPressed) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          longPressed = false;
+        }
+      }, true);
+      card.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        openChatHistoryContextMenu(session, index, card);
+      });
+
+      card.append(open, moreBtn);
+      mobileChatHistoryList.append(card);
+    });
   });
 }
 
@@ -6540,7 +6593,7 @@ function setNewsOpen(open) {
   newsToggle.setAttribute("aria-expanded", String(open));
 }
 
-const NOTIF_API_BASE = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
+const NOTIF_API_BASE = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
   ? ""
   : "https://streampix.jhonnathan-dev1.workers.dev";
 
@@ -9474,7 +9527,7 @@ withdrawalForm.addEventListener("submit", async (event) => {
     const amountCents = Math.round((Number(withdrawalAmount.value) || 0) * 100);
     const pixType = pixTypeSelect.value || "cpf";
     const pixKey = pixKeyInput.value.trim();
-    const apiBase = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
+    const apiBase = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
       ? ""
       : "https://streampix.jhonnathan-dev1.workers.dev";
     const origHtml = withdrawalFinalSubmit.innerHTML;
@@ -9781,7 +9834,7 @@ async function requestVoiceTTS(text, { voice = "alex", speed = 1.0 } = {}) {
   const cleanText = String(text || "Mensagem recebida no StreamPix.").trim().slice(0, 600);
   const cacheKey = `${voice}|${speed}|${cleanText}`;
   if (voiceTtsCache.has(cacheKey)) return voiceTtsCache.get(cacheKey);
-  const apiBase = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname) ? "" : "https://streampix.jhonnathan-dev1.workers.dev";
+  const apiBase = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname) ? "" : "https://streampix.jhonnathan-dev1.workers.dev";
   const res = await fetch(`${apiBase}/api/tts`, {
     method: "POST",
     headers: { "content-type": "application/json" },

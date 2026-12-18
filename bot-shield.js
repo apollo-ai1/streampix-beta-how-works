@@ -117,7 +117,7 @@ function resolveTileUrl(rawUrl) {
 }
 
 function getApiCandidates() {
-  const isNativeBackendHost = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname);
+  const isNativeBackendHost = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname);
   if (isNativeBackendHost) return [""];
   const list = [];
   if (location.protocol === "http:" || location.protocol === "https:") list.push("");

@@ -2,7 +2,7 @@
 const CEO_EMAIL = "admin@example.com";
 const ADMIN_STATE_KEY = "streampix-ceo-controls-v1";
 const FLAGGED_KEY = "streampix-ceo-flagged-v1";
-const API_BASE = ["streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
+const API_BASE = ["streampix.investechsoftwares.com", "streampix.jhonnathan-dev1.workers.dev", "localhost", "127.0.0.1"].includes(location.hostname)
   ? ""
   : "https://streampix.jhonnathan-dev1.workers.dev";
 

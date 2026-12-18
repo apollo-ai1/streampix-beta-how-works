@@ -5,12 +5,14 @@
 
   const REMOTE_WORKER = "https://streampix.jhonnathan-dev1.workers.dev";
   const host = String(location.hostname || "").toLowerCase();
-  const isNativeHost = host === "localhost" || host === "127.0.0.1" || host === "streampix.jhonnathan-dev1.workers.dev";
+  const isNativeHost = host === "localhost" || host === "127.0.0.1" || host === "streampix.investechsoftwares.com" || host === "streampix.jhonnathan-dev1.workers.dev";
   const nativeFetch = window.fetch.bind(window);
   const MODE_CACHE_KEY = "streampix-api-mode-v1";
 
   let resolvedMode = isNativeHost ? "native" : "auto";
-  if (!isNativeHost) {
+  if (isNativeHost) {
+    try { sessionStorage.removeItem(MODE_CACHE_KEY); } catch {}
+  } else {
     try {
       const cached = sessionStorage.getItem(MODE_CACHE_KEY);
       if (cached === "same-origin" || cached === "worker") resolvedMode = cached;

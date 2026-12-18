@@ -252,7 +252,8 @@ function spx_db(array $cfg): PDO
                 PDO::ATTR_EMULATE_PREPARES   => false,
                 PDO::ATTR_TIMEOUT            => 5,
             ]);
-            $conn->exec("SET NAMES utf8mb4");
+            $conn->exec("SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci");
+            try { $conn->exec("SET collation_connection = 'utf8mb4_unicode_ci'"); } catch (Throwable $e) {}
             $conn->exec("SET time_zone = '+00:00'");
             $pdo = $conn;
             return $pdo;
@@ -273,7 +274,7 @@ function spx_default_config_rows(array $cfg): array
         ['app.registrations_enabled',           'true',                     'boolean', 'control',  'Permite novos cadastros e aplicações ao Beta', 1],
         ['auth.ceo_email',                      $cfg['ceo_email'],          'string',  'security', 'E-mail proprietário com privilégio CEO / DONO', 0],
         ['launch.gate_enabled',                 'true',                     'boolean', 'launch',   'Exibe tela de contagem regressiva de pré-lançamento ao abrir o app', 1],
-        ['launch.release_at',                   '2026-12-14T21:00:00.000Z', 'string',  'launch',   'Data/hora UTC prevista de lançamento público', 1],
+        ['launch.release_at',                   '2026-12-25T21:00:00.000Z', 'string',  'launch',   'Data/hora UTC prevista de lançamento público', 1],
         ['launch.music_enabled',                'true',                     'boolean', 'launch',   'Ativa trilha de fundo em loop da pasta comingmusics', 1],
         ['payments.provider',                   'pix_direct',               'string',  'payments', 'Processamento ativo de pagamentos PIX', 1],
         ['payments.pix_enabled',                'true',                     'boolean', 'payments', 'Habilita pagamentos via PIX', 1],
@@ -301,7 +302,7 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
 
     if (!$force) {
         try {
-            $check = $pdo->query("SELECT version FROM schema_migrations WHERE version = '2026.11.29.6' LIMIT 1");
+            $check = $pdo->query("SELECT version FROM schema_migrations WHERE version = '2026.12.17.collation' LIMIT 1");
             if ($check && $check->fetch()) {
                 $ready = true;
                 return ['connected' => true, 'driver' => 'mysql-hostinger', 'schemaVersion' => $cfg['schema_version']];
@@ -528,6 +529,45 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
     foreach ($ddl as $sql) {
         $pdo->exec($sql);
     }
+
+    // Migrações idempotentes para bancos MySQL legados (colunas adicionadas em versões recentes)
+    $legacyAlters = [
+        "ALTER TABLE users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'creator'",
+        "ALTER TABLE users ADD COLUMN beta_status VARCHAR(20) NOT NULL DEFAULT 'approved'",
+        "ALTER TABLE users ADD COLUMN bio TEXT",
+        "ALTER TABLE users ADD COLUMN avatar_url LONGTEXT",
+        "ALTER TABLE users ADD COLUMN main_platform VARCHAR(40) NOT NULL DEFAULT 'Twitch'",
+        "ALTER TABLE users ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'active'",
+        "ALTER TABLE server_config MODIFY COLUMN config_value LONGTEXT NOT NULL",
+    ];
+    foreach ($legacyAlters as $altSql) {
+        try { $pdo->exec($altSql); } catch (Throwable $e) {}
+    }
+
+    // Unifica collation de todas as tabelas (corrige MariaDB 11 utf8mb4_uca1400_ai_ci vs utf8mb4_unicode_ci)
+    try {
+        $colChk = $pdo->prepare("SELECT 1 FROM schema_migrations WHERE version = '2026.12.17.collation' LIMIT 1");
+        $colChk->execute();
+        if (!$colChk->fetch()) {
+            $tablesToUnify = [
+                'schema_migrations', 'server_config', 'users', 'user_platforms', 'user_sessions',
+                'wallets', 'pix_transactions', 'withdrawal_limits', 'alerts_messages', 'subscriptions',
+                'widgets', 'moderation_flags', 'beta_applications', 'user_notifications',
+                'withdrawals', 'shield_ml_samples', 'notification_replies', 'notification_user_states'
+            ];
+            try { $pdo->exec("SET FOREIGN_KEY_CHECKS = 0"); } catch (Throwable $e) {}
+            foreach ($tablesToUnify as $tbl) {
+                try {
+                    $pdo->exec("ALTER TABLE `{$tbl}` CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+                } catch (Throwable $e) {}
+            }
+            try { $pdo->exec("SET FOREIGN_KEY_CHECKS = 1"); } catch (Throwable $e) {}
+            try {
+                $pdo->prepare("INSERT IGNORE INTO schema_migrations (version, name) VALUES ('2026.12.17.collation', 'unify_utf8mb4_unicode_ci')")
+                    ->execute();
+            } catch (Throwable $e) {}
+        }
+    } catch (Throwable $e) {}
 
     $cfgStmt = $pdo->prepare(
         "INSERT IGNORE INTO server_config (config_key, config_value, value_type, category, description, is_public)
@@ -1614,6 +1654,11 @@ try {
         ]);
     }
 
+    if (!isset($pdo) || !$pdo) {
+        $pdo = spx_db($CFG);
+        spx_ensure_db_ready($pdo, $CFG);
+    }
+
     if ($uriPath === '/api/captcha/log') {
         if ($method !== 'POST') spx_json(['ok' => false], 405);
         spx_ensure_withdrawals_table($pdo);
@@ -2234,16 +2279,16 @@ try {
             spx_json(['ok' => false, 'error' => 'Imagem inválida ou acima de 4 MB.'], 400);
         }
         $mediaId = 'img_' . substr(spx_rand_hex(8), 0, 14);
-        $pdo->prepare("INSERT INTO server_config (`key`, value, value_type, description, is_public, updated_at) VALUES (?, ?, 'string', 'Mídia temporária Chat StreamPix AI', 1, NOW()) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = NOW()")
+        $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'string', 'Mídia temporária Chat StreamPix AI', 1, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
             ->execute(['chat.media.' . $mediaId, $dataUrl]);
         spx_json(['ok' => true, 'id' => $mediaId, 'url' => '/api/chat-media/' . $mediaId]);
     }
 
     if (str_starts_with($uriPath, '/api/chat-media/') && $method === 'GET') {
         $mediaId = preg_replace('/[^a-z0-9_-]/i', '', rawurldecode(substr($uriPath, strlen('/api/chat-media/'))));
-        $st = $pdo->prepare("SELECT value FROM server_config WHERE `key` = ? LIMIT 1");
+        $st = $pdo->prepare("SELECT config_value FROM server_config WHERE config_key = ? LIMIT 1");
         $st->execute(['chat.media.' . $mediaId]);
-        $raw = (string) ($st->fetch()['value'] ?? '');
+        $raw = (string) ($st->fetch()['config_value'] ?? '');
         if (!preg_match('/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i', $raw, $m)) {
             http_response_code(404);
             exit('Not found');
@@ -2252,6 +2297,13 @@ try {
         header('Cache-Control: public, max-age=86400');
         echo base64_decode($m[2]);
         exit;
+    }
+
+    if (in_array($uriPath, ['/api/work-with-us', '/api/credits/me', '/api/credits/claim-daily', '/api/discord-webhook/me', '/api/moderation/ai-notes', '/api/ai-chat/appeal', '/api/support/ticket'], true) || preg_match('#^/(?:u/)?@([a-zA-Z0-9._-]+)$#', $uriPath)) {
+        if (!isset($pdo) || !$pdo) {
+            $pdo = spx_db($CFG);
+            spx_ensure_db_ready($pdo, $CFG);
+        }
     }
 
     if ($uriPath === '/api/work-with-us') {
@@ -2394,9 +2446,9 @@ try {
         if (!$user) spx_json(['ok' => false, 'error' => 'Faça login para configurar o Webhook.'], 401);
         $key = 'discord.webhook.' . $user['id'];
         if ($method === 'GET') {
-            $st = $pdo->prepare("SELECT value FROM server_config WHERE `key` = ? LIMIT 1");
+            $st = $pdo->prepare("SELECT config_value FROM server_config WHERE config_key = ? LIMIT 1");
             $st->execute([$key]);
-            $cfg = json_decode((string) ($st->fetch()['value'] ?? '{}'), true) ?: [];
+            $cfg = json_decode((string) ($st->fetch()['config_value'] ?? '{}'), true) ?: [];
             spx_json(['ok' => true, 'config' => $cfg]);
         }
         if ($method === 'POST') {
@@ -2410,7 +2462,7 @@ try {
                 'watchedCreators' => trim(mb_substr((string) ($body['watchedCreators'] ?? ''), 0, 260, 'UTF-8')),
                 'autoNotifyPosts' => ($body['autoNotifyPosts'] ?? true) !== false,
             ];
-            $pdo->prepare("INSERT INTO server_config (`key`, value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Webhook Discord StreamPix AI', 0, NOW()) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Webhook Discord StreamPix AI', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute([$key, json_encode($next, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
             spx_json(['ok' => true, 'config' => $next]);
         }
@@ -2422,9 +2474,9 @@ try {
         $body = spx_body();
         $wh = trim((string) ($body['webhookUrl'] ?? ''));
         if ($wh === '' && $user && !empty($user['id'])) {
-            $st = $pdo->prepare("SELECT value FROM server_config WHERE `key` = ? LIMIT 1");
+            $st = $pdo->prepare("SELECT config_value FROM server_config WHERE config_key = ? LIMIT 1");
             $st->execute(['discord.webhook.' . $user['id']]);
-            $saved = json_decode((string) ($st->fetch()['value'] ?? '{}'), true) ?: [];
+            $saved = json_decode((string) ($st->fetch()['config_value'] ?? '{}'), true) ?: [];
             $wh = trim((string) ($saved['webhookUrl'] ?? ''));
         }
         if (!preg_match('/^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\//i', $wh)) {
@@ -2504,7 +2556,7 @@ try {
                 'createdAt' => gmdate('c'),
             ];
             $next = array_slice(array_merge([$note], array_values(array_filter($notes, static fn($n) => ($n['id'] ?? '') !== $note['id']))), 0, 60);
-            $pdo->prepare("INSERT INTO server_config (`key`, value, value_type, description, is_public, updated_at) VALUES ('moderation.ai_watchdog_notes', ?, 'json', 'Anotações da IA Watchdog em Background', 0, NOW()) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES ('moderation.ai_watchdog_notes', ?, 'json', 'Anotações da IA Watchdog em Background', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute([json_encode($next, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
             spx_json(['ok' => true, 'note' => $note]);
         }
@@ -2566,7 +2618,7 @@ try {
         $ticketId = 'SUP-' . strtoupper(spx_rand_hex(4));
         $rec = ['ticketId' => $ticketId, 'name' => $name, 'email' => $email, 'topic' => $topic, 'message' => $msg, 'createdAt' => gmdate('c')];
         try {
-            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Work With Us', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES (?, ?, 'json', 'Ticket de suporte', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute(['support.ticket.' . $ticketId, json_encode($rec, JSON_UNESCAPED_UNICODE)]);
         } catch (Throwable $e) {}
         spx_json(['ok' => true, 'ticketId' => $ticketId]);
@@ -2925,8 +2977,10 @@ try {
     // ------------------------------------------------------------------------
     // ROTAS COM BANCO MYSQL (YOUR_MYSQL_DATABASE_NAME)
     // ------------------------------------------------------------------------
-    $pdo = spx_db($CFG);
-    spx_ensure_db_ready($pdo, $CFG);
+    if (!isset($pdo) || !$pdo) {
+        $pdo = spx_db($CFG);
+        spx_ensure_db_ready($pdo, $CFG);
+    }
 
     if ($uriPath === '/api/server/status') {
         spx_json([
@@ -3779,7 +3833,7 @@ try {
                 'createdAt'      => gmdate('c'),
             ];
             $next = array_slice(array_merge([$ch], array_values(array_filter($list, static fn($x) => ($x['id'] ?? '') !== $ch['id']))), 0, 80);
-            $pdo->prepare("INSERT INTO server_config (`key`, value, value_type, description, is_public, updated_at) VALUES ('ai_action.characters', ?, 'json', 'Personagens AI Action', 0, NOW()) ON DUPLICATE KEY UPDATE value = VALUES(value), updated_at = NOW()")
+            $pdo->prepare("INSERT INTO server_config (config_key, config_value, value_type, description, is_public, updated_at) VALUES ('ai_action.characters', ?, 'json', 'Personagens AI Action', 0, NOW()) ON DUPLICATE KEY UPDATE config_value = VALUES(config_value), updated_at = NOW()")
                 ->execute([json_encode($next, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)]);
             spx_json(['ok' => true, 'character' => $ch]);
         }
