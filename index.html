@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261218w6">
+  <link rel="stylesheet" href="studio-ui.css?v=20261218w7">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -218,12 +218,12 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261218w5"></script>
+  <script type="module" src="app.js?v=20261218w7"></script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261217w9"></script>
   <script type="module" src="pagamentos/pix-deposit.js?v=20261217w3"></script>
   <script type="module" src="admin-ceo.js?v=20261218w6"></script>
-  <script type="module" src="studio-ux.js?v=20261218w5"></script>
+  <script type="module" src="studio-ux.js?v=20261218w7"></script>
   <script type="module" src="dynamic-ad.js?v=20261216l1"></script>
   <script type="module" src="coming-gate.js?v=20261216l1"></script>
   <script src="work-with-us.js?v=20261218w6"></script>
@@ -236,7 +236,6 @@
       <a class="brand" href="./" aria-label="StreamPix início">
         <img class="brand-icon" src="streampix-mark.png" alt="">
         <span class="brand-name"><span class="brand-stream">Stream</span><span class="brand-pix">Pix</span></span>
-        <span class="brand-studio-tag">Beta</span>
       </a>
       <div class="sidebar-controls">
         <button class="profile-button" id="profile-link" type="button" aria-label="Conta: faça log-in agora"
@@ -1392,23 +1391,44 @@
                 </button>
               </div>
               <div class="alert-sound-row">
-                <label class="voice-control-field" for="alert-sound-select">
+                <div class="voice-control-field sp-sfx-current-field">
                   <span>Efeito sonoro ao chegar donate</span>
-                  <select id="alert-sound-select">
+                  <div class="sp-sfx-equipped-box">
+                    <div class="sp-sfx-equipped-info">
+                      <span class="sp-sfx-equipped-icon"><i class="fa-solid fa-music" aria-hidden="true"></i></span>
+                      <div class="sp-sfx-equipped-text">
+                        <strong id="alert-sound-equipped-name">StreamPix Oficial (Padrão)</strong>
+                        <small id="alert-sound-equipped-meta">Biblioteca Padrão</small>
+                      </div>
+                    </div>
+                    <button type="button" class="studio-btn sp-sfx-open-btn" id="alert-sound-open-library-btn"
+                      title="Abrir biblioteca de áudios e alertas">
+                      <i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Trocar áudio</span>
+                    </button>
+                  </div>
+                  <select id="alert-sound-select" hidden aria-hidden="true" tabindex="-1">
                     <option value="default_new" selected>StreamPix Oficial (Padrão)</option>
+                    <option value="cinematic_bass">Cinematic Bass Pulse</option>
                     <option value="twitch_bits">Twitch Bits Clássico</option>
                     <option value="live_pop">Live Pop</option>
+                    <option value="xmas_santa_hohoho">Ho Ho Ho Clássico (Natal)</option>
+                    <option value="xmas_santa_merry">Papai Noel — Feliz Natal</option>
+                    <option value="xmas_santa_vintage_1">Papai Noel Vintage #1</option>
+                    <option value="xmas_santa_vintage_2">Papai Noel Vintage #2</option>
+                    <option value="xmas_santa_vintage_3">Papai Noel Vintage #3</option>
+                    <option value="xmas_santa_vintage_4">Papai Noel Vintage #4</option>
+                    <option value="xmas_sleigh_bells">Sinos de Trenó (Jingle Bells)</option>
                     <option value="custom" id="alert-sound-custom-opt" hidden>Áudio personalizado</option>
                     <option value="none">Sem efeito sonoro</option>
                   </select>
-                </label>
+                </div>
                 <label class="voice-control-field alert-volume-field" for="alert-sound-volume">
                   <span>Volume <output id="alert-sound-volume-output" for="alert-sound-volume">90%</output></span>
                   <input id="alert-sound-volume" type="range" min="10" max="100" step="5" value="90">
                 </label>
                 <div class="alert-sound-actions-inline" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                   <button type="button" class="studio-btn alert-sound-btn" id="alert-sound-preview-btn"
-                    title="Ouvir efeito sonoro">
+                    title="Ouvir efeito sonoro equipado">
                     <i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Ouvir</span>
                   </button>
                   <button type="button" class="studio-btn alert-sound-btn" id="alert-sound-upload-btn"

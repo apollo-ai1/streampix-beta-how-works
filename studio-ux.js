@@ -685,20 +685,67 @@ function initVoiceStudio() {
     }
   })();
 
-  const ALERT_SOUND_FILES = {
-    default_new: "assets/sounds/donate-default.mp3",
-    twitch_bits: "assets/media/alert-chime-twitch-bits.mp3",
-    live_pop: "assets/media/alert-chime-live-pop.wav"
+  const OWNED_ALERT_SOUNDS_KEY = "streampix-owned-alert-sounds-v1";
+  const getLimitedDeadlineMs = () => {
+    const y = new Date().getFullYear();
+    return new Date(y, 11, 26, 0, 1, 0, 0).getTime(); // 26 de dezembro às 00:01 horário local
+  };
+  const isLimitedOfferExpired = () => Date.now() >= getLimitedDeadlineMs();
+
+  const getOwnedLimitedSounds = () => {
+    try {
+      const arr = JSON.parse(localStorage.getItem(OWNED_ALERT_SOUNDS_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch { return []; }
+  };
+  const saveOwnedLimitedSounds = (list) => {
+    try { localStorage.setItem(OWNED_ALERT_SOUNDS_KEY, JSON.stringify([...new Set(list)])); } catch {}
   };
 
+  const ALERT_SOUND_CATALOG = [
+    // POR TEMPO LIMITADO — Especial de Natal (válido até 26/12 00:01 local)
+    { id: "xmas_santa_hohoho", name: "Ho Ho Ho Clássico", desc: "Risada curta e direta do Papai Noel para alertas rápidos.", duration: "1,5s", src: "assets/sfx/xmas-santa-hohoho.mp3", category: "limited", icon: "fa-solid fa-sleigh" },
+    { id: "xmas_santa_merry", name: "Papai Noel — Feliz Natal", desc: "Ho Ho Ho, Merry Christmas com voz calorosa de Natal.", duration: "3,9s", src: "assets/sfx/xmas-santa-merry.mp3", category: "limited", icon: "fa-solid fa-gifts" },
+    { id: "xmas_santa_vintage_1", name: "Papai Noel Vintage #1", desc: "Corte retrô #1 — Ho Ho Ho, Merry Christmas estilo clássico.", duration: "3,2s", src: "assets/sfx/xmas-santa-vintage-1.mp3", category: "limited", icon: "fa-solid fa-snowflake" },
+    { id: "xmas_santa_vintage_2", name: "Papai Noel Vintage #2", desc: "Corte retrô #2 — entonação grave e festiva.", duration: "3,4s", src: "assets/sfx/xmas-santa-vintage-2.mp3", category: "limited", icon: "fa-solid fa-snowflake" },
+    { id: "xmas_santa_vintage_3", name: "Papai Noel Vintage #3", desc: "Corte retrô #3 — ritmo animado de estúdio.", duration: "3,1s", src: "assets/sfx/xmas-santa-vintage-3.mp3", category: "limited", icon: "fa-solid fa-snowflake" },
+    { id: "xmas_santa_vintage_4", name: "Papai Noel Vintage #4", desc: "Corte retrô #4 — encerramento marcante de Natal.", duration: "3,2s", src: "assets/sfx/xmas-santa-vintage-4.mp3", category: "limited", icon: "fa-solid fa-snowflake" },
+    { id: "xmas_sleigh_bells", name: "Sinos de Trenó (Jingle Bells)", desc: "Ritmo brilhante de sinos natalinos com fade suave.", duration: "3,2s", src: "assets/sfx/xmas-sleigh-bells.mp3", category: "limited", icon: "fa-solid fa-bell" },
+
+    // BIBLIOTECA PADRÃO
+    { id: "default_new", name: "StreamPix Oficial (Padrão)", desc: "Efeito cristalino oficial de notificação do StreamPix.", duration: "1,8s", src: "assets/sounds/donate-default.mp3", category: "standard", icon: "fa-solid fa-bolt" },
+    { id: "cinematic_bass", name: "Cinematic Bass Pulse", desc: "Pulso grave cinematográfico minimalista em 90 BPM.", duration: "3,2s", src: "assets/sfx/cinematic-bass-pulse.mp3", category: "standard", icon: "fa-solid fa-wave-square" },
+    { id: "twitch_bits", name: "Twitch Bits Clássico", desc: "Som clássico estilo bits para lives gamers.", duration: "1,4s", src: "assets/media/alert-chime-twitch-bits.mp3", category: "standard", icon: "fa-solid fa-gem" },
+    { id: "live_pop", name: "Live Pop", desc: "Toque curto e limpo para alertas discretos.", duration: "1,0s", src: "assets/media/alert-chime-live-pop.wav", category: "standard", icon: "fa-solid fa-sparkles" },
+    { id: "none", name: "Sem efeito sonoro", desc: "Toca apenas a voz de IA ou animação silenciosa.", duration: "0s", src: "", category: "standard", icon: "fa-solid fa-volume-xmark" }
+  ];
+
+  const ALERT_SOUND_FILES = ALERT_SOUND_CATALOG.reduce((acc, item) => {
+    if (item.src) acc[item.id] = item.src;
+    return acc;
+  }, {});
+
+  const canUseSoundId = (id) => {
+    const item = ALERT_SOUND_CATALOG.find((x) => x.id === id);
+    if (!item || item.category !== "limited") return true;
+    const owned = getOwnedLimitedSounds();
+    if (owned.includes(id)) return true;
+    return !isLimitedOfferExpired();
+  };
+
+  let activePreviewAudio = null;
   const playAlertChimePreview = (kind = prefs.alertSound || "default_new", vol = prefs.alertSoundVolume ?? 0.9) => {
     if (!kind || kind === "none") return;
+    if (activePreviewAudio) {
+      try { activePreviewAudio.pause(); activePreviewAudio.currentTime = 0; } catch {}
+    }
     let src = ALERT_SOUND_FILES[kind] || ALERT_SOUND_FILES.default_new;
     if (kind === "custom") {
       const custom = getCustomAlertAudio();
       src = custom?.dataUrl || ALERT_SOUND_FILES.default_new;
     }
     const a = new Audio(src);
+    activePreviewAudio = a;
     a.volume = Math.max(0.05, Math.min(1, Number(vol) || 0.9));
     a.play().catch(() => {});
   };
@@ -709,6 +756,9 @@ function initVoiceStudio() {
   const alertSoundUploadBtn = document.querySelector("#alert-sound-upload-btn");
   const alertSoundUploadInput = document.querySelector("#alert-sound-upload-input");
   const alertSoundCustomStatus = document.querySelector("#alert-sound-custom-status");
+  const alertSoundEquippedName = document.querySelector("#alert-sound-equipped-name");
+  const alertSoundEquippedMeta = document.querySelector("#alert-sound-equipped-meta");
+  const alertSoundOpenLibraryBtn = document.querySelector("#alert-sound-open-library-btn");
   const alertSoundVol = document.querySelector("#alert-sound-volume");
   const alertSoundVolOut = document.querySelector("#alert-sound-volume-output");
   const prevLeafEl = document.querySelector("#sp-prev-leaf");
@@ -717,6 +767,253 @@ function initVoiceStudio() {
   const prevFloatMsg = document.querySelector("#sp-prev-float-msg");
   const stageStyleBadge = document.querySelector("#alert-stage-style-badge");
 
+  const getSoundDisplayInfo = (id) => {
+    if (id === "custom") {
+      const custom = getCustomAlertAudio();
+      return {
+        name: custom?.name ? `Personalizado: ${custom.name}` : "Áudio personalizado",
+        meta: "Meus áudios e alertas"
+      };
+    }
+    const found = ALERT_SOUND_CATALOG.find((x) => x.id === id) || ALERT_SOUND_CATALOG.find((x) => x.id === "default_new");
+    return {
+      name: found.name,
+      meta: found.category === "limited" ? "Especial de Natal · Adquirido" : "Biblioteca Padrão"
+    };
+  };
+
+  const enforceLimitedExpiration = (notifyIfReset = false) => {
+    const expired = isLimitedOfferExpired();
+    const cur = prefs.alertSound || "default_new";
+    const item = ALERT_SOUND_CATALOG.find((x) => x.id === cur);
+    if (expired && item?.category === "limited" && !getOwnedLimitedSounds().includes(cur)) {
+      prefs.alertSound = "default_new";
+      saveLocalPrefs();
+      syncAlertDesignUI();
+      if (notifyIfReset) {
+        showQuickToast("O período dos áudios limitados encerrou (26/12 00:01). Voltamos para o som padrão.");
+      }
+    }
+  };
+
+  let sfxModalEl = null;
+  let sfxActiveTab = "limited";
+
+  const formatLimitedCountdown = () => {
+    const diff = getLimitedDeadlineMs() - Date.now();
+    if (diff <= 0) return "EXPIRADO";
+    const totalSec = Math.floor(diff / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+  };
+
+  const renderSfxLibraryModal = () => {
+    if (!sfxModalEl) return;
+    const expired = isLimitedOfferExpired();
+    const owned = getOwnedLimitedSounds();
+    const custom = getCustomAlertAudio();
+    const equippedId = prefs.alertSound || "default_new";
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+    const limitedItems = ALERT_SOUND_CATALOG.filter((x) => x.category === "limited");
+    const standardItems = ALERT_SOUND_CATALOG.filter((x) => x.category === "standard");
+    const myItems = [
+      ...limitedItems.filter((x) => owned.includes(x.id)),
+      ...(custom?.dataUrl ? [{ id: "custom", name: custom.name || "Áudio personalizado", desc: "Seu arquivo de áudio anexado.", duration: "Custom", category: "custom", icon: "fa-solid fa-file-audio" }] : []),
+      ...standardItems.filter((x) => x.id === "default_new")
+    ];
+
+    const renderCard = (item) => {
+      const isLimited = item.category === "limited";
+      const isOwned = !isLimited || owned.includes(item.id);
+      const isEquipped = equippedId === item.id;
+      const isBlocked = isLimited && expired && !isOwned;
+
+      let pillHtml = "";
+      if (isLimited) {
+        if (isOwned) pillHtml = `<span class="sp-sfx-pill is-owned"><i class="fa-solid fa-check"></i> Adquirido</span>`;
+        else if (isBlocked) pillHtml = `<span class="sp-sfx-pill is-expired"><i class="fa-solid fa-lock"></i> Expirado</span>`;
+        else pillHtml = `<span class="sp-sfx-pill is-limited"><i class="fa-solid fa-clock"></i> Limitado</span>`;
+      } else if (item.category === "custom") {
+        pillHtml = `<span class="sp-sfx-pill is-owned">Meu arquivo</span>`;
+      }
+
+      let actionBtn = "";
+      if (isEquipped) {
+        actionBtn = `<button type="button" class="sp-sfx-btn is-equipped-btn" disabled><i class="fa-solid fa-circle-check"></i> Equipado</button>`;
+      } else if (isBlocked) {
+        actionBtn = `<button type="button" class="sp-sfx-btn" style="flex:1;" disabled><i class="fa-solid fa-lock"></i> Indisponível</button>`;
+      } else if (isLimited && !isOwned) {
+        actionBtn = `<button type="button" class="sp-sfx-btn is-claim" data-sfx-claim="${esc(item.id)}"><i class="fa-solid fa-gift"></i> Adquirir grátis</button>`;
+      } else {
+        actionBtn = `<button type="button" class="sp-sfx-btn is-primary" data-sfx-equip="${esc(item.id)}"><i class="fa-solid fa-check"></i> Equipar</button>`;
+      }
+
+      return `
+        <article class="sp-sfx-card${isEquipped ? " is-equipped" : ""}${isBlocked ? " is-expired" : ""}">
+          <div class="sp-sfx-card-top">
+            <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+              <span class="sp-sfx-equipped-icon" style="width:32px;height:32px;font-size:13px;"><i class="${item.icon}"></i></span>
+              <div style="min-width:0;">
+                <div class="sp-sfx-card-title">${esc(item.name)}</div>
+                <small style="font-size:11px;color:#94a3b8;">${esc(item.duration || "")}</small>
+              </div>
+            </div>
+            ${pillHtml}
+          </div>
+          <div class="sp-sfx-card-desc">${esc(item.desc)}</div>
+          <div class="sp-sfx-card-actions">
+            ${item.id !== "none" ? `<button type="button" class="sp-sfx-btn" data-sfx-play="${esc(item.id)}" ${isBlocked ? "disabled" : ""} title="Ouvir prévia"><i class="fa-solid fa-play"></i> Ouvir</button>` : ""}
+            ${actionBtn}
+          </div>
+        </article>
+      `;
+    };
+
+    let tabBody = "";
+    if (sfxActiveTab === "limited") {
+      tabBody = `
+        <div class="sp-sfx-limited-banner${expired ? " is-expired" : ""}">
+          <div>
+            <strong style="display:block;font-size:14px;">${expired ? "Evento de Natal encerrado" : "🎄 POR TEMPO LIMITADO — Coleção Especial de Natal"}</strong>
+            <small style="color:#cbd5e1;font-size:12px;">${expired
+              ? "O prazo terminou em 26/12 às 00:01 (horário local). Quem adquiriu antes mantém os áudios em Meus áudios e alertas."
+              : "Adquira grátis até 26/12 às 00:01 (horário local). Após adquirir, o áudio fica salvo para sempre em Meus áudios e alertas."}</small>
+          </div>
+          <span class="sp-sfx-countdown" id="sp-sfx-countdown-live"><i class="fa-regular fa-clock"></i> ${formatLimitedCountdown()}</span>
+        </div>
+        <div class="sp-sfx-grid">${limitedItems.map(renderCard).join("")}</div>
+      `;
+    } else if (sfxActiveTab === "mine") {
+      tabBody = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+          <p style="margin:0;font-size:12.5px;color:#94a3b8;">Aqui ficam os áudios limitados que você adquiriu, o áudio padrão e seus arquivos anexados.</p>
+          <button type="button" class="sp-sfx-btn" id="sp-sfx-modal-upload-btn"><i class="fa-solid fa-upload"></i> Anexar novo áudio</button>
+        </div>
+        <div class="sp-sfx-grid">${myItems.map(renderCard).join("")}</div>
+      `;
+    } else {
+      tabBody = `<div class="sp-sfx-grid">${standardItems.map(renderCard).join("")}</div>`;
+    }
+
+    sfxModalEl.innerHTML = `
+      <div class="sp-sfx-modal" role="dialog" aria-modal="true" aria-label="Biblioteca de Áudios e Alertas">
+        <div class="sp-sfx-modal-head">
+          <div>
+            <h3><i class="fa-solid fa-music" style="color:#14d3e0;margin-right:8px;"></i>Biblioteca de Áudios e Alertas</h3>
+            <p>Escolha, teste e equipe o efeito sonoro que toca ao chegar uma doação na sua live.</p>
+          </div>
+          <button type="button" class="sp-auth-close" id="sp-sfx-modal-close" style="position:static;" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="sp-sfx-tabs" role="tablist">
+          <button type="button" class="sp-sfx-tab is-limited${sfxActiveTab === "limited" ? " is-active" : ""}" data-sfx-tab="limited">
+            <i class="fa-solid fa-fire"></i> Por Tempo Limitado (${limitedItems.length})
+          </button>
+          <button type="button" class="sp-sfx-tab${sfxActiveTab === "mine" ? " is-active" : ""}" data-sfx-tab="mine">
+            <i class="fa-solid fa-folder-open"></i> Meus áudios e alertas (${myItems.length})
+          </button>
+          <button type="button" class="sp-sfx-tab${sfxActiveTab === "standard" ? " is-active" : ""}" data-sfx-tab="standard">
+            <i class="fa-solid fa-sliders"></i> Biblioteca Padrão (${standardItems.length})
+          </button>
+        </div>
+        <div class="sp-sfx-modal-body">${tabBody}</div>
+      </div>
+    `;
+
+    sfxModalEl.querySelector("#sp-sfx-modal-close")?.addEventListener("click", closeSfxLibraryModal);
+    sfxModalEl.querySelector("#sp-sfx-modal-upload-btn")?.addEventListener("click", () => alertSoundUploadInput?.click());
+    sfxModalEl.querySelectorAll("[data-sfx-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        sfxActiveTab = btn.dataset.sfxTab || "limited";
+        renderSfxLibraryModal();
+      });
+    });
+    sfxModalEl.querySelectorAll("[data-sfx-play]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.sfxPlay;
+        if (!canUseSoundId(id)) {
+          showQuickToast("Este áudio limitado expirou em 26/12 às 00:01.");
+          renderSfxLibraryModal();
+          return;
+        }
+        playAlertChimePreview(id, prefs.alertSoundVolume ?? 0.9);
+      });
+    });
+    sfxModalEl.querySelectorAll("[data-sfx-claim]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.sfxClaim;
+        if (isLimitedOfferExpired()) {
+          showQuickToast("Prazo encerrado (26/12 às 00:01). Não é mais possível adquirir este áudio.");
+          renderSfxLibraryModal();
+          return;
+        }
+        const nextOwned = [...getOwnedLimitedSounds(), id];
+        saveOwnedLimitedSounds(nextOwned);
+        prefs.alertSound = id;
+        saveLocalPrefs();
+        syncAlertDesignUI();
+        playAlertChimePreview(id, prefs.alertSoundVolume ?? 0.9);
+        const info = getSoundDisplayInfo(id);
+        showQuickToast(`"${info.name}" adquirido, salvo em Meus áudios e alertas e equipado!`);
+        renderSfxLibraryModal();
+      });
+    });
+    sfxModalEl.querySelectorAll("[data-sfx-equip]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.sfxEquip;
+        if (!canUseSoundId(id)) {
+          showQuickToast("Áudio bloqueado — o período limitado encerrou.");
+          renderSfxLibraryModal();
+          return;
+        }
+        prefs.alertSound = id;
+        saveLocalPrefs();
+        syncAlertDesignUI();
+        playAlertChimePreview(id, prefs.alertSoundVolume ?? 0.9);
+        if (saveStatus) saveStatus.textContent = "Alterações prontas para salvar.";
+        renderSfxLibraryModal();
+      });
+    });
+  };
+
+  const closeSfxLibraryModal = () => {
+    if (!sfxModalEl) return;
+    sfxModalEl.classList.remove("is-open");
+    if (activePreviewAudio) { try { activePreviewAudio.pause(); } catch {} }
+  };
+
+  const openSfxLibraryModal = () => {
+    enforceLimitedExpiration(true);
+    if (!sfxModalEl) {
+      sfxModalEl = document.createElement("div");
+      sfxModalEl.className = "sp-sfx-backdrop";
+      sfxModalEl.id = "sp-sfx-library-backdrop";
+      sfxModalEl.addEventListener("click", (e) => { if (e.target === sfxModalEl) closeSfxLibraryModal(); });
+      document.body.appendChild(sfxModalEl);
+    }
+    renderSfxLibraryModal();
+    requestAnimationFrame(() => sfxModalEl.classList.add("is-open"));
+  };
+
+  alertSoundOpenLibraryBtn?.addEventListener("click", openSfxLibraryModal);
+
+  // Monitoramento em tempo real da expiração (26/12 00:01 horário local) mesmo sem recarregar o app
+  let lastExpiredState = isLimitedOfferExpired();
+  setInterval(() => {
+    const nowExpired = isLimitedOfferExpired();
+    const cdEl = sfxModalEl?.querySelector("#sp-sfx-countdown-live");
+    if (cdEl) cdEl.innerHTML = `<i class="fa-regular fa-clock"></i> ${formatLimitedCountdown()}`;
+    if (nowExpired && !lastExpiredState) {
+      lastExpiredState = true;
+      enforceLimitedExpiration(true);
+      if (sfxModalEl?.classList.contains("is-open")) renderSfxLibraryModal();
+    }
+  }, 1000);
+
   const syncAlertDesignUI = () => {
     const st = prefs.alertStyle === "floating" ? "floating" : "leaf";
     const custom = getCustomAlertAudio();
@@ -724,6 +1021,9 @@ function initVoiceStudio() {
       alertSoundCustomOpt.hidden = !custom?.dataUrl;
       alertSoundCustomOpt.textContent = custom?.name ? `Personalizado: ${custom.name}` : "Áudio personalizado";
     }
+    const eqInfo = getSoundDisplayInfo(prefs.alertSound || "default_new");
+    if (alertSoundEquippedName) alertSoundEquippedName.textContent = eqInfo.name;
+    if (alertSoundEquippedMeta) alertSoundEquippedMeta.textContent = eqInfo.meta;
     if (alertSoundCustomStatus) {
       if (custom?.dataUrl) {
         alertSoundCustomStatus.hidden = false;
@@ -734,6 +1034,7 @@ function initVoiceStudio() {
           if (prefs.alertSound === "custom") prefs.alertSound = "default_new";
           saveLocalPrefs();
           syncAlertDesignUI();
+          if (sfxModalEl?.classList.contains("is-open")) renderSfxLibraryModal();
           showQuickToast("Áudio personalizado removido. Voltamos para o som padrão.");
         });
       } else {
@@ -762,6 +1063,7 @@ function initVoiceStudio() {
     if (prevLeafMsg) prevLeafMsg.textContent = sampleMsg;
     if (prevFloatMsg) prevFloatMsg.textContent = sampleMsg;
   };
+  enforceLimitedExpiration(false);
 
   alertSoundUploadBtn?.addEventListener("click", () => alertSoundUploadInput?.click());
   alertSoundUploadInput?.addEventListener("change", () => {
@@ -785,8 +1087,9 @@ function initVoiceStudio() {
       prefs.customAlertSoundName = file.name;
       saveLocalPrefs();
       syncAlertDesignUI();
+      if (sfxModalEl?.classList.contains("is-open")) renderSfxLibraryModal();
       playAlertChimePreview("custom", prefs.alertSoundVolume ?? 0.9);
-      showQuickToast(`Áudio "${file.name}" anexado e salvo!`);
+      showQuickToast(`Áudio "${file.name}" anexado e salvo em Meus áudios e alertas!`);
     };
     reader.readAsDataURL(file);
   });

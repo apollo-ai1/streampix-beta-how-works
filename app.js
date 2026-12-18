@@ -560,18 +560,41 @@ function setValuesHidden(hidden, persist = false) {
 
 function updateCompactBalanceState() {
   const isMobile = window.matchMedia("(max-width: 700px)").matches;
-  const isOverview = !document.querySelector(".overview-content").hidden;
-  const balanceBounds = mobileBalanceHeader.getBoundingClientRect();
-  const headerBottom = topbar.getBoundingClientRect().bottom;
-  const showCompactBalance = isMobile && isOverview && mainPanel.scrollTop >= 40 && balanceBounds.bottom <= headerBottom;
+  const isCollapsedDesktop = !isMobile && document.body.classList.contains("sidebar-collapsed");
+  const isLanding = document.body.classList.contains("landing-active");
+  const isOverview = !document.querySelector(".overview-content")?.hidden;
+  const isWithdrawVisible = !document.querySelector(".withdraw-content")?.hidden;
+  const isStatementVisible = !document.querySelector(".statement-content")?.hidden;
+  const isBalanceScreen = isWithdrawVisible || isStatementVisible;
+  const isLoggedIn = !!window.__STREAMPIX_CURRENT_USER__ || !!localStorage.getItem("streampix_session_token");
+
+  let showCompactBalance = false;
+  if (!isLanding && !isBalanceScreen && isLoggedIn) {
+    if (isMobile) {
+      const balanceBounds = mobileBalanceHeader?.getBoundingClientRect?.();
+      const headerBottom = topbar?.getBoundingClientRect?.().bottom ?? 64;
+      showCompactBalance = isOverview
+        ? (mainPanel.scrollTop >= 40 && balanceBounds && balanceBounds.bottom <= headerBottom)
+        : true;
+    } else if (isCollapsedDesktop) {
+      showCompactBalance = true;
+    }
+  }
+
   compactBalanceChip.classList.toggle("is-visible", showCompactBalance);
   compactBalanceChip.setAttribute("aria-hidden", String(!showCompactBalance));
   compactBalanceChip.inert = !showCompactBalance;
-  document.body.classList.toggle("has-compact-mobile-balance", showCompactBalance);
+  document.body.classList.toggle("has-compact-mobile-balance", isMobile && showCompactBalance);
+  document.body.classList.toggle("has-header-balance", !isMobile && showCompactBalance);
 }
 
 mainPanel.addEventListener("scroll", updateCompactBalanceState, { passive: true });
 window.addEventListener("resize", updateCompactBalanceState);
+window.addEventListener("streampix:view-changed", updateCompactBalanceState);
+new MutationObserver(() => updateCompactBalanceState()).observe(document.body, {
+  attributes: true,
+  attributeFilter: ["class"]
+});
 updateCompactBalanceState();
 
 setValuesHidden(document.documentElement.classList.contains("values-hidden"));
