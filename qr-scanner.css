@@ -84,10 +84,12 @@ body.sp-qr-scanner-open .sp-qr-cam-fab {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+  background: #050810;
   z-index: 1;
 }
 
-/* Máscara preta ao redor do quadrado central */
+/* Tela preta limpa com o molde da câmera centralizado */
 .sp-qr-stage {
   position: relative;
   z-index: 2;
@@ -103,23 +105,26 @@ body.sp-qr-scanner-open .sp-qr-cam-fab {
 
 .sp-qr-frame {
   position: relative;
-  width: min(74vw, 286px);
-  height: min(74vw, 286px);
+  width: min(76vw, 300px);
+  height: min(76vw, 300px);
   border-radius: 24px;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.78);
+  background: #050810;
   border: 1.5px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(20, 211, 224, 0.18);
   overflow: hidden;
+  isolation: isolate;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .sp-qr-frame.is-detected {
   border-color: #10b981;
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.84), 0 0 32px rgba(16, 185, 129, 0.55);
+  box-shadow: 0 0 36px rgba(16, 185, 129, 0.55), 0 0 0 2px rgba(16, 185, 129, 0.7);
 }
 
 /* Cantos luminosos do molde */
 .sp-qr-corner {
   position: absolute;
+  z-index: 3;
   width: 30px;
   height: 30px;
   border-color: #14d3e0;
@@ -140,6 +145,7 @@ body.sp-qr-scanner-open .sp-qr-cam-fab {
 /* Linha laser animada */
 .sp-qr-laser {
   position: absolute;
+  z-index: 3;
   left: 14px;
   right: 14px;
   height: 2.5px;

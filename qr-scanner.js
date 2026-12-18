@@ -164,7 +164,6 @@
     overlayEl.setAttribute("aria-label", "Leitor de QR Code StreamPix");
     overlayEl.hidden = true;
     overlayEl.innerHTML = `
-      <video class="sp-qr-video" id="sp-qr-video" playsinline muted autoplay></video>
       <div class="sp-qr-topbar">
         <span class="sp-qr-title-pill"><i class="fa-solid fa-qrcode" style="color:#14d3e0;"></i> Scanner StreamPix</span>
         <div class="sp-qr-top-btns">
@@ -181,6 +180,7 @@
       </div>
       <div class="sp-qr-stage">
         <div class="sp-qr-frame" id="sp-qr-frame">
+          <video class="sp-qr-video" id="sp-qr-video" playsinline muted autoplay></video>
           <span class="sp-qr-corner is-tl"></span>
           <span class="sp-qr-corner is-tr"></span>
           <span class="sp-qr-corner is-bl"></span>
