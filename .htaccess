@@ -27,6 +27,7 @@ Options -Indexes
   RewriteRule ^termos/?$ termos.html [QSA,L]
   RewriteRule ^privacidade/?$ privacidade.html [QSA,L]
   RewriteRule ^ajuda/?$ ajuda.html [QSA,L]
+  RewriteRule ^admin/conta/[^/]+/?$ admin-account.html [QSA,L]
   RewriteRule ^(?:u/)?@[a-zA-Z0-9._-]+$ api/index.php [QSA,L]
   RewriteRule ^overlay/qr/[^/]+$ overlay-qr.html [QSA,L]
   RewriteRule ^overlay/promo/[^/]+$ overlay-qr.html [QSA,L]

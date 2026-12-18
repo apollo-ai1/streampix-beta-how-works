@@ -302,7 +302,7 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
 
     if (!$force) {
         try {
-            $check = $pdo->query("SELECT version FROM schema_migrations WHERE version = '2026.12.17.collation' LIMIT 1");
+            $check = $pdo->query("SELECT version FROM schema_migrations WHERE version = '2026.12.17.account_code' LIMIT 1");
             if ($check && $check->fetch()) {
                 $ready = true;
                 return ['connected' => true, 'driver' => 'mysql-hostinger', 'schemaVersion' => $cfg['schema_version']];
@@ -538,6 +538,8 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
         "ALTER TABLE users ADD COLUMN avatar_url LONGTEXT",
         "ALTER TABLE users ADD COLUMN main_platform VARCHAR(40) NOT NULL DEFAULT 'Twitch'",
         "ALTER TABLE users ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'active'",
+        "ALTER TABLE users ADD COLUMN account_code VARCHAR(16) NULL UNIQUE",
+        "ALTER TABLE users ADD COLUMN phone VARCHAR(40) NULL",
         "ALTER TABLE server_config MODIFY COLUMN config_value LONGTEXT NOT NULL",
     ];
     foreach ($legacyAlters as $altSql) {
@@ -567,6 +569,20 @@ function spx_ensure_db_ready(PDO $pdo, array $cfg, bool $force = false): array
                     ->execute();
             } catch (Throwable $e) {}
         }
+    } catch (Throwable $e) {}
+
+    // Preenche account_code (8 dígitos únicos) para contas antigas sem código
+    try {
+        $missingCodes = $pdo->query("SELECT id FROM users WHERE account_code IS NULL OR account_code = '' LIMIT 200")->fetchAll();
+        foreach ($missingCodes as $mc) {
+            $newCode = spx_generate_unique_account_code($pdo);
+            try {
+                $pdo->prepare("UPDATE users SET account_code = ? WHERE id = ? AND (account_code IS NULL OR account_code = '')")
+                    ->execute([$newCode, $mc['id']]);
+            } catch (Throwable $e) {}
+        }
+        $pdo->prepare("INSERT IGNORE INTO schema_migrations (version, name) VALUES ('2026.12.17.account_code', 'unique_8_digit_account_code_and_phone')")
+            ->execute();
     } catch (Throwable $e) {}
 
     $cfgStmt = $pdo->prepare(
@@ -654,9 +670,11 @@ function spx_serialize_user(?array $row, array $cfg): ?array
     $isAdmin = $role === 'ceo' || $role === 'admin';
     return [
         'id'           => $row['id'],
+        'accountCode'  => (string) ($row['account_code'] ?? ''),
         'name'         => $row['name'],
         'handle'       => $row['handle'],
         'email'        => $row['email'],
+        'phone'        => (string) ($row['phone'] ?? ''),
         'role'         => $role,
         'isCeo'        => $isCeo,
         'isAdmin'      => $isAdmin,
@@ -667,6 +685,73 @@ function spx_serialize_user(?array $row, array $cfg): ?array
         'mainPlatform' => (string) ($row['main_platform'] ?? 'Twitch'),
         'createdAt'    => spx_iso($row['created_at'] ?? null),
     ];
+}
+
+function spx_generate_unique_account_code(PDO $pdo): string
+{
+    for ($attempt = 0; $attempt < 30; $attempt++) {
+        $code = (string) random_int(10000000, 99999999);
+        try {
+            $chk = $pdo->prepare("SELECT 1 FROM users WHERE account_code = ? LIMIT 1");
+            $chk->execute([$code]);
+            if (!$chk->fetch()) return $code;
+        } catch (Throwable $e) {
+            return $code;
+        }
+    }
+    return str_pad((string) (time() % 90000000 + 10000000), 8, '0', STR_PAD_LEFT);
+}
+
+function spx_notify_discord_new_account(array $user, array $cfg): void
+{
+    $webhook = trim((string) ($cfg['discord_signup_webhook'] ?? ''));
+    if ($webhook === '' || !str_starts_with($webhook, 'https://discord.com/api/webhooks/')) return;
+    try {
+        $tz = new DateTimeZone('America/Sao_Paulo');
+        $now = new DateTimeImmutable('now', $tz);
+    } catch (Throwable $e) {
+        $now = new DateTimeImmutable('now');
+    }
+    $dateStr = $now->format('d/m/Y');
+    $timeStr = $now->format('H:i:s');
+    $handle = (string) ($user['handle'] ?? 'usuario');
+    $name = (string) ($user['name'] ?? $handle);
+    $code = (string) ($user['accountCode'] ?? '00000000');
+    $phone = trim((string) ($user['phone'] ?? '')) ?: 'Não informado';
+    $email = (string) ($user['email'] ?? 'Não informado');
+    $bio = trim((string) ($user['bio'] ?? '')) ?: 'Sem biografia cadastrada';
+    $rawAvatar = trim((string) ($user['avatarUrl'] ?? ''));
+    $avatarPublic = preg_match('/^https?:\/\//i', $rawAvatar)
+        ? $rawAvatar
+        : 'https://streampix.investechsoftwares.com/streampix-mark.png';
+    $viewUrl = 'https://streampix.investechsoftwares.com/admin/conta/' . rawurlencode($code);
+
+    $payload = [
+        'username'   => 'StreamPix · Novos Acessos',
+        'avatar_url' => 'https://streampix.investechsoftwares.com/streampix-mark.png',
+        'content'    => "> **NOVO ACESSO:** @{$handle} | {$dateStr}, {$timeStr} | ID: `{$code}`",
+        'embeds'     => [[
+            'title'       => "Nova conta criada — @{$handle} (#{$code})",
+            'url'         => $viewUrl,
+            'color'       => 0x14D3E0,
+            'thumbnail'   => ['url' => $avatarPublic],
+            'description' => "> **NOVO ACESSO:** @{$handle} | {$dateStr}, {$timeStr}\n\n🔗 **[Ver detalhes da conta no StreamPix]({$viewUrl})**",
+            'fields'      => [
+                ['name' => 'Usuário', 'value' => "{$name} (`@{$handle}`)", 'inline' => true],
+                ['name' => 'ID da Conta (8 dígitos)', 'value' => "`{$code}`", 'inline' => true],
+                ['name' => 'Data e Hora (HH:MM:SS)', 'value' => "{$dateStr} às {$timeStr}", 'inline' => true],
+                ['name' => 'Telefone registrado', 'value' => $phone, 'inline' => true],
+                ['name' => 'E-mail', 'value' => $email, 'inline' => true],
+                ['name' => 'Foto da conta', 'value' => $avatarPublic, 'inline' => false],
+                ['name' => 'Biografia da conta', 'value' => mb_substr($bio, 0, 300, 'UTF-8'), 'inline' => false],
+            ],
+            'footer'      => ['text' => 'StreamPix · Investech Softwares · Acesso restrito Admin/CEO'],
+            'timestamp'   => gmdate('c'),
+        ]],
+    ];
+    try {
+        spx_http_request('POST', $webhook, ['Content-Type' => 'application/json'], json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), 6);
+    } catch (Throwable $e) {}
 }
 
 function spx_ensure_wallet(PDO $pdo, string $userId): void
@@ -772,9 +857,11 @@ function spx_register_user(PDO $pdo, array $cfg, array $body): array
     }
 
     $id = 'usr_' . substr(spx_rand_hex(8), 0, 14);
+    $accountCode = spx_generate_unique_account_code($pdo);
+    $cleanPhone = mb_substr(trim((string) ($body['phone'] ?? '')), 0, 40, 'UTF-8');
     $role = $cleanEmail === strtolower($cfg['ceo_email']) ? 'ceo' : 'creator';
-    $pdo->prepare("INSERT INTO users (id, name, handle, email, password_hash, role, bio, main_platform) VALUES (?, ?, ?, ?, ?, ?, '', ?)")
-        ->execute([$id, $cleanName, $cleanHandle, $cleanEmail, $passwordHash, $role, $mainPlatform]);
+    $pdo->prepare("INSERT INTO users (id, account_code, name, handle, email, phone, password_hash, role, bio, main_platform) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '', ?)")
+        ->execute([$id, $accountCode, $cleanName, $cleanHandle, $cleanEmail, $cleanPhone ?: null, $passwordHash, $role, $mainPlatform]);
     spx_ensure_wallet($pdo, $id);
 
     $u = $pdo->prepare("SELECT * FROM users WHERE id = ?");
@@ -3026,6 +3113,7 @@ try {
         if ($method !== 'POST') spx_json(['error' => 'Use POST para criar conta.'], 405);
         try {
             $user = spx_register_user($pdo, $CFG, spx_body());
+            spx_notify_discord_new_account($user, $CFG);
             $sess = spx_create_session($pdo, (string) $user['id']);
             $wallet = spx_wallet_snapshot($pdo, (string) $user['id']);
             spx_json(['ok' => true, 'token' => $sess['token'], 'expiresAt' => $sess['expiresAt'], 'user' => $user, 'wallet' => $wallet]);
@@ -3971,6 +4059,36 @@ try {
         if (!$user) spx_json(['ok' => false, 'error' => 'Não autenticado.'], 401);
         $wallet = spx_wallet_snapshot($pdo, (string) $user['id']);
         spx_json(['ok' => true, 'withdrawals' => $wallet['withdrawals'] ?? [], 'wallet' => $wallet]);
+    }
+
+    if (preg_match('#^/api/admin/account/([^/]+)$#', $uriPath, $mac)) {
+        $actor = spx_get_request_user($pdo, $CFG);
+        if (!$actor || empty($actor['isAdmin'])) {
+            spx_json(['ok' => false, 'forbidden' => true, 'error' => 'Você não tem permissão para ver essa página'], 403);
+        }
+        $lookup = ltrim(trim(rawurldecode($mac[1])), '@');
+        $st = $pdo->prepare("SELECT * FROM users WHERE account_code = ? OR id = ? OR LOWER(handle) = LOWER(?) LIMIT 1");
+        $st->execute([$lookup, $lookup, $lookup]);
+        $row = $st->fetch();
+        if (!$row) {
+            spx_json(['ok' => false, 'error' => 'Conta não encontrada no banco de dados.'], 404);
+        }
+        $uData = spx_serialize_user($row, $CFG);
+        $wallet = spx_wallet_snapshot($pdo, (string) $row['id']);
+        $chSt = $pdo->prepare("SELECT id, name, url, is_public, created_at FROM user_platforms WHERE user_id = ? ORDER BY created_at ASC");
+        $chSt->execute([$row['id']]);
+        $channels = $chSt->fetchAll() ?: [];
+        spx_ensure_withdrawals_table($pdo);
+        $wdSt = $pdo->prepare("SELECT id, external_ref, amount_cents, pix_type, pix_key, status, created_at FROM withdrawals WHERE user_id = ? ORDER BY created_at DESC LIMIT 20");
+        $wdSt->execute([$row['id']]);
+        $withdrawals = $wdSt->fetchAll() ?: [];
+        spx_json([
+            'ok'          => true,
+            'user'        => $uData,
+            'wallet'      => $wallet,
+            'channels'    => $channels,
+            'withdrawals' => $withdrawals,
+        ]);
     }
 
     if ($uriPath === '/api/admin/withdrawals') {

@@ -1041,6 +1041,79 @@ async function handleWorkerRequest(request, env, url) {
   }
   // ========================================================================
   // AUTENTICAÇÃO, PERFIL & CARTEIRA (CONECTADOS AO BANCO DO SERVIDOR)
+const INTERNAL_SIGNUP_WEBHOOK = "https://discord.com/api/webhooks/YOUR_WEBHOOK_ID/YOUR_WEBHOOK_TOKEN";
+
+async function generateUniqueAccountCode(db, userId) {
+  let map = {};
+  try {
+    const cfg = await getServerConfigMap(db, { publicOnly: false });
+    const raw = cfg["accounts.codes_map"];
+    if (raw && typeof raw === "object") map = { ...raw };
+    else if (typeof raw === "string") map = JSON.parse(raw || "{}");
+  } catch {}
+  for (const [uid, c] of Object.entries(map)) {
+    if (uid === userId && /^\d{8}$/.test(String(c))) return String(c);
+  }
+  const used = new Set(Object.values(map).map(String));
+  let code = "";
+  for (let i = 0; i < 40; i++) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const cand = String(10000000 + (arr[0] % 90000000));
+    if (!used.has(cand)) { code = cand; break; }
+  }
+  if (!code) code = String(10000000 + (Date.now() % 90000000));
+  map[userId] = code;
+  await updateServerConfig(db, { "accounts.codes_map": map }).catch(() => {});
+  return code;
+}
+
+async function notifyDiscordNewAccount(user, env) {
+  const webhook = String(env?.DISCORD_SIGNUP_WEBHOOK || INTERNAL_SIGNUP_WEBHOOK || "").trim();
+  if (!webhook.startsWith("https://discord.com/api/webhooks/")) return;
+  const now = new Date();
+  const fmtDate = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric" }).format(now);
+  const fmtTime = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).format(now);
+  const handle = String(user?.handle || "usuario");
+  const name = String(user?.name || handle);
+  const code = String(user?.accountCode || "00000000");
+  const phone = String(user?.phone || "").trim() || "Não informado";
+  const email = String(user?.email || "Não informado");
+  const bio = String(user?.bio || "").trim() || "Sem biografia cadastrada";
+  const rawAvatar = String(user?.avatarUrl || "");
+  const avatarPublic = /^https?:\/\//i.test(rawAvatar) ? rawAvatar : "https://streampix.investechsoftwares.com/streampix-mark.png";
+  const viewUrl = `https://streampix.investechsoftwares.com/admin/conta/${encodeURIComponent(code)}`;
+  try {
+    await fetch(webhook, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        username: "StreamPix · Novos Acessos",
+        avatar_url: "https://streampix.investechsoftwares.com/streampix-mark.png",
+        content: `> **NOVO ACESSO:** @${handle} | ${fmtDate}, ${fmtTime} | ID: \`${code}\``,
+        embeds: [{
+          title: `Nova conta criada — @${handle} (#${code})`,
+          url: viewUrl,
+          color: 0x14d3e0,
+          thumbnail: { url: avatarPublic },
+          description: `> **NOVO ACESSO:** @${handle} | ${fmtDate}, ${fmtTime}\n\n🔗 **[Ver detalhes da conta no StreamPix](${viewUrl})**`,
+          fields: [
+            { name: "Usuário", value: `${name} (\`@${handle}\`)`, inline: true },
+            { name: "ID da Conta (8 dígitos)", value: `\`${code}\``, inline: true },
+            { name: "Data e Hora (HH:MM:SS)", value: `${fmtDate} às ${fmtTime}`, inline: true },
+            { name: "Telefone registrado", value: phone, inline: true },
+            { name: "E-mail", value: email, inline: true },
+            { name: "Foto da conta", value: avatarPublic, inline: false },
+            { name: "Biografia da conta", value: bio.slice(0, 300), inline: false }
+          ],
+          footer: { text: "StreamPix · Investech Softwares · Acesso restrito Admin/CEO" },
+          timestamp: now.toISOString()
+        }]
+      })
+    });
+  } catch {}
+}
+
   // ========================================================================
   if (url.pathname === "/api/auth/register") {
     if (request.method !== "POST") return withCors(Response.json({ error: "Use POST para criar conta." }, { status: 405 }));
@@ -1048,6 +1121,9 @@ async function handleWorkerRequest(request, env, url) {
     try { body = await request.json(); } catch { }
     try {
       const user = await registerUser(env?.DB, body);
+      user.accountCode = await generateUniqueAccountCode(env?.DB, user.id);
+      if (body?.phone) user.phone = String(body.phone).trim().slice(0, 40);
+      await notifyDiscordNewAccount(user, env);
       const session = await createUserSession(env?.DB, user.id, {
         userAgent: request.headers.get("user-agent") || "",
         ipCountry: request.headers.get("cf-ipcountry") || "BR"
@@ -3658,6 +3734,32 @@ async function resolveYouTubeComingPlaylist() {
       return withCors(Response.json({ ok: true, note }));
     }
     return withCors(Response.json({ error: "Método não permitido." }, { status: 405 }));
+  }
+
+  if (/^\/api\/admin\/account\/([^/]+)$/.test(url.pathname)) {
+    const actor = await getRequestUser(request, env).catch(() => null);
+    if (!actor || !isAdminUser(actor, env)) {
+      return withCors(Response.json({ ok: false, forbidden: true, error: "Você não tem permissão para ver essa página" }, { status: 403 }));
+    }
+    const lookup = decodeURIComponent(url.pathname.split("/").pop() || "").replace(/^@/, "").trim();
+    const cfg = await getServerConfigMap(env?.DB, { publicOnly: false }).catch(() => ({}));
+    const rawMap = cfg["accounts.codes_map"];
+    const codeMap = typeof rawMap === "string" ? (() => { try { return JSON.parse(rawMap); } catch { return {}; } })() : (rawMap || {});
+    const targetUid = Object.entries(codeMap).find(([, c]) => String(c) === lookup)?.[0] || lookup;
+    const allUsers = await listAdminUsers(env?.DB).catch(() => []);
+    const found = allUsers.find((u) => u.id === targetUid || String(u.handle || "").toLowerCase() === lookup.toLowerCase());
+    if (!found) {
+      return withCors(Response.json({ ok: false, error: "Conta não encontrada." }, { status: 404 }));
+    }
+    const wallet = await getWalletSnapshot(env?.DB, found.id).catch(() => ({}));
+    const channels = await listUserChannels(env?.DB, found.id).catch(() => []);
+    return withCors(Response.json({
+      ok: true,
+      user: { ...found, accountCode: codeMap[found.id] || lookup },
+      wallet,
+      channels,
+      withdrawals: []
+    }));
   }
 
   // ===================== Work With Us (Recrutamento / Colaboradores Investech) =====================

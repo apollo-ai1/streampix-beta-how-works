@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Detalhes da Conta — StreamPix</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/png" href="/streampix-mark.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050810;
+      --card: #0b1424;
+      --card-2: #0f1b30;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #14d3e0;
+      --green: #10b981;
+      --danger: #f87171;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top center, rgba(20, 211, 224, 0.08), transparent 48%), var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+    .denied-box {
+      width: min(460px, 100%);
+      text-align: center;
+      padding: 36px 26px;
+      border-radius: 22px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.52);
+    }
+    .denied-icon {
+      width: 62px;
+      height: 62px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.32);
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .denied-box h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .denied-box p {
+      margin: 0 0 24px;
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--cyan), var(--green));
+      color: #04101c;
+      border: none;
+    }
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text);
+    }
+    .btn-discord {
+      background: rgba(88, 101, 242, 0.16);
+      border-color: rgba(88, 101, 242, 0.4);
+      color: #c7d2fe;
+    }
+
+    /* Authorized Admin/CEO Dossier */
+    .dossier {
+      width: min(860px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .dossier-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding: 22px;
+      border-radius: 20px;
+      background: linear-gradient(155deg, #0d182b, #091120);
+      border: 1px solid rgba(20, 211, 224, 0.28);
+    }
+    .user-ident {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .user-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      object-fit: cover;
+      border: 2px solid rgba(20, 211, 224, 0.45);
+      background: #070d18;
+      flex-shrink: 0;
+    }
+    .user-ident h1 {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(20, 211, 224, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(20, 211, 224, 0.3);
+    }
+    .badge.is-gold {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    .grid-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kpi {
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .kpi small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .kpi strong {
+      font-size: 20px;
+      font-weight: 800;
+    }
+    .card {
+      padding: 20px 22px;
+      border-radius: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cyan);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .info-item small {
+      display: block;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .info-item div {
+      font-size: 14px;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .info-item.is-full { grid-column: 1 / -1; }
+    .loading {
+      color: var(--muted);
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    @media (max-width: 640px) {
+      .grid-kpis, .info-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main id="app-root" aria-live="polite">
+    <div class="loading"><i class="fa-solid fa-spinner fa-spin"></i> Verificando permissões de acesso...</div>
+  </main>
+
+  <script>
+    (async function () {
+      const root = document.getElementById("app-root");
+      const REPORT_DISCORD_URL = "https://discord.gg/QSeCf8VNxW";
+
+      function esc(s) {
+        return String(s ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtBRL(cents) {
+        return (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      }
+
+      function fmtDateTime(iso) {
+        if (!iso) return "—";
+        try {
+          return new Intl.DateTimeFormat("pt-BR", {
+            timeZone: "America/Sao_Paulo",
+            day: "2-digit", month: "2-digit", year: "numeric",
+            hour: "2-digit", minute: "2-digit", second: "2-digit"
+          }).format(new Date(iso));
+        } catch { return String(iso); }
+      }
+
+      function renderDenied(subtitle = "Acesso restrito exclusivamente a administradores autorizados do StreamPix.") {
+        root.innerHTML = `
+          <section class="denied-box">
+            <div class="denied-icon"><i class="fa-solid fa-lock"></i></div>
+            <h1>Você não tem permissão para ver essa página</h1>
+            <p>${esc(subtitle)}</p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="/"><i class="fa-solid fa-house"></i> Voltar a tela principal</a>
+              <a class="btn btn-discord" href="${REPORT_DISCORD_URL}" target="_blank" rel="noopener noreferrer">
+                <i class="fa-brands fa-discord"></i> Reportar um erro
+              </a>
+            </div>
+          </section>
+        `;
+      }
+
+      const pathMatch = location.pathname.match(/\/admin\/conta\/([^/?#]+)/i);
+      const params = new URLSearchParams(location.search);
+      const accountRef = decodeURIComponent((pathMatch && pathMatch[1]) || params.get("id") || "").trim();
+
+      let token = "";
+      try {
+        token = localStorage.getItem("streampix-auth-token-v1") || sessionStorage.getItem("streampix-auth-token-v1") || "";
+      } catch {}
+
+      if (!token || !accountRef) {
+        renderDenied();
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/admin/account/${encodeURIComponent(accountRef)}`, {
+          headers: { authorization: `Bearer ${token}`, "x-streampix-token": token }
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401 || res.status === 403 || data.forbidden) {
+          renderDenied();
+          return;
+        }
+        if (!res.ok || !data.ok || !data.user) {
+          renderDenied(data.error || "Não foi possível localizar esta conta.");
+          return;
+        }
+
+        const u = data.user;
+        const w = data.wallet || {};
+        const channels = Array.isArray(data.channels) ? data.channels : [];
+        const avatar = u.avatarUrl || "/assets/profile-avatar.svg";
+
+        root.innerHTML = `
+          <div class="dossier">
+            <header class="dossier-head">
+              <div class="user-ident">
+                <img class="user-avatar" src="${esc(avatar)}" alt="Foto da conta" onerror="this.src='/assets/profile-avatar.svg'">
+                <div>
+                  <h1>
+                    ${esc(u.name || u.handle)}
+                    <span class="badge">#${esc(u.accountCode || "—")}</span>
+                    <span class="badge is-gold"><i class="fa-solid fa-crown"></i> ${esc((u.role || "creator").toUpperCase())}</span>
+                  </h1>
+                  <div style="color:var(--muted);font-size:13.5px;margin-top:4px;">@${esc(u.handle)} · ID interno: <code>${esc(u.id)}</code></div>
+                </div>
+              </div>
+              <div class="btn-row">
+                <a class="btn btn-secondary" href="/@${encodeURIComponent(u.handle)}" target="_blank" rel="noopener noreferrer">
+                  <i class="fa-solid fa-arrow-up-right-from-square"></i> Página pública
+                </a>
+                <a class="btn btn-primary" href="/"><i class="fa-solid fa-house"></i> Voltar a tela principal</a>
+              </div>
+            </header>
+
+            <section class="grid-kpis">
+              <div class="kpi"><small>Saldo disponível</small><strong style="color:var(--green);">${fmtBRL(w.availableCents)}</strong></div>
+              <div class="kpi"><small>Total recebido</small><strong>${fmtBRL(w.totalReceivedCents)}</strong></div>
+              <div class="kpi"><small>Total sacado</small><strong>${fmtBRL(w.totalWithdrawnCents)}</strong></div>
+            </section>
+
+            <section class="card">
+              <h2><i class="fa-solid fa-id-card"></i> Dados da Conta</h2>
+              <div class="info-grid">
+                <div class="info-item"><small>Nome de usuário</small><div>@${esc(u.handle)}</div></div>
+                <div class="info-item"><small>ID único (8 dígitos)</small><div><code>${esc(u.accountCode || "—")}</code></div></div>
+                <div class="info-item"><small>Data e hora de criação</small><div>${esc(fmtDateTime(u.createdAt))}</div></div>
+                <div class="info-item"><small>Telefone registrado</small><div>${esc(u.phone || "Não informado")}</div></div>
+                <div class="info-item"><small>E-mail</small><div>${esc(u.email || "—")}</div></div>
+                <div class="info-item"><small>Plataforma principal</small><div>${esc(u.mainPlatform || "Twitch")}</div></div>
+                <div class="info-item is-full"><small>Biografia da conta</small><div>${esc(u.bio || "Sem biografia cadastrada.")}</div></div>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2><i class="fa-solid fa-link"></i> Redes conectadas (${channels.length})</h2>
+              ${channels.length
+                ? channels.map((c) => `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:13.5px;"><strong>${esc(c.name)}</strong> — <a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--cyan);">${esc(c.url)}</a></div>`).join("")
+                : `<div style="color:var(--muted);font-size:13.5px;">Nenhuma rede conectada ainda.</div>`}
+            </section>
+          </div>
+        `;
+      } catch {
+        renderDenied("Erro ao verificar permissões da conta.");
+      }
+    })();
+  </script>
+</body>
+</html>
