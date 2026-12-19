@@ -10108,6 +10108,11 @@ body.settings-active .studio-chips-wrap {
   display: none !important;
 }
 
+.settings-content[hidden],
+.sp-settings-panel[hidden] {
+  display: none !important;
+}
+
 .settings-content {
   display: flex;
   flex-direction: column;
@@ -10143,7 +10148,12 @@ body.settings-active .studio-chips-wrap {
 }
 
 @media (max-width: 680px) {
-  .settings-content {
+  .settings-content[hidden],
+.sp-settings-panel[hidden] {
+  display: none !important;
+}
+
+.settings-content {
     margin: 0 auto 28px;
   }
   .sp-settings-tabs {
