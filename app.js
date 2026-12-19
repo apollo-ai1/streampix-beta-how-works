@@ -7944,8 +7944,8 @@ function spDetectMediaType(url) {
   return "image";
 }
 
-const SP_DEFAULT_AVATAR_SRC = "streampix-mark.png";
-let spAmbientSampleTimer = null;
+var SP_DEFAULT_AVATAR_SRC = "streampix-mark.png";
+var spAmbientSampleTimer = null;
 
 function spExtractDominantPalette(mediaEl) {
   try {
@@ -8080,12 +8080,13 @@ function spRenderProfileBanner(url) {
 
 function spRenderAvatarIntoFrame(frameEl, url) {
   if (!frameEl) return;
+  const defaultSrc = SP_DEFAULT_AVATAR_SRC || "streampix-mark.png";
   const clean = String(url || "").trim();
-  const isDefault = !clean || clean === "assets/profile-avatar.svg" || clean === SP_DEFAULT_AVATAR_SRC;
+  const isDefault = !clean || clean === "assets/profile-avatar.svg" || clean === defaultSrc;
   const baseStyle = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;";
   if (isDefault) {
     frameEl.classList.add("is-default-mark");
-    frameEl.innerHTML = `<img id="settings-profile-avatar" src="${SP_DEFAULT_AVATAR_SRC}" alt="Avatar do usuário">`;
+    frameEl.innerHTML = `<img id="settings-profile-avatar" src="${defaultSrc}" alt="Avatar do usuário">`;
     return;
   }
   frameEl.classList.remove("is-default-mark");
@@ -8100,7 +8101,7 @@ function spRenderAvatarIntoFrame(frameEl, url) {
       if (!hasBanner) spApplyProfileAmbientGlow(vid, true);
       vid.addEventListener("error", () => {
         frameEl.classList.add("is-default-mark");
-        frameEl.innerHTML = `<img id="settings-profile-avatar" src="${SP_DEFAULT_AVATAR_SRC}" alt="Avatar do usuário">`;
+        frameEl.innerHTML = `<img id="settings-profile-avatar" src="${defaultSrc}" alt="Avatar do usuário">`;
       }, { once: true });
     }
   } else {
@@ -8113,7 +8114,7 @@ function spRenderAvatarIntoFrame(frameEl, url) {
       img.addEventListener("error", () => {
         frameEl.classList.add("is-default-mark");
         img.removeAttribute("style");
-        img.src = SP_DEFAULT_AVATAR_SRC;
+        img.src = defaultSrc;
       }, { once: true });
     }
   }
