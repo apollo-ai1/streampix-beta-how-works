@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261219w11">
+  <link rel="stylesheet" href="studio-ui.css?v=20261219w12">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -218,7 +218,7 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261219w11"></script></script></script></script>
+  <script type="module" src="app.js?v=20261219w12"></script></script></script></script></script>
   </script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261217w9"></script>
@@ -732,140 +732,217 @@
       </section>
       <section class="donation-screen-content" id="donation-screen-content"
         aria-label="Configurações da tela de doações" hidden>
-        <header class="donation-settings-hero">
-          <span class="donation-settings-mark"><i class="fa-solid fa-heart-circle-bolt" aria-hidden="true"></i></span>
-          <div><span class="donation-settings-eyebrow">EXPERIÊNCIA DO APOIADOR</span>
-            <h2>Uma página com a sua identidade</h2>
-            <p>Personalize o visual, os formatos de mensagem e os limites da sua página pública de doações.</p>
-          </div>
+        <header class="sp-don-studio-head">
+          <h2>Vamos personalizar sua tela de donates!</h2>
         </header>
-        <form id="donation-screen-form" class="donation-settings-grid">
-          <div class="donation-settings-main">
-            <section class="donation-settings-card">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon"><i
-                    class="fa-solid fa-photo-film" aria-hidden="true"></i></span>
-                <div>
-                  <h3>Visual da página</h3>
-                  <p>Escolha a mídia que aparece ao fundo do seu formulário.</p>
-                </div>
-              </div>
-              <label class="donation-settings-label" for="donation-bg-mode">Imagem de fundo</label>
-              <select class="donation-settings-input" id="donation-bg-mode">
-                <option value="profile-background">Fundo configurado no perfil</option>
-                <option value="profile-avatar">Usar minha foto de perfil</option>
-                <option value="custom">Imagem, GIF ou vídeo personalizado</option>
-              </select>
-              <div class="donation-background-custom" id="donation-background-custom" hidden>
-                <label class="donation-settings-label" for="donation-bg-url">Link de imagem, GIF, vídeo ou
-                  YouTube</label>
-                <div class="donation-bg-url-row"><input class="donation-settings-input" id="donation-bg-url" type="url"
-                    placeholder="https://…"><button class="donation-settings-upload" id="donation-bg-upload"
-                    type="button"><i class="fa-solid fa-arrow-up-from-bracket"
-                      aria-hidden="true"></i><span>Enviar</span></button><input id="donation-bg-file" type="file"
-                    accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden></div>
-                <small class="donation-settings-hint">Arquivos de até 5 MB. Também aceita links diretos e vídeos do
-                  YouTube.</small>
-                <small class="donation-settings-hint" id="donation-bg-upload-status" role="status"></small>
-              </div>
-              <div class="donation-profile-shortcuts"><button type="button" class="donation-text-link"
-                  data-open-profile="avatar"><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Editar foto no
-                  Perfil</button>
-                <button type="button" class="donation-text-link" data-open-profile="background"><i
-                    class="fa-solid fa-image" aria-hidden="true"></i>Editar fundo no Perfil</button>
-              </div>
-            </section>
 
-            <section class="donation-settings-card">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon is-teal"><i
-                    class="fa-solid fa-sliders" aria-hidden="true"></i></span>
-                <div>
-                  <h3>Mensagens e limites</h3>
-                  <p>Escolha os formatos aceitos e ajuste o que cada mensagem pode enviar.</p>
+        <form id="donation-screen-form" class="sp-don-studio-grid">
+          <div class="sp-don-studio-left">
+            <div class="sp-don-drawer-stack">
+              <section class="sp-don-front-card">
+                <div class="sp-don-card-actions">
+                  <button type="button" class="sp-profile-glass-icon" id="don-open-public-page-btn"
+                    title="Abrir página pública de doações" aria-label="Abrir página pública de doações">
+                    <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="sp-profile-glass-pill" id="don-toggle-bg-drawer-btn"
+                    aria-expanded="false" aria-controls="don-bg-drawer-panel">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar fundo</span>
+                  </button>
                 </div>
-              </div>
-              <fieldset class="donation-mode-options">
-                <legend>Formatos disponíveis</legend>
-                <label><input type="checkbox" name="donation-mode" value="text" checked><span
-                    class="donation-mode-check"><i class="fa-regular fa-comment-dots"
-                      aria-hidden="true"></i></span><span><strong>Texto</strong><small>Mensagem
-                      escrita</small></span></label>
-                <label><input type="checkbox" name="donation-mode" value="voice" checked><span
-                    class="donation-mode-check"><i class="fa-solid fa-microphone"
-                      aria-hidden="true"></i></span><span><strong>Áudio</strong><small>Gravação do
-                      apoiador</small></span></label>
-                <label><input type="checkbox" name="donation-mode" value="both" checked><span
-                    class="donation-mode-check"><i class="fa-solid fa-layer-group"
-                      aria-hidden="true"></i></span><span><strong>Texto + áudio</strong><small>Os dois na mesma
-                      doação</small></span></label>
-              </fieldset>
-              <div class="donation-settings-fields">
-                <label><span>Limite de texto <small>caracteres</small></span><input class="donation-settings-input"
-                    id="donation-text-limit" type="number" min="1" max="420" value="250"></label>
-                <label><span>Limite de áudio <small>segundos</small></span><input class="donation-settings-input"
-                    id="donation-voice-limit" type="number" min="1" max="45" value="45"></label>
-              </div>
-            </section>
 
-            <section class="donation-settings-card">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon is-gold"><i
-                    class="fa-solid fa-coins" aria-hidden="true"></i></span>
-                <div>
-                  <h3>Valores mínimos</h3>
-                  <p>O apoiador vê o mínimo correspondente ao formato selecionado.</p>
+                <div class="sp-don-field">
+                  <label for="donation-display-name">Nome de exibição</label>
+                  <input class="sp-don-input" id="donation-display-name" type="text" maxlength="48"
+                    placeholder="Coloca um nome legal aí... KKKK :3">
                 </div>
-              </div>
-              <div class="donation-settings-fields donation-price-fields">
-                <label><span>Mínimo de apoio <small>texto, áudio ou ambos</small></span><span
-                    class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-minimum"
-                      type="number" min="1" step="0.01" value="1.00"></span></label>
-                <label><span>Mínimo com áudio <small>voz ou texto + áudio</small></span><span
-                    class="donation-money-input"><b>R$</b><input class="donation-settings-input"
-                      id="donation-audio-minimum" type="number" min="1" step="0.01" value="5.00"></span></label>
-                <label><span>Valor da mensagem de texto <small>aplicado ao texto</small></span><span
-                    class="donation-money-input"><b>R$</b><input class="donation-settings-input"
-                      id="donation-text-price" type="number" min="1" step="0.01" value="1.00"></span></label>
-              </div>
-              <div class="donation-promo-note"><span><i class="fa-solid fa-tag" aria-hidden="true"></i> PROMOÇÃO
-                  AUTOMÁTICA</span><strong>Texto + áudio aplica 50% OFF no valor da mensagem escrita.</strong><small>O
-                  valor mínimo final respeita o mínimo do apoio e do áudio.</small></div>
-            </section>
 
-            <section class="donation-settings-card donation-return-setting">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon is-pink"><i
-                    class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i></span>
-                <div>
-                  <h3>Agradecimento</h3>
-                  <p>Depois do pagamento, mostre uma animação e ofereça retorno ao canal.</p>
+                <div class="sp-don-field">
+                  <label for="donation-display-desc">Vai uma descrição?</label>
+                  <input class="sp-don-input" id="donation-display-desc" type="text" maxlength="140"
+                    placeholder="Conte mais sobre seu canal!">
                 </div>
-              </div>
-              <label class="donation-toggle-row"><input type="checkbox" id="donation-return-link" checked><span
-                  class="donation-toggle" aria-hidden="true"></span><span><strong>Mostrar botão “Voltar ao
-                    canal”</strong><small>O link usa o canal público principal configurado no seu
-                    Perfil.</small></span></label>
-            </section>
-            <div class="donation-settings-footer"><span id="donation-settings-status" role="status">Configurações salvas
-                na sua conta.</span><button class="donation-save-button" type="submit"><i
-                  class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Salvar alterações</button></div>
-          </div>
-          <aside class="donation-settings-preview">
-            <div class="donation-preview-top"><span class="donation-preview-live"><i aria-hidden="true"></i>
-                PRÉVIA</span><span>PAINEL DO APOIADOR</span></div>
-            <div class="donation-preview-card" id="donation-preview-card">
-              <div class="donation-preview-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></div><span
-                class="donation-preview-handle">@seucanal</span>
-              <h3>Envie seu apoio</h3>
-              <p>Sua mensagem pode aparecer na live.</p>
-              <div class="donation-preview-choice" data-preview-mode="text"><i class="fa-regular fa-comment-dots"
-                  aria-hidden="true"></i> Texto <small>até 250 caracteres</small></div>
-              <div class="donation-preview-choice" data-preview-mode="voice"><i class="fa-solid fa-microphone"
-                  aria-hidden="true"></i> Áudio <small>até 45 segundos</small></div>
-              <div class="donation-preview-choice" data-preview-mode="both"><i class="fa-solid fa-layer-group"
-                  aria-hidden="true"></i> Texto + áudio <small>50% OFF</small></div>
-              <div class="donation-preview-amount">A partir de <strong>R$ 1,00</strong></div>
-              <div class="donation-preview-button">Apoiar agora <i class="fa-solid fa-arrow-right"
-                  aria-hidden="true"></i></div>
+
+                <div class="sp-don-field">
+                  <label>Imagem do perfil</label>
+                  <div class="sp-don-dropzone" id="don-avatar-dropzone" role="button" tabindex="0">
+                    <p class="sp-don-dropzone-title">Anexe um arquivo de imagem, vídeo, gif, ou qualquer coisa que nós fazemos nossa mágica acontecer</p>
+                    <span class="sp-don-dropzone-icon"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i></span>
+                    <small id="don-avatar-dropzone-status">Anexe um arquivo que não seja maior que 30MB (se for vídeo) ou 8MB se for imagem ou GIF</small>
+                    <input type="file" id="don-avatar-file-input" accept="image/*,image/gif,video/mp4,video/webm,video/quicktime" hidden>
+                  </div>
+                </div>
+
+                <div class="sp-don-bottom-split">
+                  <div class="sp-don-col-left">
+                    <div class="sp-don-field">
+                      <label for="don-verified-toggle">StreamPix Verified</label>
+                      <label class="donation-toggle-row sp-don-compact-toggle">
+                        <input type="checkbox" id="don-verified-toggle">
+                        <span class="donation-toggle" aria-hidden="true"></span>
+                        <small style="color:var(--sp-text-2);font-size:11.5px;">Exibir selo verificado na prévia</small>
+                      </label>
+                    </div>
+
+                    <div class="sp-don-field">
+                      <label>Cores Principal e Secundária</label>
+                      <div class="sp-don-color-row">
+                        <label class="sp-don-color-chip" title="Cor do texto / destaque">
+                          <input type="color" id="don-color-text" value="#ffffff">
+                          <span class="sp-don-swatch" id="don-swatch-text" style="background:#ffffff;"></span>
+                          <code id="don-hex-text">#FFFFFF</code>
+                        </label>
+                        <label class="sp-don-color-chip" title="Cor principal">
+                          <input type="color" id="don-color-primary" value="#4ef4ff">
+                          <span class="sp-don-swatch" id="don-swatch-primary" style="background:#4ef4ff;"></span>
+                          <code id="don-hex-primary">#4EF4FF</code>
+                        </label>
+                        <label class="sp-don-color-chip" title="Cor secundária">
+                          <input type="color" id="don-color-secondary" value="#145054">
+                          <span class="sp-don-swatch" id="don-swatch-secondary" style="background:#145054;"></span>
+                          <code id="don-hex-secondary">#145054</code>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sp-don-col-right">
+                    <div class="sp-don-field">
+                      <label>Anexar Script para Animação</label>
+                      <div class="sp-don-script-box" id="don-script-dropzone" role="button" tabindex="0">
+                        <span class="sp-don-script-icon"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></span>
+                        <small id="don-script-status">Adicione um ou mais scripts para dar vida ao seu perfil, ou use um de nossos modelos na biblioteca.</small>
+                        <input type="file" id="don-script-file-input" accept=".js,.json,.css,.txt" hidden>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Gaveta acoplada atrás do card: Fundo personalizado -->
+              <section class="sp-don-attached-drawer" id="don-bg-drawer-panel" hidden>
+                <div class="sp-don-drawer-head">
+                  <strong><i class="fa-solid fa-photo-film" aria-hidden="true"></i> Fundo da página de doações</strong>
+                  <button type="button" class="sp-don-drawer-close" id="don-close-bg-drawer-btn" aria-label="Fechar gaveta de fundo"><i class="fa-solid fa-chevron-up"></i></button>
+                </div>
+                <label class="donation-settings-label" for="donation-bg-mode">Origem do fundo</label>
+                <select class="donation-settings-input" id="donation-bg-mode">
+                  <option value="profile-background">Fundo configurado no perfil</option>
+                  <option value="profile-avatar">Usar minha foto de perfil</option>
+                  <option value="custom">Imagem, GIF ou vídeo personalizado</option>
+                </select>
+                <div class="donation-background-custom" id="donation-background-custom" hidden>
+                  <label class="donation-settings-label" for="donation-bg-url">Link de imagem, GIF, vídeo ou YouTube</label>
+                  <div class="donation-bg-url-row">
+                    <input class="donation-settings-input" id="donation-bg-url" type="url" placeholder="https://…">
+                    <button class="donation-settings-upload" id="donation-bg-upload" type="button">
+                      <i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i><span>Enviar</span>
+                    </button>
+                    <input id="donation-bg-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden>
+                  </div>
+                  <small class="donation-settings-hint">Arquivos de até 5 MB. Também aceita links diretos e vídeos do YouTube.</small>
+                  <small class="donation-settings-hint" id="donation-bg-upload-status" role="status"></small>
+                </div>
+              </section>
+
+              <!-- Gaveta acoplada: Formatos, Limites, Valores & Agradecimento -->
+              <section class="sp-don-attached-drawer is-rules-drawer">
+                <button type="button" class="sp-don-drawer-toggle" id="don-toggle-rules-drawer-btn" aria-expanded="false">
+                  <span><i class="fa-solid fa-sliders" aria-hidden="true"></i> Formatos, limites, valores mínimos e agradecimento</span>
+                  <i class="fa-solid fa-chevron-down sp-don-drawer-chev" aria-hidden="true"></i>
+                </button>
+                <div class="sp-don-drawer-body" id="don-rules-drawer-body" hidden>
+                  <fieldset class="donation-mode-options">
+                    <legend>Formatos disponíveis</legend>
+                    <label><input type="checkbox" name="donation-mode" value="text" checked><span class="donation-mode-check"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></span><span><strong>Texto</strong><small>Mensagem escrita</small></span></label>
+                    <label><input type="checkbox" name="donation-mode" value="voice" checked><span class="donation-mode-check"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span><strong>Áudio</strong><small>Gravação do apoiador</small></span></label>
+                    <label><input type="checkbox" name="donation-mode" value="both" checked><span class="donation-mode-check"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span><strong>Texto + áudio</strong><small>Os dois na mesma doação</small></span></label>
+                  </fieldset>
+                  <div class="donation-settings-fields">
+                    <label><span>Limite de texto <small>caracteres</small></span><input class="donation-settings-input" id="donation-text-limit" type="number" min="1" max="420" value="250"></label>
+                    <label><span>Limite de áudio <small>segundos</small></span><input class="donation-settings-input" id="donation-voice-limit" type="number" min="1" max="45" value="45"></label>
+                  </div>
+                  <div class="donation-settings-fields donation-price-fields">
+                    <label><span>Mínimo de apoio <small>geral</small></span><span class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-minimum" type="number" min="1" step="0.01" value="1.00"></span></label>
+                    <label><span>Mínimo com áudio <small>voz / ambos</small></span><span class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-audio-minimum" type="number" min="1" step="0.01" value="5.00"></span></label>
+                    <label><span>Valor do texto <small>mensagem</small></span><span class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-text-price" type="number" min="1" step="0.01" value="1.00"></span></label>
+                  </div>
+                  <label class="donation-toggle-row" style="margin-top:8px;">
+                    <input type="checkbox" id="donation-return-link" checked>
+                    <span class="donation-toggle" aria-hidden="true"></span>
+                    <span><strong>Mostrar botão “Voltar ao canal”</strong><small>Usa o canal público configurado no seu Perfil.</small></span>
+                  </label>
+                </div>
+              </section>
             </div>
-            <p class="donation-preview-caption">A prévia ajuda você a visualizar a experiência do apoiador.</p>
+
+            <div class="donation-settings-footer sp-don-save-bar">
+              <span id="donation-settings-status" role="status">Configurações salvas na sua conta.</span>
+              <button class="donation-save-button" type="submit">
+                <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Salvar alterações
+              </button>
+            </div>
+          </div>
+
+          <!-- Prévia Ao Vivo estilo Mockup com Gavetas -->
+          <aside class="sp-don-studio-preview">
+            <div class="sp-don-phone-stack">
+              <div class="sp-don-phone-top-drawer" aria-hidden="true"></div>
+              <div class="donation-preview-avatar sp-don-phone-avatar" id="don-preview-avatar-ring">
+                <img src="streampix-mark.png" alt="Ícone do canal">
+              </div>
+
+              <div class="donation-preview-card sp-don-phone-card" id="donation-preview-card">
+                <div class="sp-don-phone-creator">
+                  <strong id="don-prev-creator-name">Seu Canal</strong>
+                  <span class="sp-don-verified-badge" id="don-prev-verified-badge" hidden title="StreamPix Verified"><i class="fa-solid fa-circle-check"></i></span>
+                  <span class="donation-preview-handle" id="don-prev-creator-handle">@seucanal</span>
+                  <small id="don-prev-creator-desc" hidden></small>
+                </div>
+
+                <div class="sp-don-phone-field">
+                  <span>Nome de exibição</span>
+                  <div class="sp-don-phone-fake-input">Digite seu nome de usuário</div>
+                </div>
+                <div class="sp-don-phone-field">
+                  <span>Seu melhor e-mail</span>
+                  <div class="sp-don-phone-fake-input">Digite seu e-mail, para enviarmos o recibo de transação</div>
+                </div>
+                <div class="sp-don-phone-field">
+                  <span>Seu telefone de contato</span>
+                  <div class="sp-don-phone-fake-input">Digite seu telefone no formato "+55 11 99999-9999"</div>
+                </div>
+
+                <div class="sp-don-phone-field">
+                  <span>Tipo de mensagem</span>
+                  <div class="sp-don-msg-tabs" id="don-prev-msg-tabs">
+                    <button type="button" class="sp-don-msg-tab is-active" data-preview-mode="text">Texto</button>
+                    <button type="button" class="sp-don-msg-tab" data-preview-mode="voice">Áudio</button>
+                    <button type="button" class="sp-don-msg-tab" data-preview-mode="both">Ambos</button>
+                    <button type="button" class="sp-don-msg-tab" data-preview-mode="none">Sem mensagem</button>
+                  </div>
+                  <div class="sp-don-msg-drawer" id="don-prev-msg-drawer">
+                    <div class="sp-don-msg-drawer-head">
+                      <span id="don-prev-msg-label">Digite sua mensagem</span>
+                      <button type="button" class="sp-don-msg-drawer-chev" id="don-prev-msg-collapse" aria-label="Recolher caixa de mensagem"><i class="fa-solid fa-chevron-up"></i></button>
+                    </div>
+                    <div class="sp-don-msg-drawer-body" id="don-prev-msg-body">
+                      <textarea id="don-prev-sample-msg" rows="3" maxlength="250" placeholder="Conta aqui, as tuas ideias."></textarea>
+                      <span class="sp-don-msg-counter" id="don-prev-sample-count">0/250</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="donation-preview-amount sp-don-phone-min">A partir de <strong>R$ 1,00</strong></div>
+
+                <div class="sp-don-phone-cta-row">
+                  <div class="sp-don-phone-btn is-send"><i class="fa-brands fa-pix" aria-hidden="true"></i><span>Enviar mensagem</span></div>
+                  <div class="sp-don-phone-btn is-preset"><i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Salvar predefinição</span></div>
+                </div>
+
+                <p class="sp-don-phone-legal">Ao enviar, você concorda que leu e aceita nossos termos de uso, compartilhamento de cookies, dados públicos e sensíveis de privacidade.</p>
+              </div>
+            </div>
           </aside>
         </form>
       </section>

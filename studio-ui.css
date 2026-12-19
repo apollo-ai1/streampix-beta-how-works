@@ -10762,6 +10762,619 @@ body[data-theme="light"] .sp-profile-shell.has-ambient-glow::before {
   pointer-events: none !important;
 }
 
+/* ==========================================================================
+   NOVA TELA DE DOAÇÕES (MOCKUP PREMIUM + TECNOLOGIA DE GAVETAS)
+   ========================================================================== */
+.donation-screen-content {
+  width: min(100%, 1160px);
+  margin: 14px auto 40px;
+  padding: 0 clamp(14px, 2.5vw, 28px);
+  box-sizing: border-box;
+}
+
+.sp-don-studio-head {
+  margin-bottom: 20px;
+}
+
+.sp-don-studio-head h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.6vw, 28px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--sp-text);
+}
+
+.sp-don-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(300px, 0.86fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.sp-don-studio-left {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sp-don-drawer-stack {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+}
+
+.sp-don-front-card {
+  position: relative;
+  z-index: 3;
+  padding: 22px 24px 24px;
+  border-radius: 24px;
+  background: linear-gradient(165deg, rgba(20, 38, 56, 0.94) 0%, rgba(11, 22, 36, 0.97) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+body[data-theme="light"] .sp-don-front-card {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+}
+
+.sp-don-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: -6px;
+}
+
+.sp-don-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.sp-don-field > label {
+  font-size: 13.5px;
+  font-weight: 750;
+  color: var(--sp-text);
+}
+
+.sp-don-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  background: rgba(10, 20, 32, 0.7);
+  color: var(--sp-text);
+  font-size: 13.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.sp-don-input:focus {
+  border-color: rgba(20, 211, 224, 0.55);
+  box-shadow: 0 0 0 3px rgba(20, 211, 224, 0.12);
+}
+
+body[data-theme="light"] .sp-don-input {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.sp-don-dropzone {
+  padding: 20px 18px;
+  border-radius: 16px;
+  border: 1.5px dashed rgba(148, 163, 184, 0.28);
+  background: rgba(8, 18, 30, 0.58);
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.sp-don-dropzone:hover,
+.sp-don-dropzone.is-dragover {
+  border-color: rgba(20, 211, 224, 0.65);
+  background: rgba(20, 211, 224, 0.08);
+}
+
+body[data-theme="light"] .sp-don-dropzone {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.2);
+}
+
+.sp-don-dropzone-title {
+  margin: 0;
+  max-width: 440px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #94a3b8;
+}
+
+.sp-don-dropzone-icon {
+  font-size: 28px;
+  color: #64748b;
+}
+
+.sp-don-dropzone small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.sp-don-bottom-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.sp-don-col-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-don-compact-toggle {
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.sp-don-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sp-don-color-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: rgba(8, 18, 30, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  cursor: pointer;
+}
+
+body[data-theme="light"] .sp-don-color-chip {
+  background: #f1f5f9;
+  border-color: rgba(15, 23, 42, 0.14);
+}
+
+.sp-don-color-chip input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.sp-don-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  flex-shrink: 0;
+}
+
+.sp-don-color-chip code {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sp-text-2);
+}
+
+.sp-don-script-box {
+  padding: 16px 14px;
+  border-radius: 14px;
+  background: rgba(10, 48, 78, 0.45);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  text-align: center;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.sp-don-script-box:hover {
+  border-color: rgba(56, 189, 248, 0.55);
+  background: rgba(14, 65, 102, 0.52);
+}
+
+.sp-don-script-icon {
+  font-size: 24px;
+  color: #38bdf8;
+}
+
+.sp-don-script-box small {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #7dd3fc;
+}
+
+/* Gavetas acopladas atrás do card principal */
+.sp-don-attached-drawer {
+  position: relative;
+  z-index: 2;
+  margin: -18px 14px 0;
+  padding: 28px 20px 18px;
+  border-radius: 0 0 20px 20px;
+  background: rgba(12, 24, 40, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-top: none;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28);
+}
+
+.sp-don-attached-drawer.is-rules-drawer {
+  z-index: 1;
+}
+
+body[data-theme="light"] .sp-don-attached-drawer {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+.sp-don-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.sp-don-drawer-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  background: transparent;
+  color: var(--sp-text-2);
+  cursor: pointer;
+}
+
+.sp-don-drawer-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+  color: var(--sp-text);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sp-don-drawer-toggle .sp-don-drawer-chev {
+  transition: transform 0.2s ease;
+}
+
+.sp-don-drawer-toggle.is-open .sp-don-drawer-chev {
+  transform: rotate(180deg);
+}
+
+.sp-don-drawer-body {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-don-save-bar {
+  margin: 4px 14px 0 !important;
+}
+
+/* Coluna Direita — Prévia Ao Vivo estilo Mockup com Gavetas */
+.sp-don-studio-preview {
+  position: sticky;
+  top: 78px;
+}
+
+.sp-don-phone-stack {
+  position: relative;
+  isolation: isolate;
+  padding-top: 38px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sp-don-phone-top-drawer {
+  position: absolute;
+  top: 26px;
+  left: 26px;
+  right: 26px;
+  height: 44px;
+  z-index: 1;
+  border-radius: 20px 20px 0 0;
+  background: rgba(20, 38, 56, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.sp-don-phone-avatar {
+  position: relative !important;
+  z-index: 4 !important;
+  width: 78px !important;
+  height: 78px !important;
+  margin-bottom: -39px !important;
+  border-radius: 50% !important;
+  border: 2.5px solid rgba(255, 255, 255, 0.45) !important;
+  background: radial-gradient(circle at 30% 25%, #1e334a, #0e1a2b) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+}
+
+.sp-don-phone-avatar img,
+.sp-don-phone-avatar video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.sp-don-phone-avatar.is-default-mark img {
+  width: 52%;
+  height: 52%;
+  object-fit: contain;
+}
+
+.sp-don-phone-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  --don-c-text: #ffffff;
+  --don-c-primary: #4ef4ff;
+  --don-c-secondary: #145054;
+  padding: 50px 18px 18px !important;
+  border-radius: 26px !important;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--don-c-secondary) 55%, #162436) 0%, color-mix(in srgb, var(--don-c-primary) 18%, #6c7293) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  text-align: left !important;
+  box-sizing: border-box;
+}
+
+.sp-don-phone-creator {
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.sp-don-phone-creator strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--don-c-text);
+}
+
+.sp-don-verified-badge {
+  color: var(--don-c-primary);
+  margin-left: 5px;
+  font-size: 13px;
+}
+
+.sp-don-phone-creator .donation-preview-handle {
+  display: block;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.sp-don-phone-creator small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.sp-don-phone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sp-don-phone-field > span {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--don-c-text);
+  opacity: 0.92;
+}
+
+.sp-don-phone-fake-input {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: rgba(15, 27, 42, 0.82);
+  color: rgba(226, 232, 240, 0.55);
+  font-size: 10.5px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-don-msg-tabs {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(9, 25, 44, 0.88);
+}
+
+.sp-don-msg-tab {
+  height: 26px;
+  padding: 0 4px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: rgba(226, 232, 240, 0.72);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sp-don-msg-tab.is-active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+}
+
+/* Gaveta de mensagem acoplada atrás da barra de abas */
+.sp-don-msg-drawer {
+  position: relative;
+  z-index: 1;
+  margin: -8px 4px 0;
+  padding: 14px 11px 10px;
+  border-radius: 0 0 14px 14px;
+  background: color-mix(in srgb, var(--don-c-secondary) 88%, #0a1f24);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: none;
+}
+
+.sp-don-msg-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 6px;
+}
+
+.sp-don-msg-drawer-chev {
+  background: none;
+  border: none;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  font-size: 11px;
+  transition: transform 0.18s ease;
+}
+
+.sp-don-msg-drawer-chev.is-collapsed {
+  transform: rotate(180deg);
+}
+
+.sp-don-msg-drawer-body {
+  position: relative;
+}
+
+.sp-don-msg-drawer-body textarea {
+  width: 100%;
+  resize: none;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.4;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.sp-don-msg-drawer-body textarea::placeholder {
+  color: rgba(226, 232, 240, 0.55);
+}
+
+.sp-don-msg-counter {
+  display: block;
+  text-align: right;
+  font-size: 9.5px;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+.sp-don-phone-min {
+  text-align: center;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.sp-don-phone-cta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.sp-don-phone-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  font-size: 11px;
+  font-weight: 750;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.sp-don-phone-btn.is-send {
+  background: color-mix(in srgb, var(--don-c-secondary) 82%, #0e7490);
+  color: #ffffff;
+}
+
+.sp-don-phone-btn.is-preset {
+  background: rgba(15, 27, 42, 0.78);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sp-don-phone-legal {
+  margin: 2px 0 0;
+  text-align: center;
+  font-size: 9px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+@media (max-width: 980px) {
+  .sp-don-studio-grid {
+    grid-template-columns: 1fr;
+  }
+  .sp-don-studio-preview {
+    position: static;
+    max-width: 390px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+@media (max-width: 640px) {
+  .sp-don-front-card {
+    padding: 16px;
+  }
+  .sp-don-bottom-split {
+    grid-template-columns: 1fr;
+  }
+  .sp-don-attached-drawer {
+    margin: -14px 8px 0;
+    padding: 24px 14px 14px;
+  }
+}
+
 .sp-profile-hero-card {
   position: relative;
   isolation: isolate;

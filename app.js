@@ -8589,6 +8589,220 @@ profileEditForm.addEventListener("submit", async (event) => {
     bannerMedia.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
   }, { passive: true });
 
+  // ============================================================================
+  // TELA DE DOAÇÕES — GAVETAS, CORES AO VIVO, DROPZONES & PRÉVIA INTERATIVA
+  // ============================================================================
+  const DON_VISUAL_KEY = "streampix-donation-visual-v1";
+  const donNameIn = document.querySelector("#donation-display-name");
+  const donDescIn = document.querySelector("#donation-display-desc");
+  const donVerifiedIn = document.querySelector("#don-verified-toggle");
+  const donColorText = document.querySelector("#don-color-text");
+  const donColorPrimary = document.querySelector("#don-color-primary");
+  const donColorSecondary = document.querySelector("#don-color-secondary");
+  const donPrevCard = document.querySelector("#donation-preview-card");
+  const donPrevAvatar = document.querySelector("#don-preview-avatar-ring");
+  const donPrevName = document.querySelector("#don-prev-creator-name");
+  const donPrevHandle = document.querySelector("#don-prev-creator-handle");
+  const donPrevDesc = document.querySelector("#don-prev-creator-desc");
+  const donPrevVerified = document.querySelector("#don-prev-verified-badge");
+
+  const loadDonVisual = () => {
+    try { return JSON.parse(localStorage.getItem(DON_VISUAL_KEY) || "{}") || {}; } catch { return {}; }
+  };
+  const saveDonVisual = (patch) => {
+    const next = { ...loadDonVisual(), ...patch };
+    try { localStorage.setItem(DON_VISUAL_KEY, JSON.stringify(next)); } catch {}
+    return next;
+  };
+
+  const syncDonVisualPreview = () => {
+    const u = window.StreamPixAuth?.getUser?.();
+    const saved = loadDonVisual();
+    const displayName = (donNameIn?.value || saved.displayName || u?.name || activeStreamPixUser?.username || "Seu Canal").trim();
+    const desc = (donDescIn?.value ?? saved.description ?? "").trim();
+    const handle = u?.handle ? `@${u.handle}` : "@seucanal";
+    const cText = donColorText?.value || saved.colorText || "#ffffff";
+    const cPrim = donColorPrimary?.value || saved.colorPrimary || "#4ef4ff";
+    const cSec = donColorSecondary?.value || saved.colorSecondary || "#145054";
+    const verified = !!(donVerifiedIn ? donVerifiedIn.checked : saved.verified);
+
+    if (donPrevName) donPrevName.textContent = displayName || "Seu Canal";
+    if (donPrevHandle) donPrevHandle.textContent = handle;
+    if (donPrevDesc) {
+      donPrevDesc.textContent = desc;
+      donPrevDesc.hidden = !desc;
+    }
+    if (donPrevVerified) donPrevVerified.hidden = !verified;
+
+    const setHex = (swId, hxId, val) => {
+      const sw = document.querySelector(swId);
+      const hx = document.querySelector(hxId);
+      if (sw) sw.style.background = val;
+      if (hx) hx.textContent = String(val).toUpperCase();
+    };
+    setHex("#don-swatch-text", "#don-hex-text", cText);
+    setHex("#don-swatch-primary", "#don-hex-primary", cPrim);
+    setHex("#don-swatch-secondary", "#don-hex-secondary", cSec);
+
+    if (donPrevCard) {
+      donPrevCard.style.setProperty("--don-c-text", cText);
+      donPrevCard.style.setProperty("--don-c-primary", cPrim);
+      donPrevCard.style.setProperty("--don-c-secondary", cSec);
+    }
+
+    const avatarSrc = saved.avatarUrl || localStorage.getItem(profileAvatarStorageKey) || u?.avatarUrl || "";
+    if (donPrevAvatar) {
+      if (!avatarSrc || avatarSrc === "assets/profile-avatar.svg" || avatarSrc === "streampix-mark.png") {
+        donPrevAvatar.classList.add("is-default-mark");
+        donPrevAvatar.innerHTML = `<img src="streampix-mark.png" alt="Ícone do canal">`;
+      } else {
+        donPrevAvatar.classList.remove("is-default-mark");
+        const isVid = spDetectMediaType(avatarSrc) === "video";
+        const safe = avatarSrc.replace(/"/g, "&quot;");
+        donPrevAvatar.innerHTML = isVid
+          ? `<video src="${safe}" autoplay loop muted playsinline></video>`
+          : `<img src="${safe}" alt="Avatar do canal">`;
+      }
+    }
+  };
+
+  // Inicializa inputs salvos
+  (() => {
+    const saved = loadDonVisual();
+    const u = window.StreamPixAuth?.getUser?.();
+    if (donNameIn && (saved.displayName || u?.name)) donNameIn.value = saved.displayName || u?.name || "";
+    if (donDescIn && saved.description) donDescIn.value = saved.description;
+    if (donVerifiedIn) donVerifiedIn.checked = !!saved.verified;
+    if (donColorText && saved.colorText) donColorText.value = saved.colorText;
+    if (donColorPrimary && saved.colorPrimary) donColorPrimary.value = saved.colorPrimary;
+    if (donColorSecondary && saved.colorSecondary) donColorSecondary.value = saved.colorSecondary;
+    syncDonVisualPreview();
+  })();
+
+  donNameIn?.addEventListener("input", () => { saveDonVisual({ displayName: donNameIn.value }); syncDonVisualPreview(); });
+  donDescIn?.addEventListener("input", () => { saveDonVisual({ description: donDescIn.value }); syncDonVisualPreview(); });
+  donVerifiedIn?.addEventListener("change", () => { saveDonVisual({ verified: donVerifiedIn.checked }); syncDonVisualPreview(); });
+  [donColorText, donColorPrimary, donColorSecondary].forEach((el) => {
+    el?.addEventListener("input", () => {
+      saveDonVisual({
+        colorText: donColorText?.value || "#ffffff",
+        colorPrimary: donColorPrimary?.value || "#4ef4ff",
+        colorSecondary: donColorSecondary?.value || "#145054"
+      });
+      syncDonVisualPreview();
+    });
+  });
+
+  // Gaveta de Fundo & Gaveta de Regras
+  const bgDrawerPanel = document.querySelector("#don-bg-drawer-panel");
+  const bgDrawerBtn = document.querySelector("#don-toggle-bg-drawer-btn");
+  const toggleBgDrawer = (forceState) => {
+    if (!bgDrawerPanel) return;
+    const nextOpen = typeof forceState === "boolean" ? forceState : bgDrawerPanel.hidden;
+    bgDrawerPanel.hidden = !nextOpen;
+    bgDrawerBtn?.setAttribute("aria-expanded", String(nextOpen));
+  };
+  bgDrawerBtn?.addEventListener("click", () => toggleBgDrawer());
+  document.querySelector("#don-close-bg-drawer-btn")?.addEventListener("click", () => toggleBgDrawer(false));
+
+  const rulesDrawerBtn = document.querySelector("#don-toggle-rules-drawer-btn");
+  const rulesDrawerBody = document.querySelector("#don-rules-drawer-body");
+  rulesDrawerBtn?.addEventListener("click", () => {
+    if (!rulesDrawerBody) return;
+    const open = rulesDrawerBody.hidden;
+    rulesDrawerBody.hidden = !open;
+    rulesDrawerBtn.setAttribute("aria-expanded", String(open));
+    rulesDrawerBtn.classList.toggle("is-open", open);
+  });
+
+  // Botão abrir página pública
+  document.querySelector("#don-open-public-page-btn")?.addEventListener("click", () => {
+    const h = window.StreamPixAuth?.getUser?.()?.handle;
+    if (h) window.open(`/@${encodeURIComponent(h)}`, "_blank", "noopener");
+  });
+
+  // Dropzone de Imagem/GIF/Vídeo na Tela de Doações
+  const donAvatarZone = document.querySelector("#don-avatar-dropzone");
+  const donAvatarInput = document.querySelector("#don-avatar-file-input");
+  const donAvatarStatus = document.querySelector("#don-avatar-dropzone-status");
+  const handleDonAvatarFile = async (file) => {
+    if (!file || !/^(image|video)\//i.test(file.type)) return;
+    const isVid = file.type.startsWith("video/");
+    if (file.size > (isVid ? 30 : 8) * 1024 * 1024) {
+      if (donAvatarStatus) donAvatarStatus.textContent = isVid ? "Vídeo acima de 30MB." : "Imagem/GIF acima de 8MB.";
+      return;
+    }
+    if (donAvatarStatus) donAvatarStatus.textContent = "Carregando mídia...";
+    const dataUrl = await spCompressImageFile(file, 512, 512, 0.85);
+    if (!dataUrl) return;
+    saveDonVisual({ avatarUrl: dataUrl });
+    if (donAvatarStatus) donAvatarStatus.textContent = `${file.name} aplicado na prévia!`;
+    syncDonVisualPreview();
+  };
+  donAvatarZone?.addEventListener("click", () => donAvatarInput?.click());
+  donAvatarInput?.addEventListener("change", () => { if (donAvatarInput.files?.[0]) handleDonAvatarFile(donAvatarInput.files[0]); });
+  donAvatarZone?.addEventListener("dragover", (e) => { e.preventDefault(); donAvatarZone.classList.add("is-dragover"); });
+  donAvatarZone?.addEventListener("dragleave", () => donAvatarZone.classList.remove("is-dragover"));
+  donAvatarZone?.addEventListener("drop", (e) => {
+    e.preventDefault();
+    donAvatarZone.classList.remove("is-dragover");
+    if (e.dataTransfer?.files?.[0]) handleDonAvatarFile(e.dataTransfer.files[0]);
+  });
+
+  // Dropzone de Script de Animação
+  const donScriptZone = document.querySelector("#don-script-dropzone");
+  const donScriptInput = document.querySelector("#don-script-file-input");
+  const donScriptStatus = document.querySelector("#don-script-status");
+  donScriptZone?.addEventListener("click", () => donScriptInput?.click());
+  donScriptInput?.addEventListener("change", () => {
+    const f = donScriptInput.files?.[0];
+    if (!f) return;
+    saveDonVisual({ scriptName: f.name });
+    if (donScriptStatus) donScriptStatus.textContent = `Script anexado: ${f.name}`;
+  });
+
+  // Tabs interativas de Tipo de Mensagem + Gaveta de Mensagem na Prévia
+  const msgTabs = [...document.querySelectorAll("#don-prev-msg-tabs .sp-don-msg-tab")];
+  const msgDrawer = document.querySelector("#don-prev-msg-drawer");
+  const msgBody = document.querySelector("#don-prev-msg-body");
+  const msgLabel = document.querySelector("#don-prev-msg-label");
+  const msgCollapseBtn = document.querySelector("#don-prev-msg-collapse");
+  const sampleMsgEl = document.querySelector("#don-prev-sample-msg");
+  const sampleCountEl = document.querySelector("#don-prev-sample-count");
+  const textLimitEl = document.querySelector("#donation-text-limit");
+
+  const updateSampleCounter = () => {
+    const maxLen = Math.max(1, Number(textLimitEl?.value || 250));
+    if (sampleMsgEl) sampleMsgEl.maxLength = maxLen;
+    if (sampleCountEl) sampleCountEl.textContent = `${(sampleMsgEl?.value || "").length}/${maxLen}`;
+  };
+  sampleMsgEl?.addEventListener("input", updateSampleCounter);
+  textLimitEl?.addEventListener("input", updateSampleCounter);
+  updateSampleCounter();
+
+  msgTabs.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      msgTabs.forEach((t) => t.classList.toggle("is-active", t === btn));
+      const mode = btn.dataset.previewMode;
+      if (msgDrawer) msgDrawer.hidden = mode === "none";
+      if (msgLabel) {
+        msgLabel.textContent = mode === "voice"
+          ? "Grave sua mensagem de áudio"
+          : mode === "both"
+            ? "Digite sua mensagem + grave seu áudio"
+            : "Digite sua mensagem";
+      }
+    });
+  });
+
+  msgCollapseBtn?.addEventListener("click", () => {
+    if (!msgBody) return;
+    msgBody.hidden = !msgBody.hidden;
+    msgCollapseBtn.classList.toggle("is-collapsed", msgBody.hidden);
+  });
+
+  window.addEventListener("streampix:profile-updated", syncDonVisualPreview);
+
   // Popup estilo iOS Context Menu (Spotlight + Fundo Borrado) para Avatar e Banner
   const closeProfileIosMenu = () => {
     const el = document.getElementById("sp-profile-ios-ctx");
