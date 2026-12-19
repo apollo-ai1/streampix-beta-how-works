@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261219w5">
+  <link rel="stylesheet" href="studio-ui.css?v=20261219w6">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -218,7 +218,8 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261219w3"></script></script>
+  <script type="module" src="app.js?v=20261219w6"></script></script>
+  </script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261217w9"></script>
   <script type="module" src="pagamentos/pix-deposit.js?v=20261217w3"></script>
@@ -308,8 +309,10 @@
           <button class="nav-button" id="nav-settings" type="button">
             <i class="fa-solid fa-gear" aria-hidden="true"></i><span>Configurações</span>
           </button>
-          <button class="nav-button beta-hidden" id="nav-gaming-charger" type="button" hidden disabled aria-hidden="true" tabindex="-1">
-            <i class="fa-solid fa-gamepad" aria-hidden="true"></i><span>[Gaming Charger]</span><span class="sp-gc-beta-tag">BETA</span>
+          <button class="nav-button beta-hidden" id="nav-gaming-charger" type="button" hidden disabled
+            aria-hidden="true" tabindex="-1">
+            <i class="fa-solid fa-gamepad" aria-hidden="true"></i><span>[Gaming Charger]</span><span
+              class="sp-gc-beta-tag">BETA</span>
           </button>
         </div>
         <div class="nav-divider"></div>
@@ -336,7 +339,8 @@
               <button class="nav-button nav-more-item" id="nav-quick-dynamic-ad" type="button">
                 <i class="fa-solid fa-clapperboard" aria-hidden="true"></i><span>Anúncio Dinâmico</span>
               </button>
-              <button class="nav-button nav-more-item beta-hidden" id="nav-youtube-downloader" type="button" hidden disabled aria-hidden="true" tabindex="-1">
+              <button class="nav-button nav-more-item beta-hidden" id="nav-youtube-downloader" type="button" hidden
+                disabled aria-hidden="true" tabindex="-1">
                 <i class="fa-brands fa-youtube" aria-hidden="true"></i><span>Baixar vídeos do YouTube rapidamente</span>
               </button>
               <button class="nav-button beta-hidden" id="nav-help" type="button" hidden aria-hidden="true"
@@ -512,7 +516,8 @@
       </div>
       <section class="settings-content" id="settings-content" aria-label="Configurações" hidden>
         <nav class="sp-settings-tabs" id="sp-settings-tabs" role="tablist" aria-label="Categorias de configurações">
-          <button type="button" class="sp-settings-tab is-active" role="tab" aria-selected="true" data-settings-tab="interface">
+          <button type="button" class="sp-settings-tab is-active" role="tab" aria-selected="true"
+            data-settings-tab="interface">
             <i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Interface</span>
           </button>
           <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="audio">
@@ -524,7 +529,8 @@
           <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="mods">
             <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><span>Mods</span>
           </button>
-          <button type="button" class="sp-settings-tab is-plus-tab" role="tab" aria-selected="false" data-settings-tab="streampix-plus">
+          <button type="button" class="sp-settings-tab is-plus-tab" role="tab" aria-selected="false"
+            data-settings-tab="streampix-plus">
             <span class="sp-plus-logo-icon" aria-hidden="true">
               <img src="streampix-mark.png" alt="">
               <span class="sp-plus-sign">+</span>
@@ -586,71 +592,86 @@
       </section>
 
       <section class="profile-content" id="profile-settings-content" aria-label="Perfil" hidden>
-        <article class="profile-card">
-          <div class="profile-cover" role="img" aria-label="Interior amplo de uma biblioteca iluminada">
-            <span class="profile-cover-shade" aria-hidden="true"></span>
-            <span class="profile-cover-label"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Meu espaço</span>
-          </div>
-          <div class="profile-card-body">
-            <div class="profile-identity">
-              <div class="profile-photo-frame"><img id="settings-profile-avatar" src="assets/profile-avatar.svg"
-                  alt="Avatar do usuário"></div>
-              <div class="profile-identity-copy">
+        <div class="sp-profile-shell">
+          <article class="sp-profile-hero-card">
+            <div class="profile-cover sp-profile-banner" role="img" aria-label="Banner do perfil">
+              <span class="profile-cover-shade" aria-hidden="true"></span>
+              <div class="sp-profile-floating-actions">
+                <button type="button" class="sp-profile-glass-icon" id="profile-banner-fullscreen-btn"
+                  title="Visualizar fundo em tela cheia" aria-label="Visualizar fundo em tela cheia">
+                  <i class="fa-solid fa-expand" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="sp-profile-glass-pill" id="profile-banner-edit-btn"
+                  title="Editar imagem ou vídeo de fundo">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar fundo</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="sp-profile-identity-bar">
+              <div class="profile-photo-frame sp-profile-avatar-ring">
+                <img id="settings-profile-avatar" src="assets/profile-avatar.svg" alt="Avatar do usuário">
+              </div>
+              <div class="profile-identity-copy sp-profile-name-block">
                 <h2 id="settings-profile-name">—</h2>
                 <p id="settings-profile-handle">@—</p>
               </div>
-              <div class="profile-identity-actions">
-                <button class="profile-skins-soon-btn" id="profile-skins-btn" type="button" disabled
-                  aria-disabled="true" title="Personalização de Skins estará disponível em breve">
-                  <i class="fa-solid fa-palette" aria-hidden="true"></i>
-                  <span>Skins</span>
-                  <em class="sp-soon-badge">Em breve</em>
+              <button class="profile-primary-edit" id="profile-edit-open" type="button" hidden aria-hidden="true">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar perfil</span>
+              </button>
+            </div>
+          </article>
+
+          <section class="profile-bio sp-profile-about-card" aria-labelledby="profile-bio-heading">
+            <div class="sp-profile-about-head">
+              <h3 id="profile-bio-heading">Sobre</h3>
+              <div class="sp-profile-about-actions">
+                <button type="button" class="sp-profile-glass-icon" id="profile-bio-fullscreen-btn"
+                  title="Ler Sobre em tela cheia" aria-label="Ler Sobre em tela cheia">
+                  <i class="fa-solid fa-expand" aria-hidden="true"></i>
                 </button>
-                <button class="profile-primary-edit" id="profile-edit-open" type="button"><i class="fa-solid fa-pen"
-                    aria-hidden="true"></i><span>Editar perfil</span></button>
+                <button class="profile-edit-button sp-profile-glass-pill" id="profile-bio-edit" type="button"
+                  aria-label="Editar sobre">
+                  <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar sobre</span>
+                </button>
               </div>
             </div>
-            <section class="profile-bio" aria-labelledby="profile-bio-heading">
-              <div class="profile-bio-heading-row">
-                <div><span class="profile-eyebrow">SOBRE</span>
-                  <h3 id="profile-bio-heading">Biografia</h3>
-                </div><button class="profile-edit-button" id="profile-bio-edit" type="button"
-                  aria-label="Editar biografia"><i class="fa-solid fa-pen"
-                    aria-hidden="true"></i><span>Editar</span></button>
-              </div>
-              <p class="profile-bio-text" id="profile-bio-text">Nenhuma biografia adicionada.</p>
-              <form class="profile-bio-editor" id="profile-bio-form" hidden><label class="visually-hidden"
-                  for="profile-bio-input">Sua biografia</label><textarea id="profile-bio-input" maxlength="280" rows="4"
-                  placeholder="Escreva uma breve biografia..."></textarea>
-                <div class="profile-bio-editor-footer"><span id="profile-bio-count">0 / 280</span>
-                  <div><button class="profile-cancel-button" id="profile-bio-cancel"
-                      type="button">Cancelar</button><button class="profile-save-button" type="submit">Salvar</button>
-                  </div>
+            <p class="profile-bio-text sp-profile-about-text" id="profile-bio-text">Nenhuma biografia adicionada.</p>
+            <form class="profile-bio-editor" id="profile-bio-form" hidden>
+              <label class="visually-hidden" for="profile-bio-input">Sua biografia</label>
+              <textarea id="profile-bio-input" maxlength="280" rows="4"
+                placeholder="Conte um pouco sobre você, suas lives e sua comunidade..."></textarea>
+              <div class="profile-bio-editor-footer">
+                <span id="profile-bio-count">0 / 280</span>
+                <div>
+                  <button class="profile-cancel-button" id="profile-bio-cancel" type="button">Cancelar</button>
+                  <button class="profile-save-button" type="submit">Salvar</button>
                 </div>
-              </form>
-            </section>
-            <section class="profile-account-security" aria-label="Conta e segurança">
-              <div class="profile-account-security-copy">
-                <span class="profile-eyebrow">CONTA &amp; SEGURANÇA</span>
-                <p id="profile-session-email">Sessão ativa neste dispositivo.</p>
               </div>
-              <div class="profile-account-security-actions">
-                <button class="profile-sec-btn" id="profile-change-pass-btn" type="button"
-                  data-sp-change-password-trigger data-sp-auth-only hidden>
-                  <i class="fa-solid fa-key" aria-hidden="true"></i><span>Alterar senha</span>
-                </button>
-                <button class="profile-sec-btn is-danger" id="profile-logout-btn" type="button" data-sp-logout-trigger
-                  data-sp-auth-only hidden>
-                  <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
-                </button>
-                <button class="profile-sec-btn is-primary" id="profile-login-btn" type="button" data-sp-login-trigger
-                  data-sp-guest-only hidden>
-                  <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Entrar</span>
-                </button>
-              </div>
-            </section>
-          </div>
-        </article>
+            </form>
+          </section>
+
+          <section class="profile-account-security" aria-label="Conta e segurança">
+            <div class="profile-account-security-copy">
+              <span class="profile-eyebrow">CONTA &amp; SEGURANÇA</span>
+              <p id="profile-session-email">Sessão ativa neste dispositivo.</p>
+            </div>
+            <div class="profile-account-security-actions">
+              <button class="profile-sec-btn" id="profile-change-pass-btn" type="button"
+                data-sp-change-password-trigger data-sp-auth-only hidden>
+                <i class="fa-solid fa-key" aria-hidden="true"></i><span>Alterar senha</span>
+              </button>
+              <button class="profile-sec-btn is-danger" id="profile-logout-btn" type="button" data-sp-logout-trigger
+                data-sp-auth-only hidden>
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
+              </button>
+              <button class="profile-sec-btn is-primary" id="profile-login-btn" type="button" data-sp-login-trigger
+                data-sp-guest-only hidden>
+                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Entrar</span>
+              </button>
+            </div>
+          </section>
+        </div>
         <section class="profile-platforms" aria-labelledby="profile-platforms-title">
           <header class="profile-platforms-heading">
             <div><span class="profile-eyebrow">CONECTE SEUS CANAIS</span>
@@ -706,17 +727,25 @@
             hidden></div>
         </section>
       </section>
-      <section class="donation-screen-content" id="donation-screen-content" aria-label="Configurações da tela de doações" hidden>
+      <section class="donation-screen-content" id="donation-screen-content"
+        aria-label="Configurações da tela de doações" hidden>
         <header class="donation-settings-hero">
           <span class="donation-settings-mark"><i class="fa-solid fa-heart-circle-bolt" aria-hidden="true"></i></span>
-          <div><span class="donation-settings-eyebrow">EXPERIÊNCIA DO APOIADOR</span><h2>Uma página com a sua identidade</h2>
-            <p>Personalize o visual, os formatos de mensagem e os limites da sua página pública de doações.</p></div>
+          <div><span class="donation-settings-eyebrow">EXPERIÊNCIA DO APOIADOR</span>
+            <h2>Uma página com a sua identidade</h2>
+            <p>Personalize o visual, os formatos de mensagem e os limites da sua página pública de doações.</p>
+          </div>
         </header>
         <form id="donation-screen-form" class="donation-settings-grid">
           <div class="donation-settings-main">
             <section class="donation-settings-card">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon"><i class="fa-solid fa-photo-film" aria-hidden="true"></i></span>
-                <div><h3>Visual da página</h3><p>Escolha a mídia que aparece ao fundo do seu formulário.</p></div></div>
+              <div class="donation-settings-card-head"><span class="donation-settings-icon"><i
+                    class="fa-solid fa-photo-film" aria-hidden="true"></i></span>
+                <div>
+                  <h3>Visual da página</h3>
+                  <p>Escolha a mídia que aparece ao fundo do seu formulário.</p>
+                </div>
+              </div>
               <label class="donation-settings-label" for="donation-bg-mode">Imagem de fundo</label>
               <select class="donation-settings-input" id="donation-bg-mode">
                 <option value="profile-background">Fundo configurado no perfil</option>
@@ -724,50 +753,115 @@
                 <option value="custom">Imagem, GIF ou vídeo personalizado</option>
               </select>
               <div class="donation-background-custom" id="donation-background-custom" hidden>
-                <label class="donation-settings-label" for="donation-bg-url">Link de imagem, GIF, vídeo ou YouTube</label>
-                <div class="donation-bg-url-row"><input class="donation-settings-input" id="donation-bg-url" type="url" placeholder="https://…"><button class="donation-settings-upload" id="donation-bg-upload" type="button"><i class="fa-solid fa-arrow-up-from-bracket" aria-hidden="true"></i><span>Enviar</span></button><input id="donation-bg-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden></div>
-                <small class="donation-settings-hint">Arquivos de até 5 MB. Também aceita links diretos e vídeos do YouTube.</small>
+                <label class="donation-settings-label" for="donation-bg-url">Link de imagem, GIF, vídeo ou
+                  YouTube</label>
+                <div class="donation-bg-url-row"><input class="donation-settings-input" id="donation-bg-url" type="url"
+                    placeholder="https://…"><button class="donation-settings-upload" id="donation-bg-upload"
+                    type="button"><i class="fa-solid fa-arrow-up-from-bracket"
+                      aria-hidden="true"></i><span>Enviar</span></button><input id="donation-bg-file" type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" hidden></div>
+                <small class="donation-settings-hint">Arquivos de até 5 MB. Também aceita links diretos e vídeos do
+                  YouTube.</small>
                 <small class="donation-settings-hint" id="donation-bg-upload-status" role="status"></small>
               </div>
-              <div class="donation-profile-shortcuts"><button type="button" class="donation-text-link" data-open-profile="avatar"><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Editar foto no Perfil</button>
-                <button type="button" class="donation-text-link" data-open-profile="background"><i class="fa-solid fa-image" aria-hidden="true"></i>Editar fundo no Perfil</button></div>
+              <div class="donation-profile-shortcuts"><button type="button" class="donation-text-link"
+                  data-open-profile="avatar"><i class="fa-solid fa-user-pen" aria-hidden="true"></i>Editar foto no
+                  Perfil</button>
+                <button type="button" class="donation-text-link" data-open-profile="background"><i
+                    class="fa-solid fa-image" aria-hidden="true"></i>Editar fundo no Perfil</button>
+              </div>
             </section>
 
             <section class="donation-settings-card">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon is-teal"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span>
-                <div><h3>Mensagens e limites</h3><p>Escolha os formatos aceitos e ajuste o que cada mensagem pode enviar.</p></div></div>
-              <fieldset class="donation-mode-options"><legend>Formatos disponíveis</legend>
-                <label><input type="checkbox" name="donation-mode" value="text" checked><span class="donation-mode-check"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i></span><span><strong>Texto</strong><small>Mensagem escrita</small></span></label>
-                <label><input type="checkbox" name="donation-mode" value="voice" checked><span class="donation-mode-check"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span><span><strong>Áudio</strong><small>Gravação do apoiador</small></span></label>
-                <label><input type="checkbox" name="donation-mode" value="both" checked><span class="donation-mode-check"><i class="fa-solid fa-layer-group" aria-hidden="true"></i></span><span><strong>Texto + áudio</strong><small>Os dois na mesma doação</small></span></label>
+              <div class="donation-settings-card-head"><span class="donation-settings-icon is-teal"><i
+                    class="fa-solid fa-sliders" aria-hidden="true"></i></span>
+                <div>
+                  <h3>Mensagens e limites</h3>
+                  <p>Escolha os formatos aceitos e ajuste o que cada mensagem pode enviar.</p>
+                </div>
+              </div>
+              <fieldset class="donation-mode-options">
+                <legend>Formatos disponíveis</legend>
+                <label><input type="checkbox" name="donation-mode" value="text" checked><span
+                    class="donation-mode-check"><i class="fa-regular fa-comment-dots"
+                      aria-hidden="true"></i></span><span><strong>Texto</strong><small>Mensagem
+                      escrita</small></span></label>
+                <label><input type="checkbox" name="donation-mode" value="voice" checked><span
+                    class="donation-mode-check"><i class="fa-solid fa-microphone"
+                      aria-hidden="true"></i></span><span><strong>Áudio</strong><small>Gravação do
+                      apoiador</small></span></label>
+                <label><input type="checkbox" name="donation-mode" value="both" checked><span
+                    class="donation-mode-check"><i class="fa-solid fa-layer-group"
+                      aria-hidden="true"></i></span><span><strong>Texto + áudio</strong><small>Os dois na mesma
+                      doação</small></span></label>
               </fieldset>
               <div class="donation-settings-fields">
-                <label><span>Limite de texto <small>caracteres</small></span><input class="donation-settings-input" id="donation-text-limit" type="number" min="1" max="420" value="250"></label>
-                <label><span>Limite de áudio <small>segundos</small></span><input class="donation-settings-input" id="donation-voice-limit" type="number" min="1" max="45" value="45"></label>
+                <label><span>Limite de texto <small>caracteres</small></span><input class="donation-settings-input"
+                    id="donation-text-limit" type="number" min="1" max="420" value="250"></label>
+                <label><span>Limite de áudio <small>segundos</small></span><input class="donation-settings-input"
+                    id="donation-voice-limit" type="number" min="1" max="45" value="45"></label>
               </div>
             </section>
 
             <section class="donation-settings-card">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon is-gold"><i class="fa-solid fa-coins" aria-hidden="true"></i></span>
-                <div><h3>Valores mínimos</h3><p>O apoiador vê o mínimo correspondente ao formato selecionado.</p></div></div>
-              <div class="donation-settings-fields donation-price-fields">
-                <label><span>Mínimo de apoio <small>texto, áudio ou ambos</small></span><span class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-minimum" type="number" min="1" step="0.01" value="1.00"></span></label>
-                <label><span>Mínimo com áudio <small>voz ou texto + áudio</small></span><span class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-audio-minimum" type="number" min="1" step="0.01" value="5.00"></span></label>
-                <label><span>Valor da mensagem de texto <small>aplicado ao texto</small></span><span class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-text-price" type="number" min="1" step="0.01" value="1.00"></span></label>
+              <div class="donation-settings-card-head"><span class="donation-settings-icon is-gold"><i
+                    class="fa-solid fa-coins" aria-hidden="true"></i></span>
+                <div>
+                  <h3>Valores mínimos</h3>
+                  <p>O apoiador vê o mínimo correspondente ao formato selecionado.</p>
+                </div>
               </div>
-              <div class="donation-promo-note"><span><i class="fa-solid fa-tag" aria-hidden="true"></i> PROMOÇÃO AUTOMÁTICA</span><strong>Texto + áudio aplica 50% OFF no valor da mensagem escrita.</strong><small>O valor mínimo final respeita o mínimo do apoio e do áudio.</small></div>
+              <div class="donation-settings-fields donation-price-fields">
+                <label><span>Mínimo de apoio <small>texto, áudio ou ambos</small></span><span
+                    class="donation-money-input"><b>R$</b><input class="donation-settings-input" id="donation-minimum"
+                      type="number" min="1" step="0.01" value="1.00"></span></label>
+                <label><span>Mínimo com áudio <small>voz ou texto + áudio</small></span><span
+                    class="donation-money-input"><b>R$</b><input class="donation-settings-input"
+                      id="donation-audio-minimum" type="number" min="1" step="0.01" value="5.00"></span></label>
+                <label><span>Valor da mensagem de texto <small>aplicado ao texto</small></span><span
+                    class="donation-money-input"><b>R$</b><input class="donation-settings-input"
+                      id="donation-text-price" type="number" min="1" step="0.01" value="1.00"></span></label>
+              </div>
+              <div class="donation-promo-note"><span><i class="fa-solid fa-tag" aria-hidden="true"></i> PROMOÇÃO
+                  AUTOMÁTICA</span><strong>Texto + áudio aplica 50% OFF no valor da mensagem escrita.</strong><small>O
+                  valor mínimo final respeita o mínimo do apoio e do áudio.</small></div>
             </section>
 
             <section class="donation-settings-card donation-return-setting">
-              <div class="donation-settings-card-head"><span class="donation-settings-icon is-pink"><i class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i></span>
-                <div><h3>Agradecimento</h3><p>Depois do pagamento, mostre uma animação e ofereça retorno ao canal.</p></div></div>
-              <label class="donation-toggle-row"><input type="checkbox" id="donation-return-link" checked><span class="donation-toggle" aria-hidden="true"></span><span><strong>Mostrar botão “Voltar ao canal”</strong><small>O link usa o canal público principal configurado no seu Perfil.</small></span></label>
+              <div class="donation-settings-card-head"><span class="donation-settings-icon is-pink"><i
+                    class="fa-solid fa-arrow-rotate-left" aria-hidden="true"></i></span>
+                <div>
+                  <h3>Agradecimento</h3>
+                  <p>Depois do pagamento, mostre uma animação e ofereça retorno ao canal.</p>
+                </div>
+              </div>
+              <label class="donation-toggle-row"><input type="checkbox" id="donation-return-link" checked><span
+                  class="donation-toggle" aria-hidden="true"></span><span><strong>Mostrar botão “Voltar ao
+                    canal”</strong><small>O link usa o canal público principal configurado no seu
+                    Perfil.</small></span></label>
             </section>
-            <div class="donation-settings-footer"><span id="donation-settings-status" role="status">Configurações salvas na sua conta.</span><button class="donation-save-button" type="submit"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Salvar alterações</button></div>
+            <div class="donation-settings-footer"><span id="donation-settings-status" role="status">Configurações salvas
+                na sua conta.</span><button class="donation-save-button" type="submit"><i
+                  class="fa-solid fa-floppy-disk" aria-hidden="true"></i>Salvar alterações</button></div>
           </div>
           <aside class="donation-settings-preview">
-            <div class="donation-preview-top"><span class="donation-preview-live"><i aria-hidden="true"></i> PRÉVIA</span><span>PAINEL DO APOIADOR</span></div>
-            <div class="donation-preview-card" id="donation-preview-card"><div class="donation-preview-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></div><span class="donation-preview-handle">@seucanal</span><h3>Envie seu apoio</h3><p>Sua mensagem pode aparecer na live.</p><div class="donation-preview-choice" data-preview-mode="text"><i class="fa-regular fa-comment-dots" aria-hidden="true"></i> Texto <small>até 250 caracteres</small></div><div class="donation-preview-choice" data-preview-mode="voice"><i class="fa-solid fa-microphone" aria-hidden="true"></i> Áudio <small>até 45 segundos</small></div><div class="donation-preview-choice" data-preview-mode="both"><i class="fa-solid fa-layer-group" aria-hidden="true"></i> Texto + áudio <small>50% OFF</small></div><div class="donation-preview-amount">A partir de <strong>R$ 1,00</strong></div><div class="donation-preview-button">Apoiar agora <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></div></div>
+            <div class="donation-preview-top"><span class="donation-preview-live"><i aria-hidden="true"></i>
+                PRÉVIA</span><span>PAINEL DO APOIADOR</span></div>
+            <div class="donation-preview-card" id="donation-preview-card">
+              <div class="donation-preview-avatar"><i class="fa-solid fa-user" aria-hidden="true"></i></div><span
+                class="donation-preview-handle">@seucanal</span>
+              <h3>Envie seu apoio</h3>
+              <p>Sua mensagem pode aparecer na live.</p>
+              <div class="donation-preview-choice" data-preview-mode="text"><i class="fa-regular fa-comment-dots"
+                  aria-hidden="true"></i> Texto <small>até 250 caracteres</small></div>
+              <div class="donation-preview-choice" data-preview-mode="voice"><i class="fa-solid fa-microphone"
+                  aria-hidden="true"></i> Áudio <small>até 45 segundos</small></div>
+              <div class="donation-preview-choice" data-preview-mode="both"><i class="fa-solid fa-layer-group"
+                  aria-hidden="true"></i> Texto + áudio <small>50% OFF</small></div>
+              <div class="donation-preview-amount">A partir de <strong>R$ 1,00</strong></div>
+              <div class="donation-preview-button">Apoiar agora <i class="fa-solid fa-arrow-right"
+                  aria-hidden="true"></i></div>
+            </div>
             <p class="donation-preview-caption">A prévia ajuda você a visualizar a experiência do apoiador.</p>
           </aside>
         </form>
@@ -1114,155 +1208,163 @@
       </div>
       <section class="withdraw-content" aria-label="Sacar dinheiro" hidden>
         <div class="withdraw-split-layout">
-        <div class="withdraw-empty-container">
-          <div class="withdraw-summary">
-            <span class="withdraw-balance-label">Saldo da conta</span>
-            <div class="withdraw-balance-row">
-              <strong class="withdraw-balance metric-value">R$0,00</strong>
-              <div class="sp-withdraw-actions">
-                <button class="sp-pix-withdraw-btn" id="withdraw-pix-deposit" type="button"><i class="fa-brands fa-pix"
-                    aria-hidden="true"></i><span>Depositar via PIX</span></button>
-                <button class="withdraw-history" type="button"><i class="fa-regular fa-clock"
-                    aria-hidden="true"></i>Histórico</button>
+          <div class="withdraw-empty-container">
+            <div class="withdraw-summary">
+              <span class="withdraw-balance-label">Saldo da conta</span>
+              <div class="withdraw-balance-row">
+                <strong class="withdraw-balance metric-value">R$0,00</strong>
+                <div class="sp-withdraw-actions">
+                  <button class="sp-pix-withdraw-btn" id="withdraw-pix-deposit" type="button"><i
+                      class="fa-brands fa-pix" aria-hidden="true"></i><span>Depositar via PIX</span></button>
+                  <button class="withdraw-history" type="button"><i class="fa-regular fa-clock"
+                      aria-hidden="true"></i>Histórico</button>
+                </div>
               </div>
             </div>
-          </div>
-          <div class="withdraw-instant-active-banner" id="withdraw-instant-active-banner" hidden>
-            <div class="withdraw-instant-active-copy">
-              <span class="withdraw-instant-badge"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Repasse Rápido Ativo</span>
-              <strong id="withdraw-instant-active-key">Todas as donates estão indo direto para sua chave PIX.</strong>
-              <small>Toda donate recebida é enviada diretamente para esta chave PIX rapidamente. (Taxas de serviço se aplicam).</small>
-            </div>
-            <button type="button" class="withdraw-instant-disable-btn" id="withdraw-instant-disable-btn">
-              <i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar repasse
-            </button>
-          </div>
-          <section class="withdraw-methods" aria-labelledby="withdraw-methods-title">
-            <div class="withdraw-section-head">
-              <h2 id="withdraw-methods-title">1. Método de retirada</h2>
-              <span class="withdraw-method-pill-only">Somente PIX inicialmente</span>
-            </div>
-            <div class="withdraw-method-list" role="group" aria-label="Métodos de retirada">
-              <button class="withdraw-method is-pix-only" type="button" data-withdraw-method="pix" aria-pressed="false">
-                <span class="withdraw-method-icon withdraw-method-icon-pix"><img src="assets/pix-icon.svg"
-                    alt=""></span>
-                <span class="withdraw-method-copy"><strong>PIX</strong><small>Chave CPF, telefone, e-mail ou
-                    aleatória · Liquidação direta</small></span>
-                <i class="fa-solid fa-check withdraw-method-check" aria-hidden="true"></i>
+            <div class="withdraw-instant-active-banner" id="withdraw-instant-active-banner" hidden>
+              <div class="withdraw-instant-active-copy">
+                <span class="withdraw-instant-badge"><i class="fa-solid fa-bolt" aria-hidden="true"></i> Repasse Rápido
+                  Ativo</span>
+                <strong id="withdraw-instant-active-key">Todas as donates estão indo direto para sua chave PIX.</strong>
+                <small>Toda donate recebida é enviada diretamente para esta chave PIX rapidamente. (Taxas de serviço se
+                  aplicam).</small>
+              </div>
+              <button type="button" class="withdraw-instant-disable-btn" id="withdraw-instant-disable-btn">
+                <i class="fa-solid fa-xmark" aria-hidden="true"></i> Cancelar repasse
               </button>
             </div>
-          </section>
-          <form class="withdraw-form" id="withdraw-form" hidden>
-            <section class="withdraw-detail-panel" id="withdraw-paypal-fields" aria-labelledby="withdraw-paypal-title"
-              hidden>
-              <h3 id="withdraw-paypal-title">Dados para retirada via PayPal</h3>
-              <div class="withdraw-field-grid">
-                <label class="withdraw-field withdraw-field-wide" for="withdraw-paypal-email">E-mail do PayPal
-                  <input id="withdraw-paypal-email" name="paypalEmail" type="email" autocomplete="email"
-                    placeholder="voce@exemplo.com" required disabled>
-                </label>
-                <label class="withdraw-field" for="withdraw-document">CPF ou CNPJ
-                  <input id="withdraw-document" name="document" type="text" inputmode="numeric" autocomplete="off"
-                    maxlength="18" placeholder="000.000.000-00 ou 00.000.000/0000-00" required disabled>
-                </label>
-                <label class="withdraw-field" for="withdraw-birthdate">Data de nascimento
-                  <input id="withdraw-birthdate" name="birthdate" type="text" inputmode="numeric" autocomplete="bday"
-                    maxlength="10" placeholder="DD/MM/AAAA" pattern="\d{2}/\d{2}/\d{4}" required disabled>
-                </label>
+            <section class="withdraw-methods" aria-labelledby="withdraw-methods-title">
+              <div class="withdraw-section-head">
+                <h2 id="withdraw-methods-title">1. Método de retirada</h2>
+                <span class="withdraw-method-pill-only">Somente PIX inicialmente</span>
+              </div>
+              <div class="withdraw-method-list" role="group" aria-label="Métodos de retirada">
+                <button class="withdraw-method is-pix-only" type="button" data-withdraw-method="pix"
+                  aria-pressed="false">
+                  <span class="withdraw-method-icon withdraw-method-icon-pix"><img src="assets/pix-icon.svg"
+                      alt=""></span>
+                  <span class="withdraw-method-copy"><strong>PIX</strong><small>Chave CPF, telefone, e-mail ou
+                      aleatória · Liquidação direta</small></span>
+                  <i class="fa-solid fa-check withdraw-method-check" aria-hidden="true"></i>
+                </button>
               </div>
             </section>
-            <section class="withdraw-detail-panel" id="withdraw-pix-fields" aria-labelledby="withdraw-pix-title" hidden>
-              <h3 id="withdraw-pix-title">2. Dados da sua chave PIX</h3>
-              <div class="withdraw-field-grid withdraw-pix-grid">
-                <label class="withdraw-field" for="withdraw-pix-type">Tipo de chave PIX
-                  <select id="withdraw-pix-type" name="pixType" required disabled>
-                    <option value="cpf">CPF</option>
-                    <option value="phone">Telefone</option>
-                    <option value="email">E-mail</option>
-                    <option value="random">Chave aleatória</option>
-                  </select>
-                </label>
-                <label class="withdraw-field" id="withdraw-pix-key-label" for="withdraw-pix-key">Chave PIX (CPF)
-                  <input id="withdraw-pix-key" name="pixKey" type="text" autocomplete="off"
-                    placeholder="Digite o CPF do titular" required disabled>
-                </label>
-              </div>
-              <div class="withdraw-instant-card" id="withdraw-instant-payout-card">
-                <label class="withdraw-instant-toggle-row" for="withdraw-instant-payout-toggle">
-                  <input type="checkbox" id="withdraw-instant-payout-toggle">
-                  <span class="withdraw-instant-toggle-copy">
-                    <strong><i class="fa-solid fa-bolt" aria-hidden="true"></i> Receber todas as donates rapidamente nessa chave</strong>
-                    <small>Ative o repasse automático direto para a chave PIX informada acima.</small>
-                  </span>
-                </label>
-                <div class="withdraw-instant-confirm" id="withdraw-instant-confirm-box" hidden>
-                  <p class="withdraw-instant-warning">
-                    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-                    <span>Toda donate recebida, será enviada diretamente para essa chave PIX rapidamente. <strong>(Taxas de serviço se aplicam).</strong></span>
-                  </p>
-                  <p class="withdraw-instant-feedback" id="withdraw-instant-feedback" hidden></p>
-                  <div class="withdraw-instant-confirm-actions">
-                    <button type="button" class="withdraw-instant-cancel-btn" id="withdraw-instant-cancel-pending-btn">Cancelar</button>
-                    <button type="button" class="withdraw-instant-save-btn" id="withdraw-instant-confirm-btn">
-                      <i class="fa-solid fa-check" aria-hidden="true"></i> Confirmar e salvar
-                    </button>
+            <form class="withdraw-form" id="withdraw-form" hidden>
+              <section class="withdraw-detail-panel" id="withdraw-paypal-fields" aria-labelledby="withdraw-paypal-title"
+                hidden>
+                <h3 id="withdraw-paypal-title">Dados para retirada via PayPal</h3>
+                <div class="withdraw-field-grid">
+                  <label class="withdraw-field withdraw-field-wide" for="withdraw-paypal-email">E-mail do PayPal
+                    <input id="withdraw-paypal-email" name="paypalEmail" type="email" autocomplete="email"
+                      placeholder="voce@exemplo.com" required disabled>
+                  </label>
+                  <label class="withdraw-field" for="withdraw-document">CPF ou CNPJ
+                    <input id="withdraw-document" name="document" type="text" inputmode="numeric" autocomplete="off"
+                      maxlength="18" placeholder="000.000.000-00 ou 00.000.000/0000-00" required disabled>
+                  </label>
+                  <label class="withdraw-field" for="withdraw-birthdate">Data de nascimento
+                    <input id="withdraw-birthdate" name="birthdate" type="text" inputmode="numeric" autocomplete="bday"
+                      maxlength="10" placeholder="DD/MM/AAAA" pattern="\d{2}/\d{2}/\d{4}" required disabled>
+                  </label>
+                </div>
+              </section>
+              <section class="withdraw-detail-panel" id="withdraw-pix-fields" aria-labelledby="withdraw-pix-title"
+                hidden>
+                <h3 id="withdraw-pix-title">2. Dados da sua chave PIX</h3>
+                <div class="withdraw-field-grid withdraw-pix-grid">
+                  <label class="withdraw-field" for="withdraw-pix-type">Tipo de chave PIX
+                    <select id="withdraw-pix-type" name="pixType" required disabled>
+                      <option value="cpf">CPF</option>
+                      <option value="phone">Telefone</option>
+                      <option value="email">E-mail</option>
+                      <option value="random">Chave aleatória</option>
+                    </select>
+                  </label>
+                  <label class="withdraw-field" id="withdraw-pix-key-label" for="withdraw-pix-key">Chave PIX (CPF)
+                    <input id="withdraw-pix-key" name="pixKey" type="text" autocomplete="off"
+                      placeholder="Digite o CPF do titular" required disabled>
+                  </label>
+                </div>
+                <div class="withdraw-instant-card" id="withdraw-instant-payout-card">
+                  <label class="withdraw-instant-toggle-row" for="withdraw-instant-payout-toggle">
+                    <input type="checkbox" id="withdraw-instant-payout-toggle">
+                    <span class="withdraw-instant-toggle-copy">
+                      <strong><i class="fa-solid fa-bolt" aria-hidden="true"></i> Receber todas as donates rapidamente
+                        nessa chave</strong>
+                      <small>Ative o repasse automático direto para a chave PIX informada acima.</small>
+                    </span>
+                  </label>
+                  <div class="withdraw-instant-confirm" id="withdraw-instant-confirm-box" hidden>
+                    <p class="withdraw-instant-warning">
+                      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+                      <span>Toda donate recebida, será enviada diretamente para essa chave PIX rapidamente.
+                        <strong>(Taxas de serviço se aplicam).</strong></span>
+                    </p>
+                    <p class="withdraw-instant-feedback" id="withdraw-instant-feedback" hidden></p>
+                    <div class="withdraw-instant-confirm-actions">
+                      <button type="button" class="withdraw-instant-cancel-btn"
+                        id="withdraw-instant-cancel-pending-btn">Cancelar</button>
+                      <button type="button" class="withdraw-instant-save-btn" id="withdraw-instant-confirm-btn">
+                        <i class="fa-solid fa-check" aria-hidden="true"></i> Confirmar e salvar
+                      </button>
+                    </div>
                   </div>
                 </div>
+              </section>
+              <div class="withdraw-submit-row">
+                <button class="withdraw-submit" id="withdraw-continue" type="submit"><span>Continuar para o
+                    valor</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
               </div>
-            </section>
-            <div class="withdraw-submit-row">
-              <button class="withdraw-submit" id="withdraw-continue" type="submit"><span>Continuar para o valor</span><i
-                  class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+              <section class="withdraw-detail-panel withdraw-amount-step" id="withdraw-amount-step"
+                aria-labelledby="withdraw-amount-title" hidden>
+                <div class="withdraw-amount-heading">
+                  <div>
+                    <h3 id="withdraw-amount-title">Quanto deseja sacar?</h3>
+                    <p class="withdraw-method-summary">Método: <strong id="withdraw-selected-method">—</strong></p>
+                    <p class="withdraw-available-copy">Disponível para saque: <strong id="withdraw-available-balance"
+                        class="metric-value">R$0,00</strong></p>
+                  </div>
+                  <button class="withdraw-edit-details" id="withdraw-edit-details" type="button"><i
+                      class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Voltar aos dados</span></button>
+                </div>
+                <label class="withdraw-field withdraw-amount-field" for="withdraw-amount">Valor do saque
+                  <span class="withdraw-amount-control"><span aria-hidden="true">R$</span><input id="withdraw-amount"
+                      class="withdraw-amount-input" name="withdrawAmount" type="number" inputmode="decimal" min="1"
+                      max="0" step="0.01" placeholder="0,00" required disabled></span>
+                </label>
+                <p class="withdraw-amount-note" id="withdraw-amount-note">O valor mínimo para saque é R$ 1,00.</p>
+                <div class="withdraw-policy-notice" id="withdraw-policy-notice" role="note">
+                  <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                  <div>
+                    <strong>Prazo de liquidação PIX:</strong> pode levar até <strong>1 dia útil</strong> para o PIX cair
+                    na sua conta após a solicitação.
+                    <span>Consulte nossos <button type="button" class="withdraw-inline-link" data-open-terms="1">Termos
+                        de
+                        Uso</button>, ou abra um ticket em nosso <a class="withdraw-inline-link is-discord"
+                        href="https://discord.gg/NVTPPpkeCD" target="_blank" rel="noopener noreferrer"><i
+                          class="fa-brands fa-discord" aria-hidden="true"></i> Discord</a>.</span>
+                  </div>
+                </div>
+                <p class="withdraw-form-status" id="withdraw-form-status" role="status" aria-live="polite" hidden></p>
+                <div class="withdraw-submit-row withdraw-final-actions">
+                  <button class="withdraw-submit" id="withdraw-final-submit" type="submit" disabled><span>Solicitar
+                      Saque</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+                </div>
+              </section>
+            </form>
+            <div class="withdraw-success-card" id="withdraw-success-card" role="status" aria-live="polite" hidden></div>
+            <div class="withdraw-support-strip">
+              <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+              <span>Saques via PIX ficam como <strong class="is-pending-text">Pendente</strong> no extrato e podem levar
+                até <strong>1 dia útil</strong> para cair. Consulte nossos <button type="button"
+                  class="withdraw-inline-link" data-open-terms="1">Termos de Uso</button>, ou abra um ticket em nosso <a
+                  class="withdraw-inline-link is-discord" href="https://discord.gg/NVTPPpkeCD" target="_blank"
+                  rel="noopener noreferrer"><i class="fa-brands fa-discord" aria-hidden="true"></i> Discord</a>.</span>
             </div>
-            <section class="withdraw-detail-panel withdraw-amount-step" id="withdraw-amount-step"
-              aria-labelledby="withdraw-amount-title" hidden>
-              <div class="withdraw-amount-heading">
-                <div>
-                  <h3 id="withdraw-amount-title">Quanto deseja sacar?</h3>
-                  <p class="withdraw-method-summary">Método: <strong id="withdraw-selected-method">—</strong></p>
-                  <p class="withdraw-available-copy">Disponível para saque: <strong id="withdraw-available-balance"
-                      class="metric-value">R$0,00</strong></p>
-                </div>
-                <button class="withdraw-edit-details" id="withdraw-edit-details" type="button"><i
-                    class="fa-solid fa-arrow-left" aria-hidden="true"></i><span>Voltar aos dados</span></button>
-              </div>
-              <label class="withdraw-field withdraw-amount-field" for="withdraw-amount">Valor do saque
-                <span class="withdraw-amount-control"><span aria-hidden="true">R$</span><input id="withdraw-amount"
-                    class="withdraw-amount-input" name="withdrawAmount" type="number" inputmode="decimal" min="1"
-                    max="0" step="0.01" placeholder="0,00" required disabled></span>
-              </label>
-              <p class="withdraw-amount-note" id="withdraw-amount-note">O valor mínimo para saque é R$ 1,00.</p>
-              <div class="withdraw-policy-notice" id="withdraw-policy-notice" role="note">
-                <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                <div>
-                  <strong>Prazo de liquidação PIX:</strong> pode levar até <strong>1 dia útil</strong> para o PIX cair
-                  na sua conta após a solicitação.
-                  <span>Consulte nossos <button type="button" class="withdraw-inline-link" data-open-terms="1">Termos de
-                      Uso</button>, ou abra um ticket em nosso <a class="withdraw-inline-link is-discord"
-                      href="https://discord.gg/NVTPPpkeCD" target="_blank" rel="noopener noreferrer"><i
-                        class="fa-brands fa-discord" aria-hidden="true"></i> Discord</a>.</span>
-                </div>
-              </div>
-              <p class="withdraw-form-status" id="withdraw-form-status" role="status" aria-live="polite" hidden></p>
-              <div class="withdraw-submit-row withdraw-final-actions">
-                <button class="withdraw-submit" id="withdraw-final-submit" type="submit" disabled><span>Solicitar
-                    Saque</span><i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
-              </div>
-            </section>
-          </form>
-          <div class="withdraw-success-card" id="withdraw-success-card" role="status" aria-live="polite" hidden></div>
-          <div class="withdraw-support-strip">
-            <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
-            <span>Saques via PIX ficam como <strong class="is-pending-text">Pendente</strong> no extrato e podem levar
-              até <strong>1 dia útil</strong> para cair. Consulte nossos <button type="button"
-                class="withdraw-inline-link" data-open-terms="1">Termos de Uso</button>, ou abra um ticket em nosso <a
-                class="withdraw-inline-link is-discord" href="https://discord.gg/NVTPPpkeCD" target="_blank"
-                rel="noopener noreferrer"><i class="fa-brands fa-discord" aria-hidden="true"></i> Discord</a>.</span>
           </div>
-        </div>
-        <aside class="withdraw-split-media" aria-hidden="true">
-          <img src="assets/pix-glass-hero.webp" alt="" loading="lazy">
-        </aside>
+          <aside class="withdraw-split-media" aria-hidden="true">
+            <img src="assets/pix-glass-hero.webp" alt="" loading="lazy">
+          </aside>
         </div>
       </section>
       <section class="statement-content" aria-label="Extrato" hidden>
@@ -1515,7 +1617,8 @@
                   </button>
                   <input type="file" id="alert-sound-upload-input" accept="audio/*,.mp3,.wav,.ogg,.m4a" hidden>
                 </div>
-                <div id="alert-sound-custom-status" style="font-size:11.5px;color:var(--sp-text-2);width:100%;" hidden></div>
+                <div id="alert-sound-custom-status" style="font-size:11.5px;color:var(--sp-text-2);width:100%;" hidden>
+                </div>
               </div>
             </div>
 
@@ -2079,7 +2182,8 @@
                 </div>
                 <div class="qrcode-preview-stage" id="qrcode-preview-stage">
                   <article class="qrcode-preview-card is-livepix-card" id="qrcode-preview-card">
-                    <span class="qrcode-preview-url" id="qrcode-preview-url">streampix.investechsoftwares.com/@seucanal</span>
+                    <span class="qrcode-preview-url"
+                      id="qrcode-preview-url">streampix.investechsoftwares.com/@seucanal</span>
                     <div class="qrcode-image-wrap">
                       <div id="qrcode-live-svg" class="qrcode-live-svg"></div>
                     </div>

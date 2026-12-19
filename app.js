@@ -8396,12 +8396,21 @@ profileEditForm.addEventListener("submit", async (event) => {
 
     const spotlight = document.createElement("div");
     spotlight.className = `sp-ios-ctx-spotlight is-media ${kind === "avatar" ? "is-avatar" : "is-banner"}`;
-    const clampedTop = Math.max(16, Math.min(window.innerHeight - 230, rect.top));
-    const clampedLeft = Math.max(14, Math.min(window.innerWidth - rect.width - 14, rect.left));
+    const padX = 20;
+    const spotWidth = kind === "avatar"
+      ? Math.min(132, Math.max(96, rect.width))
+      : Math.min(window.innerWidth - padX * 2, Math.min(rect.width, 820));
+    const spotHeight = kind === "avatar"
+      ? spotWidth
+      : Math.min(200, Math.max(130, rect.height));
+    const clampedTop = Math.max(24, Math.min(window.innerHeight - spotHeight - 190, rect.top));
+    const clampedLeft = kind === "banner"
+      ? Math.max(padX, Math.min(window.innerWidth - spotWidth - padX, (window.innerWidth - spotWidth) / 2))
+      : Math.max(padX, Math.min(window.innerWidth - spotWidth - padX, rect.left));
     spotlight.style.top = `${clampedTop}px`;
     spotlight.style.left = `${clampedLeft}px`;
-    spotlight.style.width = `${Math.min(window.innerWidth - 28, rect.width)}px`;
-    spotlight.style.height = `${Math.min(240, rect.height)}px`;
+    spotlight.style.width = `${spotWidth}px`;
+    spotlight.style.height = `${spotHeight}px`;
 
     if (kind === "avatar") {
       spotlight.innerHTML = isVideo
@@ -8414,15 +8423,15 @@ profileEditForm.addEventListener("submit", async (event) => {
         : computedBg;
       spotlight.style.backgroundSize = "cover";
       spotlight.style.backgroundPosition = "center";
-      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span><span class="profile-cover-label"><i class="fa-solid fa-image" aria-hidden="true"></i> Banner do perfil</span>`;
+      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span>`;
     }
 
     const menu = document.createElement("div");
     menu.className = "sp-ios-ctx-menu";
     const menuWidth = 236;
-    const spotBottom = clampedTop + Math.min(240, rect.height);
+    const spotBottom = clampedTop + spotHeight;
     const showAbove = spotBottom + 172 > window.innerHeight;
-    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - menuWidth - 14, clampedLeft + (kind === "banner" ? 16 : 0)))}px`;
+    menu.style.left = `${Math.max(16, Math.min(window.innerWidth - menuWidth - 16, clampedLeft + (kind === "banner" ? 8 : 0)))}px`;
     if (showAbove) {
       menu.style.bottom = `${Math.max(16, window.innerHeight - clampedTop + 14)}px`;
       menu.style.transformOrigin = "bottom left";
@@ -8483,10 +8492,46 @@ profileEditForm.addEventListener("submit", async (event) => {
     coverEl.classList.add("is-interactive-media");
     coverEl.title = "Clique para visualizar, editar ou remover o banner";
     coverEl.addEventListener("click", (e) => {
+      if (e.target.closest(".sp-profile-floating-actions")) return;
       e.stopPropagation();
       openProfileIosContextMenu("banner", coverEl);
     });
   }
+
+  document.querySelector("#profile-banner-fullscreen-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const src = getActiveMediaSrc("banner");
+    const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(src) || src.startsWith("data:video/");
+    openMediaLightbox(src, "Banner do perfil", isVid);
+  });
+  document.querySelector("#profile-banner-edit-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    profileEditOpen?.click();
+    setTimeout(() => profileBgDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 120);
+  });
+  document.querySelector("#profile-bio-fullscreen-btn")?.addEventListener("click", () => {
+    const bioTxt = document.querySelector("#profile-bio-text")?.textContent?.trim() || "Nenhuma biografia adicionada.";
+    const nameTxt = document.querySelector("#settings-profile-name")?.textContent?.trim() || "Sobre";
+    document.getElementById("sp-ios-lightbox")?.remove();
+    const box = document.createElement("div");
+    box.id = "sp-ios-lightbox";
+    box.className = "sp-ios-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = `
+      <div class="sp-ios-lightbox-head">
+        <span>Sobre · ${nameTxt.replace(/</g, "&lt;")}</span>
+        <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sp-ios-lightbox-stage">
+        <div class="sp-ios-lightbox-text-card">${bioTxt.replace(/</g, "&lt;")}</div>
+      </div>
+    `;
+    const close = () => { box.classList.remove("is-open"); setTimeout(() => box.remove(), 220); };
+    box.addEventListener("click", (ev) => { if (ev.target === box || ev.target.closest(".sp-ios-lightbox-close")) close(); });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add("is-open"));
+  });
 })();
 
 const donationScreenForm = document.querySelector("#donation-screen-form");
@@ -9037,12 +9082,21 @@ profileConnectForm.addEventListener("submit", (event) => {
 
     const spotlight = document.createElement("div");
     spotlight.className = `sp-ios-ctx-spotlight is-media ${kind === "avatar" ? "is-avatar" : "is-banner"}`;
-    const clampedTop = Math.max(16, Math.min(window.innerHeight - 230, rect.top));
-    const clampedLeft = Math.max(14, Math.min(window.innerWidth - rect.width - 14, rect.left));
+    const padX = 20;
+    const spotWidth = kind === "avatar"
+      ? Math.min(132, Math.max(96, rect.width))
+      : Math.min(window.innerWidth - padX * 2, Math.min(rect.width, 820));
+    const spotHeight = kind === "avatar"
+      ? spotWidth
+      : Math.min(200, Math.max(130, rect.height));
+    const clampedTop = Math.max(24, Math.min(window.innerHeight - spotHeight - 190, rect.top));
+    const clampedLeft = kind === "banner"
+      ? Math.max(padX, Math.min(window.innerWidth - spotWidth - padX, (window.innerWidth - spotWidth) / 2))
+      : Math.max(padX, Math.min(window.innerWidth - spotWidth - padX, rect.left));
     spotlight.style.top = `${clampedTop}px`;
     spotlight.style.left = `${clampedLeft}px`;
-    spotlight.style.width = `${Math.min(window.innerWidth - 28, rect.width)}px`;
-    spotlight.style.height = `${Math.min(240, rect.height)}px`;
+    spotlight.style.width = `${spotWidth}px`;
+    spotlight.style.height = `${spotHeight}px`;
 
     if (kind === "avatar") {
       spotlight.innerHTML = isVideo
@@ -9055,15 +9109,15 @@ profileConnectForm.addEventListener("submit", (event) => {
         : computedBg;
       spotlight.style.backgroundSize = "cover";
       spotlight.style.backgroundPosition = "center";
-      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span><span class="profile-cover-label"><i class="fa-solid fa-image" aria-hidden="true"></i> Banner do perfil</span>`;
+      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span>`;
     }
 
     const menu = document.createElement("div");
     menu.className = "sp-ios-ctx-menu";
     const menuWidth = 236;
-    const spotBottom = clampedTop + Math.min(240, rect.height);
+    const spotBottom = clampedTop + spotHeight;
     const showAbove = spotBottom + 172 > window.innerHeight;
-    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - menuWidth - 14, clampedLeft + (kind === "banner" ? 16 : 0)))}px`;
+    menu.style.left = `${Math.max(16, Math.min(window.innerWidth - menuWidth - 16, clampedLeft + (kind === "banner" ? 8 : 0)))}px`;
     if (showAbove) {
       menu.style.bottom = `${Math.max(16, window.innerHeight - clampedTop + 14)}px`;
       menu.style.transformOrigin = "bottom left";
@@ -9124,10 +9178,46 @@ profileConnectForm.addEventListener("submit", (event) => {
     coverEl.classList.add("is-interactive-media");
     coverEl.title = "Clique para visualizar, editar ou remover o banner";
     coverEl.addEventListener("click", (e) => {
+      if (e.target.closest(".sp-profile-floating-actions")) return;
       e.stopPropagation();
       openProfileIosContextMenu("banner", coverEl);
     });
   }
+
+  document.querySelector("#profile-banner-fullscreen-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const src = getActiveMediaSrc("banner");
+    const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(src) || src.startsWith("data:video/");
+    openMediaLightbox(src, "Banner do perfil", isVid);
+  });
+  document.querySelector("#profile-banner-edit-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    profileEditOpen?.click();
+    setTimeout(() => profileBgDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 120);
+  });
+  document.querySelector("#profile-bio-fullscreen-btn")?.addEventListener("click", () => {
+    const bioTxt = document.querySelector("#profile-bio-text")?.textContent?.trim() || "Nenhuma biografia adicionada.";
+    const nameTxt = document.querySelector("#settings-profile-name")?.textContent?.trim() || "Sobre";
+    document.getElementById("sp-ios-lightbox")?.remove();
+    const box = document.createElement("div");
+    box.id = "sp-ios-lightbox";
+    box.className = "sp-ios-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = `
+      <div class="sp-ios-lightbox-head">
+        <span>Sobre · ${nameTxt.replace(/</g, "&lt;")}</span>
+        <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sp-ios-lightbox-stage">
+        <div class="sp-ios-lightbox-text-card">${bioTxt.replace(/</g, "&lt;")}</div>
+      </div>
+    `;
+    const close = () => { box.classList.remove("is-open"); setTimeout(() => box.remove(), 220); };
+    box.addEventListener("click", (ev) => { if (ev.target === box || ev.target.closest(".sp-ios-lightbox-close")) close(); });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add("is-open"));
+  });
 })();
 
 profileCustomLinks.addEventListener("click", (event) => {
@@ -9315,12 +9405,21 @@ profileDeleteConfirm.addEventListener("click", () => {
 
     const spotlight = document.createElement("div");
     spotlight.className = `sp-ios-ctx-spotlight is-media ${kind === "avatar" ? "is-avatar" : "is-banner"}`;
-    const clampedTop = Math.max(16, Math.min(window.innerHeight - 230, rect.top));
-    const clampedLeft = Math.max(14, Math.min(window.innerWidth - rect.width - 14, rect.left));
+    const padX = 20;
+    const spotWidth = kind === "avatar"
+      ? Math.min(132, Math.max(96, rect.width))
+      : Math.min(window.innerWidth - padX * 2, Math.min(rect.width, 820));
+    const spotHeight = kind === "avatar"
+      ? spotWidth
+      : Math.min(200, Math.max(130, rect.height));
+    const clampedTop = Math.max(24, Math.min(window.innerHeight - spotHeight - 190, rect.top));
+    const clampedLeft = kind === "banner"
+      ? Math.max(padX, Math.min(window.innerWidth - spotWidth - padX, (window.innerWidth - spotWidth) / 2))
+      : Math.max(padX, Math.min(window.innerWidth - spotWidth - padX, rect.left));
     spotlight.style.top = `${clampedTop}px`;
     spotlight.style.left = `${clampedLeft}px`;
-    spotlight.style.width = `${Math.min(window.innerWidth - 28, rect.width)}px`;
-    spotlight.style.height = `${Math.min(240, rect.height)}px`;
+    spotlight.style.width = `${spotWidth}px`;
+    spotlight.style.height = `${spotHeight}px`;
 
     if (kind === "avatar") {
       spotlight.innerHTML = isVideo
@@ -9333,15 +9432,15 @@ profileDeleteConfirm.addEventListener("click", () => {
         : computedBg;
       spotlight.style.backgroundSize = "cover";
       spotlight.style.backgroundPosition = "center";
-      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span><span class="profile-cover-label"><i class="fa-solid fa-image" aria-hidden="true"></i> Banner do perfil</span>`;
+      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span>`;
     }
 
     const menu = document.createElement("div");
     menu.className = "sp-ios-ctx-menu";
     const menuWidth = 236;
-    const spotBottom = clampedTop + Math.min(240, rect.height);
+    const spotBottom = clampedTop + spotHeight;
     const showAbove = spotBottom + 172 > window.innerHeight;
-    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - menuWidth - 14, clampedLeft + (kind === "banner" ? 16 : 0)))}px`;
+    menu.style.left = `${Math.max(16, Math.min(window.innerWidth - menuWidth - 16, clampedLeft + (kind === "banner" ? 8 : 0)))}px`;
     if (showAbove) {
       menu.style.bottom = `${Math.max(16, window.innerHeight - clampedTop + 14)}px`;
       menu.style.transformOrigin = "bottom left";
@@ -9402,10 +9501,46 @@ profileDeleteConfirm.addEventListener("click", () => {
     coverEl.classList.add("is-interactive-media");
     coverEl.title = "Clique para visualizar, editar ou remover o banner";
     coverEl.addEventListener("click", (e) => {
+      if (e.target.closest(".sp-profile-floating-actions")) return;
       e.stopPropagation();
       openProfileIosContextMenu("banner", coverEl);
     });
   }
+
+  document.querySelector("#profile-banner-fullscreen-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const src = getActiveMediaSrc("banner");
+    const isVid = /\.(mp4|webm|mov)(\?|$)/i.test(src) || src.startsWith("data:video/");
+    openMediaLightbox(src, "Banner do perfil", isVid);
+  });
+  document.querySelector("#profile-banner-edit-btn")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    profileEditOpen?.click();
+    setTimeout(() => profileBgDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 120);
+  });
+  document.querySelector("#profile-bio-fullscreen-btn")?.addEventListener("click", () => {
+    const bioTxt = document.querySelector("#profile-bio-text")?.textContent?.trim() || "Nenhuma biografia adicionada.";
+    const nameTxt = document.querySelector("#settings-profile-name")?.textContent?.trim() || "Sobre";
+    document.getElementById("sp-ios-lightbox")?.remove();
+    const box = document.createElement("div");
+    box.id = "sp-ios-lightbox";
+    box.className = "sp-ios-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = `
+      <div class="sp-ios-lightbox-head">
+        <span>Sobre · ${nameTxt.replace(/</g, "&lt;")}</span>
+        <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sp-ios-lightbox-stage">
+        <div class="sp-ios-lightbox-text-card">${bioTxt.replace(/</g, "&lt;")}</div>
+      </div>
+    `;
+    const close = () => { box.classList.remove("is-open"); setTimeout(() => box.remove(), 220); };
+    box.addEventListener("click", (ev) => { if (ev.target === box || ev.target.closest(".sp-ios-lightbox-close")) close(); });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add("is-open"));
+  });
 })();
 
 document.querySelectorAll("[data-close-profile-modal]").forEach((button) => button.addEventListener("click", closeProfileModals));
