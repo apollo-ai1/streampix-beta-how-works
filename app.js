@@ -1,4 +1,4 @@
-﻿const profileButton = document.querySelector("#profile-link");
+const profileButton = document.querySelector("#profile-link");
 const profileMenu = document.querySelector("#profile-menu");
 const balanceToggle = document.querySelector("#balance-toggle");
 const mobileBalanceToggle = document.querySelector("#mobile-balance-toggle");

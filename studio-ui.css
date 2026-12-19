@@ -10572,6 +10572,7 @@ body[data-theme="light"] .sp-ios-ctx-item:hover {
 
 .sp-profile-hero-card {
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
 }
@@ -10583,8 +10584,8 @@ body[data-theme="light"] .sp-ios-ctx-item:hover {
   border-radius: 22px !important;
   overflow: hidden !important;
   background: linear-gradient(125deg, #1b283b 0%, #243b55 48%, #475569 100%);
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
   z-index: 2;
 }
 
@@ -10643,33 +10644,46 @@ body[data-theme="light"] .sp-profile-glass-pill {
 
 .sp-profile-identity-bar {
   position: relative;
-  z-index: 3;
-  margin: -18px 16px 0;
-  padding: 16px 24px 18px;
+  margin: -22px 18px 0;
+  padding: 28px 24px 18px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.sp-profile-identity-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   border-radius: 0 0 20px 20px;
   background: linear-gradient(180deg, rgba(16, 28, 46, 0.96) 0%, rgba(11, 20, 35, 0.98) 100%);
   border: 1px solid rgba(148, 163, 184, 0.16);
   border-top: none;
-  display: flex;
-  align-items: center;
-  gap: 18px;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
+  pointer-events: none;
 }
 
-body[data-theme="light"] .sp-profile-identity-bar {
+body[data-theme="light"] .sp-profile-identity-bar::before {
   background: #ffffff;
   border-color: rgba(15, 23, 42, 0.12);
   box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
 }
 
+.sp-profile-identity-bar #profile-edit-open[hidden] {
+  display: none !important;
+}
+
 .sp-profile-avatar-ring {
+  position: relative !important;
+  z-index: 4 !important;
   width: 104px !important;
   height: 104px !important;
-  margin-top: -54px !important;
+  margin-top: -64px !important;
   border-radius: 50% !important;
-  border: 3px solid rgba(148, 163, 184, 0.55) !important;
+  border: 3px solid rgba(148, 163, 184, 0.6) !important;
   background: #132238 !important;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5) !important;
   flex-shrink: 0;
   overflow: hidden;
 }
@@ -10680,6 +10694,8 @@ body[data-theme="light"] .sp-profile-avatar-ring {
 }
 
 .sp-profile-name-block {
+  position: relative;
+  z-index: 3;
   min-width: 0;
   display: flex;
   flex-direction: column;
