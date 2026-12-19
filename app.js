@@ -7397,6 +7397,7 @@ function setCurrentSection(label, item) {
   const isPolls = item?.id === "nav-polls" || normalized === "enquetes";
   const isWidgets = item?.id === "nav-widgets" || normalized === "widgets" || normalized === "widgets obs";
   document.body.classList.toggle("widgets-active", isWidgets);
+  document.body.classList.toggle("settings-active", isSettings);
   if (isWidgets && widgetConfigOpen) sectionTitle.textContent = selectedWidgetType === "qrcode" ? "Configuração do QR Code" : selectedWidgetType === "dynamic_ad" ? "Anúncio Dinâmico · Beta" : `Configuração de ${widgetTypeLabels[selectedWidgetType] || "Widget"}`;
   else if (isWidgets && widgetCreateOpen) sectionTitle.textContent = "Novo Widget";
   document.querySelector(".overview-content").hidden = !isOverview;
