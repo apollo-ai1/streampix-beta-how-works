@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261218w8">
+  <link rel="stylesheet" href="studio-ui.css?v=20261219w1">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -218,7 +218,7 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261218w7"></script>
+  <script type="module" src="app.js?v=20261219w1"></script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261217w9"></script>
   <script type="module" src="pagamentos/pix-deposit.js?v=20261217w3"></script>
@@ -304,6 +304,9 @@
           </button>
           <button class="nav-button" id="nav-donation-screen" type="button">
             <i class="fa-solid fa-heart-circle-bolt" aria-hidden="true"></i><span>Tela de Doações</span>
+          </button>
+          <button class="nav-button" id="nav-settings" type="button">
+            <i class="fa-solid fa-gear" aria-hidden="true"></i><span>Configurações</span>
           </button>
           <button class="nav-button beta-hidden" id="nav-gaming-charger" type="button" hidden disabled aria-hidden="true" tabindex="-1">
             <i class="fa-solid fa-gamepad" aria-hidden="true"></i><span>[Gaming Charger]</span><span class="sp-gc-beta-tag">BETA</span>
@@ -507,6 +510,74 @@
           </div>
         </div>
       </div>
+      <section class="settings-content" id="settings-content" aria-label="Configurações" hidden>
+        <nav class="sp-settings-tabs" id="sp-settings-tabs" role="tablist" aria-label="Categorias de configurações">
+          <button type="button" class="sp-settings-tab is-active" role="tab" aria-selected="true" data-settings-tab="interface">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Interface</span>
+          </button>
+          <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="audio">
+            <i class="fa-solid fa-volume-high" aria-hidden="true"></i><span>Áudio</span>
+          </button>
+          <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="profile">
+            <i class="fa-solid fa-user-gear" aria-hidden="true"></i><span>Configurar Perfil</span>
+          </button>
+          <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="mods">
+            <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><span>Mods</span>
+          </button>
+          <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="streampix-plus">
+            <i class="fa-solid fa-sparkles" aria-hidden="true"></i><span>StreamPix+</span>
+          </button>
+        </nav>
+
+        <div class="sp-settings-panel" data-settings-panel="interface">
+          <div class="sp-settings-empty">
+            <span class="sp-settings-empty-icon"><i class="fa-solid fa-sliders" aria-hidden="true"></i></span>
+            <h3>Interface</h3>
+            <p>As preferências visuais e de layout aparecerão aqui em breve.</p>
+          </div>
+        </div>
+
+        <div class="sp-settings-panel" data-settings-panel="audio" hidden>
+          <div class="sp-settings-empty">
+            <span class="sp-settings-empty-icon"><i class="fa-solid fa-volume-high" aria-hidden="true"></i></span>
+            <h3>Áudio</h3>
+            <p>Os ajustes globais de áudio, dispositivos e alertas aparecerão aqui em breve.</p>
+          </div>
+        </div>
+
+        <div class="sp-settings-panel" data-settings-panel="profile" hidden>
+          <div class="sp-settings-profile-card">
+            <div class="sp-settings-profile-head">
+              <div>
+                <span class="profile-eyebrow">PERFIL &amp; CONTA</span>
+                <h3>Configurar Perfil</h3>
+                <p>Gerencie dados da sua conta, foto, banner, biografia e segurança de acesso.</p>
+              </div>
+              <button type="button" class="profile-primary-edit" id="settings-open-profile-editor">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i><span>Editar dados do perfil</span>
+              </button>
+            </div>
+            <div class="sp-settings-profile-slot" id="settings-profile-security-slot"></div>
+          </div>
+        </div>
+
+        <div class="sp-settings-panel" data-settings-panel="mods" hidden>
+          <div class="sp-settings-empty">
+            <span class="sp-settings-empty-icon"><i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i></span>
+            <h3>Mods</h3>
+            <p>Gerenciamento de mods e extensões aparecerá aqui em breve.</p>
+          </div>
+        </div>
+
+        <div class="sp-settings-panel" data-settings-panel="streampix-plus" hidden>
+          <div class="sp-settings-empty">
+            <span class="sp-settings-empty-icon"><i class="fa-solid fa-sparkles" aria-hidden="true"></i></span>
+            <h3>StreamPix+</h3>
+            <p>Recursos avançados do StreamPix+ aparecerão aqui em breve.</p>
+          </div>
+        </div>
+      </section>
+
       <section class="profile-content" id="profile-settings-content" aria-label="Perfil" hidden>
         <article class="profile-card">
           <div class="profile-cover" role="img" aria-label="Interior amplo de uma biblioteca iluminada">

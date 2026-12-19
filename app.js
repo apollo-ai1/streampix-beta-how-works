@@ -1902,13 +1902,13 @@ function openChatHistoryContextMenu(session, index, cardEl) {
   const rect = cardEl.getBoundingClientRect();
   const backdrop = document.createElement("div");
   backdrop.id = "mobile-chat-ctx-backdrop";
-  backdrop.className = "mobile-chat-ctx-backdrop";
+  backdrop.className = "sp-ios-ctx-backdrop mobile-chat-ctx-backdrop";
   backdrop.setAttribute("role", "dialog");
   backdrop.setAttribute("aria-modal", "true");
 
   const highlight = document.createElement("div");
-  highlight.className = "mobile-chat-ctx-highlight";
-  highlight.style.top = `${Math.max(12, Math.min(window.innerHeight - 180, rect.top))}px`;
+  highlight.className = "sp-ios-ctx-spotlight mobile-chat-ctx-highlight";
+  highlight.style.top = `${Math.max(14, Math.min(window.innerHeight - 190, rect.top))}px`;
   highlight.style.left = `${Math.max(12, rect.left)}px`;
   highlight.style.width = `${Math.min(window.innerWidth - 24, rect.width)}px`;
   highlight.innerHTML = `
@@ -1917,20 +1917,22 @@ function openChatHistoryContextMenu(session, index, cardEl) {
   `;
 
   const menu = document.createElement("div");
-  menu.className = "mobile-chat-ctx-menu";
-  const showAbove = rect.bottom + 175 > window.innerHeight;
-  menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 216, rect.left))}px`;
+  menu.className = "sp-ios-ctx-menu mobile-chat-ctx-menu";
+  const showAbove = rect.bottom + 185 > window.innerHeight;
+  menu.style.left = `${Math.max(12, Math.min(window.innerWidth - 246, rect.left))}px`;
   if (showAbove) {
-    menu.style.bottom = `${Math.max(16, window.innerHeight - rect.top + 10)}px`;
+    menu.style.bottom = `${Math.max(16, window.innerHeight - rect.top + 12)}px`;
+    menu.style.transformOrigin = "bottom left";
   } else {
-    menu.style.top = `${Math.min(window.innerHeight - 168, rect.bottom + 10)}px`;
+    menu.style.top = `${Math.min(window.innerHeight - 178, rect.bottom + 12)}px`;
+    menu.style.transformOrigin = "top left";
   }
 
   const mkBtn = (icon, label, cls, onClick) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = `mobile-chat-ctx-btn${cls ? ` ${cls}` : ""}`;
-    b.innerHTML = `<i class="${icon}" aria-hidden="true"></i><span>${label}</span>`;
+    b.className = `sp-ios-ctx-item mobile-chat-ctx-btn${cls ? ` ${cls}` : ""}`;
+    b.innerHTML = `<span>${label}</span><i class="${icon}" aria-hidden="true"></i>`;
     b.addEventListener("click", (ev) => {
       ev.stopPropagation();
       closeChatHistoryContextMenu();
@@ -1976,7 +1978,10 @@ function openChatHistoryContextMenu(session, index, cardEl) {
 }
 
 function closeChatHistoryContextMenu() {
-  document.getElementById("mobile-chat-ctx-backdrop")?.remove();
+  const el = document.getElementById("mobile-chat-ctx-backdrop");
+  if (!el) return;
+  el.classList.remove("is-open");
+  setTimeout(() => el.remove(), 220);
 }
 
 function renderMobileChatHistoryList() {
@@ -7370,7 +7375,7 @@ function setCurrentSection(label, item) {
     widgetConfigOpen = false;
   }
   const rawNormalized = String(label || "").trim().toLocaleLowerCase("pt-BR");
-  const validDirect = new Set(["visão geral", "alertas", "sacar dinheiro", "extrato", "mensagens", "widgets", "widgets obs", "perfil", "meu perfil"]);
+  const validDirect = new Set(["visão geral", "alertas", "sacar dinheiro", "extrato", "mensagens", "widgets", "widgets obs", "perfil", "meu perfil", "configurações", "configuracoes"]);
   if (!validDirect.has(rawNormalized) && !item?.id) {
     label = "Visão Geral";
     item = document.querySelector("#nav-home");
@@ -7380,6 +7385,7 @@ function setCurrentSection(label, item) {
   const normalized = label.trim().toLocaleLowerCase("pt-BR");
   const isOverview = normalized === "visão geral";
   const isProfile = item?.id === "nav-profile-settings" || normalized === "meu perfil" || normalized === "perfil";
+  const isSettings = item?.id === "nav-settings" || normalized === "configurações" || normalized === "configuracoes";
   const isDonationScreen = item?.id === "nav-donation-screen" || normalized === "tela de doações" || normalized === "tela de doacoes";
   if (isDonationScreen && typeof loadDonationScreenSettings === "function") void loadDonationScreenSettings();
   const isAlerts = normalized === "alertas";
@@ -7395,6 +7401,8 @@ function setCurrentSection(label, item) {
   else if (isWidgets && widgetCreateOpen) sectionTitle.textContent = "Novo Widget";
   document.querySelector(".overview-content").hidden = !isOverview;
   document.querySelector("#profile-settings-content").hidden = !isProfile;
+  const settingsEl = document.querySelector("#settings-content");
+  if (settingsEl) settingsEl.hidden = !isSettings;
   document.querySelector("#donation-screen-content").hidden = !isDonationScreen;
   document.querySelector(".alerts-content").hidden = !isAlerts;
   document.querySelector(".withdraw-content").hidden = !isWithdraw;
@@ -7408,7 +7416,7 @@ function setCurrentSection(label, item) {
   widgetCreateView.hidden = !widgetCreateOpen;
   widgetConfigView.hidden = !widgetConfigOpen;
   widgetsHeaderActions.hidden = !isWidgets || widgetCreateOpen || widgetConfigOpen;
-  document.querySelector(".section-subtitle").hidden = !isAlerts && !isOverview && !isIncentiveMessages && !isPolls && !isWidgets && !isProfile && !isDonationScreen;
+  document.querySelector(".section-subtitle").hidden = !isAlerts && !isOverview && !isIncentiveMessages && !isPolls && !isWidgets && !isProfile && !isDonationScreen && !isSettings;
   document.querySelector(".section-subtitle").textContent = isAlerts
     ? "Cuide da reprodução e mantenha as filas da transmissão em ordem."
     : isIncentiveMessages
@@ -7419,8 +7427,10 @@ function setCurrentSection(label, item) {
       ? widgetConfigOpen
         ? (selectedWidgetType === "dynamic_ad" ? "Monte sidebar (esquerda ou direita) e/ou footer com texto, imagem, GIF e QR Code ao vivo." : "Personalize seu widget e acompanhe a prévia.")
         : widgetCreateOpen ? "Configure e personalize um widget para sua transmissão." : "Gerencie os widgets da sua transmissão."
+      : isSettings
+        ? "Personalize interface, áudio, perfil, mods e recursos do StreamPix."
       : isProfile
-        ? "Personalize como sua comunidade vê você."
+        ? "Visualize seu perfil e faça ajustes rápidos."
         : isDonationScreen
           ? "Ajuste a experiência, os formatos e os valores da sua página pública."
         : "Acompanhe seus resultados e o apoio da sua comunidade.";
@@ -8230,6 +8240,254 @@ profileEditForm.addEventListener("submit", async (event) => {
   closeProfileModals();
 });
 
+// ============================================================================
+// CONFIGURAÇÕES (ABAS HORIZONTAIS + MIGRAÇÃO DE PERFIL) & POPUP ESTILO iOS
+// ============================================================================
+(() => {
+  const settingsNavBtn = document.querySelector("#nav-settings");
+  settingsNavBtn?.addEventListener("click", () => {
+    setCurrentSection("Configurações", settingsNavBtn);
+    closeMobileSidebarIfOpen?.();
+  });
+
+  // Abas horizontais de Configurações
+  const settingsTabs = [...document.querySelectorAll("#sp-settings-tabs .sp-settings-tab")];
+  const settingsPanels = [...document.querySelectorAll("#settings-content .sp-settings-panel")];
+  const setActiveSettingsTab = (tabId) => {
+    settingsTabs.forEach((btn) => {
+      const act = btn.dataset.settingsTab === tabId;
+      btn.classList.toggle("is-active", act);
+      btn.setAttribute("aria-selected", String(act));
+    });
+    settingsPanels.forEach((panel) => {
+      panel.hidden = panel.dataset.settingsPanel !== tabId;
+    });
+  };
+  settingsTabs.forEach((btn) => {
+    btn.addEventListener("click", () => setActiveSettingsTab(btn.dataset.settingsTab || "interface"));
+  });
+
+  // Migra bloco Conta & Segurança do Perfil para Configurações > Configurar Perfil
+  const securitySection = document.querySelector("#profile-settings-content .profile-account-security");
+  const settingsSecuritySlot = document.querySelector("#settings-profile-security-slot");
+  if (securitySection && settingsSecuritySlot) {
+    settingsSecuritySlot.appendChild(securitySection);
+  }
+  document.querySelector("#settings-open-profile-editor")?.addEventListener("click", () => {
+    profileEditOpen?.click();
+  });
+
+  // Visualizador Fullscreen (Avatar / Banner)
+  const openMediaLightbox = (src, title, isVideo = false) => {
+    document.getElementById("sp-ios-lightbox")?.remove();
+    const box = document.createElement("div");
+    box.id = "sp-ios-lightbox";
+    box.className = "sp-ios-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = `
+      <div class="sp-ios-lightbox-head">
+        <span>${String(title || "Visualização").replace(/</g, "&lt;")}</span>
+        <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sp-ios-lightbox-stage">
+        ${isVideo
+          ? `<video src="${src}" autoplay loop muted playsinline controls></video>`
+          : `<img src="${src}" alt="${String(title || "Imagem").replace(/"/g, "&quot;")}">`}
+      </div>
+    `;
+    const close = () => {
+      box.classList.remove("is-open");
+      setTimeout(() => box.remove(), 220);
+    };
+    box.addEventListener("click", (e) => {
+      if (e.target === box || e.target.closest(".sp-ios-lightbox-close")) close();
+    });
+    window.addEventListener("keydown", function escHandler(ev) {
+      if (ev.key === "Escape") { close(); window.removeEventListener("keydown", escHandler); }
+    });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add("is-open"));
+  };
+
+  // Popup estilo iOS Context Menu (Spotlight + Fundo Borrado) para Avatar e Banner
+  const closeProfileIosMenu = () => {
+    const el = document.getElementById("sp-profile-ios-ctx");
+    if (!el) return;
+    el.classList.remove("is-open");
+    setTimeout(() => el.remove(), 220);
+  };
+
+  const getActiveMediaSrc = (kind) => {
+    const curUser = window.StreamPixAuth?.getUser?.();
+    if (kind === "avatar") {
+      const img = document.querySelector(".profile-photo-frame img, .profile-photo-frame video");
+      const saved = localStorage.getItem(profileAvatarStorageKey) || curUser?.avatarUrl || "";
+      return saved || img?.getAttribute("src") || "assets/profile-avatar.svg";
+    }
+    const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+    let bg = curUser?.pageBgUrl || "";
+    if (!bg) {
+      try { bg = JSON.parse(localStorage.getItem(`streampix-creator-bg-v1:${handleKey}`) || "null")?.url || ""; } catch {}
+    }
+    return bg || "assets/profile-library.svg";
+  };
+
+  const removeProfileMedia = async (kind) => {
+    const curUser = window.StreamPixAuth?.getUser?.();
+    const tok = window.StreamPixAuth?.getToken?.();
+    const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+    if (kind === "avatar") {
+      try { localStorage.removeItem(profileAvatarStorageKey); } catch {}
+      spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), "assets/profile-avatar.svg");
+      const sideImg = document.querySelector("#profile-avatar img");
+      if (sideImg) sideImg.src = "assets/profile-avatar.svg";
+      if (tok) {
+        try {
+          const res = await fetch("/api/profile/me", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ avatarUrl: null })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d?.user) {
+            const synced = { ...d.user, avatarUrl: null, avatar_url: null };
+            localStorage.setItem("streampix-auth-session-v1", JSON.stringify(synced));
+            sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(synced));
+            window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: synced }));
+          }
+        } catch {}
+      }
+    } else {
+      try { localStorage.removeItem(`streampix-creator-bg-v1:${handleKey}`); } catch {}
+      const cover = document.querySelector("#profile-settings-content .profile-cover");
+      if (cover) cover.style.backgroundImage = "";
+      if (tok) {
+        try {
+          const res = await fetch("/api/profile/me", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ pageBgUrl: null, pageBgType: null })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d?.user) {
+            localStorage.setItem("streampix-auth-session-v1", JSON.stringify(d.user));
+            sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(d.user));
+            window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: d.user }));
+          }
+        } catch {}
+      }
+    }
+  };
+
+  const openProfileIosContextMenu = (kind, sourceEl) => {
+    closeProfileIosMenu();
+    if (!sourceEl) return;
+    const rect = sourceEl.getBoundingClientRect();
+    const mediaSrc = getActiveMediaSrc(kind);
+    const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(mediaSrc) || mediaSrc.startsWith("data:video/");
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "sp-profile-ios-ctx";
+    backdrop.className = "sp-ios-ctx-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+
+    const spotlight = document.createElement("div");
+    spotlight.className = `sp-ios-ctx-spotlight is-media ${kind === "avatar" ? "is-avatar" : "is-banner"}`;
+    const clampedTop = Math.max(16, Math.min(window.innerHeight - 230, rect.top));
+    const clampedLeft = Math.max(14, Math.min(window.innerWidth - rect.width - 14, rect.left));
+    spotlight.style.top = `${clampedTop}px`;
+    spotlight.style.left = `${clampedLeft}px`;
+    spotlight.style.width = `${Math.min(window.innerWidth - 28, rect.width)}px`;
+    spotlight.style.height = `${Math.min(240, rect.height)}px`;
+
+    if (kind === "avatar") {
+      spotlight.innerHTML = isVideo
+        ? `<video src="${mediaSrc}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
+        : `<img src="${mediaSrc}" alt="Foto do perfil" style="width:100%;height:100%;object-fit:cover;">`;
+    } else {
+      const computedBg = getComputedStyle(sourceEl).backgroundImage;
+      spotlight.style.backgroundImage = mediaSrc && mediaSrc !== "assets/profile-library.svg"
+        ? `url("${mediaSrc}")`
+        : computedBg;
+      spotlight.style.backgroundSize = "cover";
+      spotlight.style.backgroundPosition = "center";
+      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span><span class="profile-cover-label"><i class="fa-solid fa-image" aria-hidden="true"></i> Banner do perfil</span>`;
+    }
+
+    const menu = document.createElement("div");
+    menu.className = "sp-ios-ctx-menu";
+    const menuWidth = 236;
+    const spotBottom = clampedTop + Math.min(240, rect.height);
+    const showAbove = spotBottom + 172 > window.innerHeight;
+    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - menuWidth - 14, clampedLeft + (kind === "banner" ? 16 : 0)))}px`;
+    if (showAbove) {
+      menu.style.bottom = `${Math.max(16, window.innerHeight - clampedTop + 14)}px`;
+      menu.style.transformOrigin = "bottom left";
+    } else {
+      menu.style.top = `${Math.min(window.innerHeight - 168, spotBottom + 14)}px`;
+      menu.style.transformOrigin = "top left";
+    }
+
+    const mkItem = (label, icon, cls, handler) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `sp-ios-ctx-item${cls ? ` ${cls}` : ""}`;
+      btn.innerHTML = `<span>${label}</span><i class="${icon}" aria-hidden="true"></i>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeProfileIosMenu();
+        handler();
+      });
+      return btn;
+    };
+
+    menu.append(
+      mkItem("Visualizar em tela cheia", "fa-solid fa-expand", "", () => {
+        openMediaLightbox(mediaSrc, kind === "avatar" ? "Foto do perfil" : "Banner do perfil", isVideo);
+      }),
+      mkItem("Editar", "fa-solid fa-pen", "", () => {
+        profileEditOpen?.click();
+        setTimeout(() => {
+          if (kind === "avatar") profileAvatarDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+          else profileBgDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }, 120);
+      }),
+      mkItem("Remover", "fa-solid fa-trash", "is-danger", () => {
+        void removeProfileMedia(kind);
+      })
+    );
+
+    backdrop.addEventListener("click", closeProfileIosMenu);
+    window.addEventListener("keydown", function escClose(ev) {
+      if (ev.key === "Escape") { closeProfileIosMenu(); window.removeEventListener("keydown", escClose); }
+    });
+    backdrop.append(spotlight, menu);
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(() => backdrop.classList.add("is-open"));
+  };
+
+  const avatarFrame = document.querySelector("#profile-settings-content .profile-photo-frame");
+  const coverEl = document.querySelector("#profile-settings-content .profile-cover");
+  if (avatarFrame) {
+    avatarFrame.classList.add("is-interactive-media");
+    avatarFrame.title = "Clique para visualizar, editar ou remover a foto";
+    avatarFrame.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfileIosContextMenu("avatar", avatarFrame);
+    });
+  }
+  if (coverEl) {
+    coverEl.classList.add("is-interactive-media");
+    coverEl.title = "Clique para visualizar, editar ou remover o banner";
+    coverEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfileIosContextMenu("banner", coverEl);
+    });
+  }
+})();
+
 const donationScreenForm = document.querySelector("#donation-screen-form");
 const donationBgMode = document.querySelector("#donation-bg-mode");
 const donationBgCustom = document.querySelector("#donation-background-custom");
@@ -8621,6 +8879,254 @@ profileConnectForm.addEventListener("submit", (event) => {
   closeProfileModals();
 });
 
+// ============================================================================
+// CONFIGURAÇÕES (ABAS HORIZONTAIS + MIGRAÇÃO DE PERFIL) & POPUP ESTILO iOS
+// ============================================================================
+(() => {
+  const settingsNavBtn = document.querySelector("#nav-settings");
+  settingsNavBtn?.addEventListener("click", () => {
+    setCurrentSection("Configurações", settingsNavBtn);
+    closeMobileSidebarIfOpen?.();
+  });
+
+  // Abas horizontais de Configurações
+  const settingsTabs = [...document.querySelectorAll("#sp-settings-tabs .sp-settings-tab")];
+  const settingsPanels = [...document.querySelectorAll("#settings-content .sp-settings-panel")];
+  const setActiveSettingsTab = (tabId) => {
+    settingsTabs.forEach((btn) => {
+      const act = btn.dataset.settingsTab === tabId;
+      btn.classList.toggle("is-active", act);
+      btn.setAttribute("aria-selected", String(act));
+    });
+    settingsPanels.forEach((panel) => {
+      panel.hidden = panel.dataset.settingsPanel !== tabId;
+    });
+  };
+  settingsTabs.forEach((btn) => {
+    btn.addEventListener("click", () => setActiveSettingsTab(btn.dataset.settingsTab || "interface"));
+  });
+
+  // Migra bloco Conta & Segurança do Perfil para Configurações > Configurar Perfil
+  const securitySection = document.querySelector("#profile-settings-content .profile-account-security");
+  const settingsSecuritySlot = document.querySelector("#settings-profile-security-slot");
+  if (securitySection && settingsSecuritySlot) {
+    settingsSecuritySlot.appendChild(securitySection);
+  }
+  document.querySelector("#settings-open-profile-editor")?.addEventListener("click", () => {
+    profileEditOpen?.click();
+  });
+
+  // Visualizador Fullscreen (Avatar / Banner)
+  const openMediaLightbox = (src, title, isVideo = false) => {
+    document.getElementById("sp-ios-lightbox")?.remove();
+    const box = document.createElement("div");
+    box.id = "sp-ios-lightbox";
+    box.className = "sp-ios-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = `
+      <div class="sp-ios-lightbox-head">
+        <span>${String(title || "Visualização").replace(/</g, "&lt;")}</span>
+        <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sp-ios-lightbox-stage">
+        ${isVideo
+          ? `<video src="${src}" autoplay loop muted playsinline controls></video>`
+          : `<img src="${src}" alt="${String(title || "Imagem").replace(/"/g, "&quot;")}">`}
+      </div>
+    `;
+    const close = () => {
+      box.classList.remove("is-open");
+      setTimeout(() => box.remove(), 220);
+    };
+    box.addEventListener("click", (e) => {
+      if (e.target === box || e.target.closest(".sp-ios-lightbox-close")) close();
+    });
+    window.addEventListener("keydown", function escHandler(ev) {
+      if (ev.key === "Escape") { close(); window.removeEventListener("keydown", escHandler); }
+    });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add("is-open"));
+  };
+
+  // Popup estilo iOS Context Menu (Spotlight + Fundo Borrado) para Avatar e Banner
+  const closeProfileIosMenu = () => {
+    const el = document.getElementById("sp-profile-ios-ctx");
+    if (!el) return;
+    el.classList.remove("is-open");
+    setTimeout(() => el.remove(), 220);
+  };
+
+  const getActiveMediaSrc = (kind) => {
+    const curUser = window.StreamPixAuth?.getUser?.();
+    if (kind === "avatar") {
+      const img = document.querySelector(".profile-photo-frame img, .profile-photo-frame video");
+      const saved = localStorage.getItem(profileAvatarStorageKey) || curUser?.avatarUrl || "";
+      return saved || img?.getAttribute("src") || "assets/profile-avatar.svg";
+    }
+    const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+    let bg = curUser?.pageBgUrl || "";
+    if (!bg) {
+      try { bg = JSON.parse(localStorage.getItem(`streampix-creator-bg-v1:${handleKey}`) || "null")?.url || ""; } catch {}
+    }
+    return bg || "assets/profile-library.svg";
+  };
+
+  const removeProfileMedia = async (kind) => {
+    const curUser = window.StreamPixAuth?.getUser?.();
+    const tok = window.StreamPixAuth?.getToken?.();
+    const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+    if (kind === "avatar") {
+      try { localStorage.removeItem(profileAvatarStorageKey); } catch {}
+      spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), "assets/profile-avatar.svg");
+      const sideImg = document.querySelector("#profile-avatar img");
+      if (sideImg) sideImg.src = "assets/profile-avatar.svg";
+      if (tok) {
+        try {
+          const res = await fetch("/api/profile/me", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ avatarUrl: null })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d?.user) {
+            const synced = { ...d.user, avatarUrl: null, avatar_url: null };
+            localStorage.setItem("streampix-auth-session-v1", JSON.stringify(synced));
+            sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(synced));
+            window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: synced }));
+          }
+        } catch {}
+      }
+    } else {
+      try { localStorage.removeItem(`streampix-creator-bg-v1:${handleKey}`); } catch {}
+      const cover = document.querySelector("#profile-settings-content .profile-cover");
+      if (cover) cover.style.backgroundImage = "";
+      if (tok) {
+        try {
+          const res = await fetch("/api/profile/me", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ pageBgUrl: null, pageBgType: null })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d?.user) {
+            localStorage.setItem("streampix-auth-session-v1", JSON.stringify(d.user));
+            sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(d.user));
+            window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: d.user }));
+          }
+        } catch {}
+      }
+    }
+  };
+
+  const openProfileIosContextMenu = (kind, sourceEl) => {
+    closeProfileIosMenu();
+    if (!sourceEl) return;
+    const rect = sourceEl.getBoundingClientRect();
+    const mediaSrc = getActiveMediaSrc(kind);
+    const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(mediaSrc) || mediaSrc.startsWith("data:video/");
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "sp-profile-ios-ctx";
+    backdrop.className = "sp-ios-ctx-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+
+    const spotlight = document.createElement("div");
+    spotlight.className = `sp-ios-ctx-spotlight is-media ${kind === "avatar" ? "is-avatar" : "is-banner"}`;
+    const clampedTop = Math.max(16, Math.min(window.innerHeight - 230, rect.top));
+    const clampedLeft = Math.max(14, Math.min(window.innerWidth - rect.width - 14, rect.left));
+    spotlight.style.top = `${clampedTop}px`;
+    spotlight.style.left = `${clampedLeft}px`;
+    spotlight.style.width = `${Math.min(window.innerWidth - 28, rect.width)}px`;
+    spotlight.style.height = `${Math.min(240, rect.height)}px`;
+
+    if (kind === "avatar") {
+      spotlight.innerHTML = isVideo
+        ? `<video src="${mediaSrc}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
+        : `<img src="${mediaSrc}" alt="Foto do perfil" style="width:100%;height:100%;object-fit:cover;">`;
+    } else {
+      const computedBg = getComputedStyle(sourceEl).backgroundImage;
+      spotlight.style.backgroundImage = mediaSrc && mediaSrc !== "assets/profile-library.svg"
+        ? `url("${mediaSrc}")`
+        : computedBg;
+      spotlight.style.backgroundSize = "cover";
+      spotlight.style.backgroundPosition = "center";
+      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span><span class="profile-cover-label"><i class="fa-solid fa-image" aria-hidden="true"></i> Banner do perfil</span>`;
+    }
+
+    const menu = document.createElement("div");
+    menu.className = "sp-ios-ctx-menu";
+    const menuWidth = 236;
+    const spotBottom = clampedTop + Math.min(240, rect.height);
+    const showAbove = spotBottom + 172 > window.innerHeight;
+    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - menuWidth - 14, clampedLeft + (kind === "banner" ? 16 : 0)))}px`;
+    if (showAbove) {
+      menu.style.bottom = `${Math.max(16, window.innerHeight - clampedTop + 14)}px`;
+      menu.style.transformOrigin = "bottom left";
+    } else {
+      menu.style.top = `${Math.min(window.innerHeight - 168, spotBottom + 14)}px`;
+      menu.style.transformOrigin = "top left";
+    }
+
+    const mkItem = (label, icon, cls, handler) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `sp-ios-ctx-item${cls ? ` ${cls}` : ""}`;
+      btn.innerHTML = `<span>${label}</span><i class="${icon}" aria-hidden="true"></i>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeProfileIosMenu();
+        handler();
+      });
+      return btn;
+    };
+
+    menu.append(
+      mkItem("Visualizar em tela cheia", "fa-solid fa-expand", "", () => {
+        openMediaLightbox(mediaSrc, kind === "avatar" ? "Foto do perfil" : "Banner do perfil", isVideo);
+      }),
+      mkItem("Editar", "fa-solid fa-pen", "", () => {
+        profileEditOpen?.click();
+        setTimeout(() => {
+          if (kind === "avatar") profileAvatarDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+          else profileBgDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }, 120);
+      }),
+      mkItem("Remover", "fa-solid fa-trash", "is-danger", () => {
+        void removeProfileMedia(kind);
+      })
+    );
+
+    backdrop.addEventListener("click", closeProfileIosMenu);
+    window.addEventListener("keydown", function escClose(ev) {
+      if (ev.key === "Escape") { closeProfileIosMenu(); window.removeEventListener("keydown", escClose); }
+    });
+    backdrop.append(spotlight, menu);
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(() => backdrop.classList.add("is-open"));
+  };
+
+  const avatarFrame = document.querySelector("#profile-settings-content .profile-photo-frame");
+  const coverEl = document.querySelector("#profile-settings-content .profile-cover");
+  if (avatarFrame) {
+    avatarFrame.classList.add("is-interactive-media");
+    avatarFrame.title = "Clique para visualizar, editar ou remover a foto";
+    avatarFrame.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfileIosContextMenu("avatar", avatarFrame);
+    });
+  }
+  if (coverEl) {
+    coverEl.classList.add("is-interactive-media");
+    coverEl.title = "Clique para visualizar, editar ou remover o banner";
+    coverEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfileIosContextMenu("banner", coverEl);
+    });
+  }
+})();
+
 profileCustomLinks.addEventListener("click", (event) => {
   const edit = event.target.closest("[data-edit-custom-platform]");
   if (edit) openProfileConnect("custom", edit.dataset.editCustomPlatform);
@@ -8648,6 +9154,254 @@ profileDeleteConfirm.addEventListener("click", () => {
   saveProfilePlatformLinks();
   closeProfileModals();
 });
+
+// ============================================================================
+// CONFIGURAÇÕES (ABAS HORIZONTAIS + MIGRAÇÃO DE PERFIL) & POPUP ESTILO iOS
+// ============================================================================
+(() => {
+  const settingsNavBtn = document.querySelector("#nav-settings");
+  settingsNavBtn?.addEventListener("click", () => {
+    setCurrentSection("Configurações", settingsNavBtn);
+    closeMobileSidebarIfOpen?.();
+  });
+
+  // Abas horizontais de Configurações
+  const settingsTabs = [...document.querySelectorAll("#sp-settings-tabs .sp-settings-tab")];
+  const settingsPanels = [...document.querySelectorAll("#settings-content .sp-settings-panel")];
+  const setActiveSettingsTab = (tabId) => {
+    settingsTabs.forEach((btn) => {
+      const act = btn.dataset.settingsTab === tabId;
+      btn.classList.toggle("is-active", act);
+      btn.setAttribute("aria-selected", String(act));
+    });
+    settingsPanels.forEach((panel) => {
+      panel.hidden = panel.dataset.settingsPanel !== tabId;
+    });
+  };
+  settingsTabs.forEach((btn) => {
+    btn.addEventListener("click", () => setActiveSettingsTab(btn.dataset.settingsTab || "interface"));
+  });
+
+  // Migra bloco Conta & Segurança do Perfil para Configurações > Configurar Perfil
+  const securitySection = document.querySelector("#profile-settings-content .profile-account-security");
+  const settingsSecuritySlot = document.querySelector("#settings-profile-security-slot");
+  if (securitySection && settingsSecuritySlot) {
+    settingsSecuritySlot.appendChild(securitySection);
+  }
+  document.querySelector("#settings-open-profile-editor")?.addEventListener("click", () => {
+    profileEditOpen?.click();
+  });
+
+  // Visualizador Fullscreen (Avatar / Banner)
+  const openMediaLightbox = (src, title, isVideo = false) => {
+    document.getElementById("sp-ios-lightbox")?.remove();
+    const box = document.createElement("div");
+    box.id = "sp-ios-lightbox";
+    box.className = "sp-ios-lightbox";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML = `
+      <div class="sp-ios-lightbox-head">
+        <span>${String(title || "Visualização").replace(/</g, "&lt;")}</span>
+        <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="sp-ios-lightbox-stage">
+        ${isVideo
+          ? `<video src="${src}" autoplay loop muted playsinline controls></video>`
+          : `<img src="${src}" alt="${String(title || "Imagem").replace(/"/g, "&quot;")}">`}
+      </div>
+    `;
+    const close = () => {
+      box.classList.remove("is-open");
+      setTimeout(() => box.remove(), 220);
+    };
+    box.addEventListener("click", (e) => {
+      if (e.target === box || e.target.closest(".sp-ios-lightbox-close")) close();
+    });
+    window.addEventListener("keydown", function escHandler(ev) {
+      if (ev.key === "Escape") { close(); window.removeEventListener("keydown", escHandler); }
+    });
+    document.body.appendChild(box);
+    requestAnimationFrame(() => box.classList.add("is-open"));
+  };
+
+  // Popup estilo iOS Context Menu (Spotlight + Fundo Borrado) para Avatar e Banner
+  const closeProfileIosMenu = () => {
+    const el = document.getElementById("sp-profile-ios-ctx");
+    if (!el) return;
+    el.classList.remove("is-open");
+    setTimeout(() => el.remove(), 220);
+  };
+
+  const getActiveMediaSrc = (kind) => {
+    const curUser = window.StreamPixAuth?.getUser?.();
+    if (kind === "avatar") {
+      const img = document.querySelector(".profile-photo-frame img, .profile-photo-frame video");
+      const saved = localStorage.getItem(profileAvatarStorageKey) || curUser?.avatarUrl || "";
+      return saved || img?.getAttribute("src") || "assets/profile-avatar.svg";
+    }
+    const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+    let bg = curUser?.pageBgUrl || "";
+    if (!bg) {
+      try { bg = JSON.parse(localStorage.getItem(`streampix-creator-bg-v1:${handleKey}`) || "null")?.url || ""; } catch {}
+    }
+    return bg || "assets/profile-library.svg";
+  };
+
+  const removeProfileMedia = async (kind) => {
+    const curUser = window.StreamPixAuth?.getUser?.();
+    const tok = window.StreamPixAuth?.getToken?.();
+    const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+    if (kind === "avatar") {
+      try { localStorage.removeItem(profileAvatarStorageKey); } catch {}
+      spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), "assets/profile-avatar.svg");
+      const sideImg = document.querySelector("#profile-avatar img");
+      if (sideImg) sideImg.src = "assets/profile-avatar.svg";
+      if (tok) {
+        try {
+          const res = await fetch("/api/profile/me", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ avatarUrl: null })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d?.user) {
+            const synced = { ...d.user, avatarUrl: null, avatar_url: null };
+            localStorage.setItem("streampix-auth-session-v1", JSON.stringify(synced));
+            sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(synced));
+            window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: synced }));
+          }
+        } catch {}
+      }
+    } else {
+      try { localStorage.removeItem(`streampix-creator-bg-v1:${handleKey}`); } catch {}
+      const cover = document.querySelector("#profile-settings-content .profile-cover");
+      if (cover) cover.style.backgroundImage = "";
+      if (tok) {
+        try {
+          const res = await fetch("/api/profile/me", {
+            method: "POST",
+            headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
+            body: JSON.stringify({ pageBgUrl: null, pageBgType: null })
+          });
+          const d = await res.json().catch(() => ({}));
+          if (res.ok && d?.user) {
+            localStorage.setItem("streampix-auth-session-v1", JSON.stringify(d.user));
+            sessionStorage.setItem("streampix-auth-session-v1", JSON.stringify(d.user));
+            window.dispatchEvent(new CustomEvent("streampix:profile-updated", { detail: d.user }));
+          }
+        } catch {}
+      }
+    }
+  };
+
+  const openProfileIosContextMenu = (kind, sourceEl) => {
+    closeProfileIosMenu();
+    if (!sourceEl) return;
+    const rect = sourceEl.getBoundingClientRect();
+    const mediaSrc = getActiveMediaSrc(kind);
+    const isVideo = /\.(mp4|webm|mov)(\?|$)/i.test(mediaSrc) || mediaSrc.startsWith("data:video/");
+
+    const backdrop = document.createElement("div");
+    backdrop.id = "sp-profile-ios-ctx";
+    backdrop.className = "sp-ios-ctx-backdrop";
+    backdrop.setAttribute("role", "dialog");
+    backdrop.setAttribute("aria-modal", "true");
+
+    const spotlight = document.createElement("div");
+    spotlight.className = `sp-ios-ctx-spotlight is-media ${kind === "avatar" ? "is-avatar" : "is-banner"}`;
+    const clampedTop = Math.max(16, Math.min(window.innerHeight - 230, rect.top));
+    const clampedLeft = Math.max(14, Math.min(window.innerWidth - rect.width - 14, rect.left));
+    spotlight.style.top = `${clampedTop}px`;
+    spotlight.style.left = `${clampedLeft}px`;
+    spotlight.style.width = `${Math.min(window.innerWidth - 28, rect.width)}px`;
+    spotlight.style.height = `${Math.min(240, rect.height)}px`;
+
+    if (kind === "avatar") {
+      spotlight.innerHTML = isVideo
+        ? `<video src="${mediaSrc}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;"></video>`
+        : `<img src="${mediaSrc}" alt="Foto do perfil" style="width:100%;height:100%;object-fit:cover;">`;
+    } else {
+      const computedBg = getComputedStyle(sourceEl).backgroundImage;
+      spotlight.style.backgroundImage = mediaSrc && mediaSrc !== "assets/profile-library.svg"
+        ? `url("${mediaSrc}")`
+        : computedBg;
+      spotlight.style.backgroundSize = "cover";
+      spotlight.style.backgroundPosition = "center";
+      spotlight.innerHTML = `<span class="profile-cover-shade" aria-hidden="true"></span><span class="profile-cover-label"><i class="fa-solid fa-image" aria-hidden="true"></i> Banner do perfil</span>`;
+    }
+
+    const menu = document.createElement("div");
+    menu.className = "sp-ios-ctx-menu";
+    const menuWidth = 236;
+    const spotBottom = clampedTop + Math.min(240, rect.height);
+    const showAbove = spotBottom + 172 > window.innerHeight;
+    menu.style.left = `${Math.max(14, Math.min(window.innerWidth - menuWidth - 14, clampedLeft + (kind === "banner" ? 16 : 0)))}px`;
+    if (showAbove) {
+      menu.style.bottom = `${Math.max(16, window.innerHeight - clampedTop + 14)}px`;
+      menu.style.transformOrigin = "bottom left";
+    } else {
+      menu.style.top = `${Math.min(window.innerHeight - 168, spotBottom + 14)}px`;
+      menu.style.transformOrigin = "top left";
+    }
+
+    const mkItem = (label, icon, cls, handler) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `sp-ios-ctx-item${cls ? ` ${cls}` : ""}`;
+      btn.innerHTML = `<span>${label}</span><i class="${icon}" aria-hidden="true"></i>`;
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        closeProfileIosMenu();
+        handler();
+      });
+      return btn;
+    };
+
+    menu.append(
+      mkItem("Visualizar em tela cheia", "fa-solid fa-expand", "", () => {
+        openMediaLightbox(mediaSrc, kind === "avatar" ? "Foto do perfil" : "Banner do perfil", isVideo);
+      }),
+      mkItem("Editar", "fa-solid fa-pen", "", () => {
+        profileEditOpen?.click();
+        setTimeout(() => {
+          if (kind === "avatar") profileAvatarDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+          else profileBgDropzone?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+        }, 120);
+      }),
+      mkItem("Remover", "fa-solid fa-trash", "is-danger", () => {
+        void removeProfileMedia(kind);
+      })
+    );
+
+    backdrop.addEventListener("click", closeProfileIosMenu);
+    window.addEventListener("keydown", function escClose(ev) {
+      if (ev.key === "Escape") { closeProfileIosMenu(); window.removeEventListener("keydown", escClose); }
+    });
+    backdrop.append(spotlight, menu);
+    document.body.appendChild(backdrop);
+    requestAnimationFrame(() => backdrop.classList.add("is-open"));
+  };
+
+  const avatarFrame = document.querySelector("#profile-settings-content .profile-photo-frame");
+  const coverEl = document.querySelector("#profile-settings-content .profile-cover");
+  if (avatarFrame) {
+    avatarFrame.classList.add("is-interactive-media");
+    avatarFrame.title = "Clique para visualizar, editar ou remover a foto";
+    avatarFrame.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfileIosContextMenu("avatar", avatarFrame);
+    });
+  }
+  if (coverEl) {
+    coverEl.classList.add("is-interactive-media");
+    coverEl.title = "Clique para visualizar, editar ou remover o banner";
+    coverEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      openProfileIosContextMenu("banner", coverEl);
+    });
+  }
+})();
 
 document.querySelectorAll("[data-close-profile-modal]").forEach((button) => button.addEventListener("click", closeProfileModals));
 [profileEditModal, profileConnectModal].forEach((modal) => modal.addEventListener("click", (event) => {
