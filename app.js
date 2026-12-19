@@ -7944,31 +7944,176 @@ function spDetectMediaType(url) {
   return "image";
 }
 
-function spRenderAvatarIntoFrame(frameEl, url) {
-  if (!frameEl) return;
+const SP_DEFAULT_AVATAR_SRC = "streampix-mark.png";
+let spAmbientSampleTimer = null;
+
+function spExtractDominantPalette(mediaEl) {
+  try {
+    if (!mediaEl) return null;
+    const isVid = mediaEl.tagName === "VIDEO";
+    if (isVid && (mediaEl.readyState < 2 || !mediaEl.videoWidth)) return null;
+    if (!isVid && (!mediaEl.complete || !mediaEl.naturalWidth)) return null;
+    const c = document.createElement("canvas");
+    const sz = 24;
+    c.width = sz;
+    c.height = sz;
+    const ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(mediaEl, 0, 0, sz, sz);
+    const data = ctx.getImageData(0, 0, sz, sz).data;
+    const buckets = new Map();
+    for (let i = 0; i < data.length; i += 4) {
+      const a = data[i + 3];
+      if (a < 140) continue;
+      const r = data[i], g = data[i + 1], b = data[i + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      const lum = (max + min) / 2;
+      if (lum < 22 || lum > 242) continue;
+      const sat = max === 0 ? 0 : (max - min) / max;
+      const qr = (r >> 4) << 4, qg = (g >> 4) << 4, qb = (b >> 4) << 4;
+      const key = `${qr},${qg},${qb}`;
+      const weight = 1 + sat * 3.2;
+      const prev = buckets.get(key) || { r: 0, g: 0, b: 0, w: 0 };
+      prev.r += r * weight;
+      prev.g += g * weight;
+      prev.b += b * weight;
+      prev.w += weight;
+      buckets.set(key, prev);
+    }
+    const sorted = [...buckets.values()]
+      .map((v) => ({ r: Math.round(v.r / v.w), g: Math.round(v.g / v.w), b: Math.round(v.b / v.w), w: v.w }))
+      .sort((a, b) => b.w - a.w);
+    if (!sorted.length) return null;
+    const picked = [sorted[0]];
+    for (const cand of sorted.slice(1)) {
+      const farEnough = picked.every((p) => Math.hypot(p.r - cand.r, p.g - cand.g, p.b - cand.b) > 55);
+      if (farEnough) picked.push(cand);
+      if (picked.length >= 3) break;
+    }
+    while (picked.length < 3) picked.push(picked[picked.length - 1]);
+    return picked.map((p) => `rgb(${p.r}, ${p.g}, ${p.b})`);
+  } catch {
+    return null;
+  }
+}
+
+function spApplyProfileAmbientGlow(mediaEl, isAnimated = false) {
+  const shell = document.querySelector("#profile-settings-content .sp-profile-shell");
+  if (!shell) return;
+  if (spAmbientSampleTimer) { clearInterval(spAmbientSampleTimer); spAmbientSampleTimer = null; }
+  if (!mediaEl) {
+    shell.classList.remove("has-ambient-glow");
+    return;
+  }
+  const runSample = () => {
+    const pal = spExtractDominantPalette(mediaEl);
+    if (!pal) return;
+    shell.style.setProperty("--sp-ambient-c1", pal[0]);
+    shell.style.setProperty("--sp-ambient-c2", pal[1]);
+    shell.style.setProperty("--sp-ambient-c3", pal[2]);
+    shell.classList.add("has-ambient-glow");
+  };
+  if (mediaEl.tagName === "VIDEO") {
+    if (mediaEl.readyState >= 2) runSample();
+    else mediaEl.addEventListener("loadeddata", runSample, { once: true });
+  } else {
+    if (mediaEl.complete && mediaEl.naturalWidth) runSample();
+    else mediaEl.addEventListener("load", runSample, { once: true });
+  }
+  if (isAnimated) {
+    spAmbientSampleTimer = setInterval(() => {
+      if (document.querySelector("#profile-settings-content")?.hidden) return;
+      runSample();
+    }, 2400);
+  }
+}
+
+function spRenderProfileBanner(url) {
+  const bannerEl = document.querySelector("#profile-settings-content .sp-profile-banner");
+  if (!bannerEl) return;
+  bannerEl.querySelectorAll(".sp-profile-banner-media").forEach((n) => n.remove());
   const clean = String(url || "").trim();
-  const baseStyle = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;";
   if (!clean) {
-    frameEl.innerHTML = `<img id="settings-profile-avatar" src="assets/profile-avatar.svg" alt="Avatar do usuário" style="${baseStyle}">`;
+    bannerEl.classList.remove("has-custom-banner");
+    const avMedia = document.querySelector("#profile-settings-content .profile-photo-frame:not(.is-default-mark) img, #profile-settings-content .profile-photo-frame:not(.is-default-mark) video");
+    spApplyProfileAmbientGlow(avMedia || null, false);
     return;
   }
   const kind = spDetectMediaType(clean);
+  if (kind === "youtube") {
+    const id = (clean.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/i) || [])[1] || "";
+    if (!id) return;
+    const img = document.createElement("img");
+    img.className = "sp-profile-banner-media";
+    img.crossOrigin = "anonymous";
+    img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    img.alt = "Banner do perfil";
+    bannerEl.prepend(img);
+    bannerEl.classList.add("has-custom-banner");
+    spApplyProfileAmbientGlow(img, false);
+    return;
+  }
+  if (kind === "video") {
+    const vid = document.createElement("video");
+    vid.className = "sp-profile-banner-media";
+    vid.crossOrigin = "anonymous";
+    vid.src = clean;
+    vid.autoplay = true;
+    vid.loop = true;
+    vid.muted = true;
+    vid.playsInline = true;
+    bannerEl.prepend(vid);
+    bannerEl.classList.add("has-custom-banner");
+    vid.play?.().catch(() => {});
+    spApplyProfileAmbientGlow(vid, true);
+  } else {
+    const img = document.createElement("img");
+    img.className = "sp-profile-banner-media";
+    if (/^https?:\/\//i.test(clean)) img.crossOrigin = "anonymous";
+    img.src = clean;
+    img.alt = "Banner do perfil";
+    bannerEl.prepend(img);
+    bannerEl.classList.add("has-custom-banner");
+    const isGif = /\.gif(\?|$)/i.test(clean) || /^data:image\/gif/i.test(clean);
+    spApplyProfileAmbientGlow(img, isGif);
+  }
+}
+
+function spRenderAvatarIntoFrame(frameEl, url) {
+  if (!frameEl) return;
+  const clean = String(url || "").trim();
+  const isDefault = !clean || clean === "assets/profile-avatar.svg" || clean === SP_DEFAULT_AVATAR_SRC;
+  const baseStyle = "position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;border-radius:50%;";
+  if (isDefault) {
+    frameEl.classList.add("is-default-mark");
+    frameEl.innerHTML = `<img id="settings-profile-avatar" src="${SP_DEFAULT_AVATAR_SRC}" alt="Avatar do usuário">`;
+    return;
+  }
+  frameEl.classList.remove("is-default-mark");
+  const kind = spDetectMediaType(clean);
   const safeUrl = clean.replace(/"/g, "&quot;");
+  const hasBanner = !!document.querySelector("#profile-settings-content .sp-profile-banner.has-custom-banner");
   if (kind === "video") {
     frameEl.innerHTML = `<video id="settings-profile-avatar" src="${safeUrl}" autoplay loop muted playsinline style="${baseStyle}"></video>`;
     const vid = frameEl.querySelector("video");
     if (vid) {
       vid.play?.().catch(() => {});
+      if (!hasBanner) spApplyProfileAmbientGlow(vid, true);
       vid.addEventListener("error", () => {
-        frameEl.innerHTML = `<img id="settings-profile-avatar" src="assets/profile-avatar.svg" alt="Avatar do usuário" style="${baseStyle}">`;
+        frameEl.classList.add("is-default-mark");
+        frameEl.innerHTML = `<img id="settings-profile-avatar" src="${SP_DEFAULT_AVATAR_SRC}" alt="Avatar do usuário">`;
       }, { once: true });
     }
   } else {
     frameEl.innerHTML = `<img id="settings-profile-avatar" src="${safeUrl}" alt="Avatar do usuário" style="${baseStyle}">`;
     const img = frameEl.querySelector("img");
     if (img) {
+      if (/^https?:\/\//i.test(clean)) img.crossOrigin = "anonymous";
+      const isGif = /\.gif(\?|$)/i.test(clean) || /^data:image\/gif/i.test(clean);
+      if (!hasBanner) spApplyProfileAmbientGlow(img, isGif);
       img.addEventListener("error", () => {
-        img.src = "assets/profile-avatar.svg";
+        frameEl.classList.add("is-default-mark");
+        img.removeAttribute("style");
+        img.src = SP_DEFAULT_AVATAR_SRC;
       }, { once: true });
     }
   }
@@ -8126,9 +8271,29 @@ spBindInteractiveDropzone({
 });
 
 try {
-  const savedAvatar = localStorage.getItem(profileAvatarStorageKey) || window.StreamPixAuth?.getUser?.()?.avatarUrl || "";
-  if (savedAvatar) spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), savedAvatar);
+  const curU = window.StreamPixAuth?.getUser?.();
+  const savedAvatar = localStorage.getItem(profileAvatarStorageKey) || curU?.avatarUrl || "";
+  spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), savedAvatar);
+  const hk = String(curU?.handle || activeStreamPixUser?.username || "default").toLowerCase();
+  let savedBg = curU?.pageBgUrl || "";
+  if (!savedBg) {
+    try { savedBg = JSON.parse(localStorage.getItem(`streampix-creator-bg-v1:${hk}`) || "null")?.url || ""; } catch {}
+  }
+  spRenderProfileBanner(savedBg);
 } catch {}
+
+window.addEventListener("streampix:profile-updated", (ev) => {
+  const u = ev?.detail || window.StreamPixAuth?.getUser?.();
+  if (!u) return;
+  const av = u.avatarUrl || u.avatar_url || localStorage.getItem(profileAvatarStorageKey) || "";
+  spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), av);
+  const hk = String(u.handle || activeStreamPixUser?.username || "default").toLowerCase();
+  let bg = u.pageBgUrl || u.page_bg_url || "";
+  if (!bg) {
+    try { bg = JSON.parse(localStorage.getItem(`streampix-creator-bg-v1:${hk}`) || "null")?.url || ""; } catch {}
+  }
+  spRenderProfileBanner(bg);
+});
 
 profileEditOpen.addEventListener("click", () => {
   // Keep the single profile editor as the source of truth when the inline bio
@@ -8194,6 +8359,7 @@ profileEditForm.addEventListener("submit", async (event) => {
     if (nextBg) localStorage.setItem(`streampix-creator-bg-v1:${handleKey}`, JSON.stringify({ url: nextBg, type: nextBgType }));
     else localStorage.removeItem(`streampix-creator-bg-v1:${handleKey}`);
   } catch {}
+  spRenderProfileBanner(nextBg);
 
   // Atualiza avatar na sidebar imediatamente
   if (nextAvatar) {
@@ -8340,9 +8506,9 @@ profileEditForm.addEventListener("submit", async (event) => {
     const handleKey = String(curUser?.handle || activeStreamPixUser?.username || "default").toLowerCase();
     if (kind === "avatar") {
       try { localStorage.removeItem(profileAvatarStorageKey); } catch {}
-      spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), "assets/profile-avatar.svg");
+      spRenderAvatarIntoFrame(document.querySelector(".profile-photo-frame"), "");
       const sideImg = document.querySelector("#profile-avatar img");
-      if (sideImg) sideImg.src = "assets/profile-avatar.svg";
+      if (sideImg) sideImg.src = SP_DEFAULT_AVATAR_SRC;
       if (tok) {
         try {
           const res = await fetch("/api/profile/me", {
@@ -8361,8 +8527,7 @@ profileEditForm.addEventListener("submit", async (event) => {
       }
     } else {
       try { localStorage.removeItem(`streampix-creator-bg-v1:${handleKey}`); } catch {}
-      const cover = document.querySelector("#profile-settings-content .profile-cover");
-      if (cover) cover.style.backgroundImage = "";
+      spRenderProfileBanner("");
       if (tok) {
         try {
           const res = await fetch("/api/profile/me", {
