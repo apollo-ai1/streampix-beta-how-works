@@ -10212,6 +10212,61 @@ body[data-theme="light"] .sp-settings-tab.is-active {
   box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
+.sp-plus-logo-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  line-height: 1;
+}
+
+.sp-plus-logo-icon img {
+  width: 17px;
+  height: 17px;
+  object-fit: contain;
+  display: block;
+  filter: drop-shadow(0 0 6px rgba(20, 211, 224, 0.35));
+}
+
+.sp-plus-logo-icon .sp-plus-sign {
+  font-size: 13px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #22d3ee, #34d399);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-top: -5px;
+}
+
+.sp-settings-tab.is-plus-tab.is-active {
+  background: linear-gradient(135deg, rgba(20, 211, 224, 0.22), rgba(16, 185, 129, 0.18));
+  border-color: rgba(34, 211, 238, 0.55);
+  box-shadow: 0 0 18px rgba(20, 211, 224, 0.16);
+}
+
+.sp-settings-empty-icon.is-plus-icon {
+  width: 60px;
+  height: 54px;
+  gap: 3px;
+  background: linear-gradient(135deg, rgba(20, 211, 224, 0.16), rgba(16, 185, 129, 0.14));
+  border-color: rgba(34, 211, 238, 0.38);
+}
+
+.sp-settings-empty-icon.is-plus-icon img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 10px rgba(20, 211, 224, 0.45));
+}
+
+.sp-settings-empty-icon.is-plus-icon .sp-plus-sign {
+  font-size: 18px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #22d3ee, #34d399);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  margin-top: -10px;
+}
+
 .sp-settings-empty {
   min-height: 280px;
   display: flex;

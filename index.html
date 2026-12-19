@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261219w4">
+  <link rel="stylesheet" href="studio-ui.css?v=20261219w5">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -524,8 +524,12 @@
           <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="mods">
             <i class="fa-solid fa-puzzle-piece" aria-hidden="true"></i><span>Mods</span>
           </button>
-          <button type="button" class="sp-settings-tab" role="tab" aria-selected="false" data-settings-tab="streampix-plus">
-            <i class="fa-solid fa-sparkles" aria-hidden="true"></i><span>StreamPix+</span>
+          <button type="button" class="sp-settings-tab is-plus-tab" role="tab" aria-selected="false" data-settings-tab="streampix-plus">
+            <span class="sp-plus-logo-icon" aria-hidden="true">
+              <img src="streampix-mark.png" alt="">
+              <span class="sp-plus-sign">+</span>
+            </span>
+            <span>StreamPix+</span>
           </button>
         </nav>
 
@@ -570,10 +574,13 @@
         </div>
 
         <div class="sp-settings-panel" data-settings-panel="streampix-plus" hidden>
-          <div class="sp-settings-empty">
-            <span class="sp-settings-empty-icon"><i class="fa-solid fa-sparkles" aria-hidden="true"></i></span>
+          <div class="sp-settings-empty is-plus-empty">
+            <span class="sp-settings-empty-icon is-plus-icon">
+              <img src="streampix-mark.png" alt="">
+              <span class="sp-plus-sign">+</span>
+            </span>
             <h3>StreamPix+</h3>
-            <p>Recursos avançados do StreamPix+ aparecerão aqui em breve.</p>
+            <p>Recursos avançados e exclusivos do StreamPix+ aparecerão aqui em breve.</p>
           </div>
         </div>
       </section>
