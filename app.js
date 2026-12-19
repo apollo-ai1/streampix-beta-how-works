@@ -8445,7 +8445,7 @@ profileEditForm.addEventListener("submit", async (event) => {
     profileEditOpen?.click();
   });
 
-  // Visualizador Fullscreen (Avatar / Banner)
+  // Visualizador Fullscreen com Zoom (Scroll / Pinch), Arrastar (Pan) e Controles Glass
   const openMediaLightbox = (src, title, isVideo = false) => {
     document.getElementById("sp-ios-lightbox")?.remove();
     const box = document.createElement("div");
@@ -8458,25 +8458,136 @@ profileEditForm.addEventListener("submit", async (event) => {
         <span>${String(title || "Visualização").replace(/</g, "&lt;")}</span>
         <button type="button" class="sp-ios-lightbox-close" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="sp-ios-lightbox-stage">
-        ${isVideo
-          ? `<video src="${src}" autoplay loop muted playsinline controls></video>`
-          : `<img src="${src}" alt="${String(title || "Imagem").replace(/"/g, "&quot;")}">`}
+      <div class="sp-ios-lightbox-stage" id="sp-lb-stage">
+        <div class="sp-ios-lightbox-media-wrap" id="sp-lb-wrap">
+          ${isVideo
+            ? `<video src="${src}" autoplay loop muted playsinline controls draggable="false"></video>`
+            : `<img src="${src}" alt="${String(title || "Imagem").replace(/"/g, "&quot;")}" draggable="false">`}
+        </div>
+      </div>
+      <div class="sp-ios-lightbox-controls" role="toolbar" aria-label="Controles de zoom">
+        <button type="button" class="sp-lb-ctrl-btn" id="sp-lb-zoom-out" title="Diminuir zoom" aria-label="Diminuir zoom"><i class="fa-solid fa-minus"></i></button>
+        <button type="button" class="sp-lb-ctrl-pct" id="sp-lb-zoom-reset" title="Resetar zoom (100%)">100%</button>
+        <button type="button" class="sp-lb-ctrl-btn" id="sp-lb-zoom-in" title="Aumentar zoom" aria-label="Aumentar zoom"><i class="fa-solid fa-plus"></i></button>
+        <span class="sp-lb-ctrl-hint">Scroll para zoom · Arraste para mover</span>
       </div>
     `;
+
+    let scale = 1;
+    let tx = 0;
+    let ty = 0;
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+
+    const stage = box.querySelector("#sp-lb-stage");
+    const wrap = box.querySelector("#sp-lb-wrap");
+    const pctBtn = box.querySelector("#sp-lb-zoom-reset");
+
+    const applyTransform = (animate = false) => {
+      if (scale <= 1.01) { scale = 1; tx = 0; ty = 0; }
+      const maxPanX = (window.innerWidth * (scale - 1)) * 0.55;
+      const maxPanY = (window.innerHeight * (scale - 1)) * 0.55;
+      tx = Math.max(-maxPanX, Math.min(maxPanX, tx));
+      ty = Math.max(-maxPanY, Math.min(maxPanY, ty));
+      if (wrap) {
+        wrap.style.transition = animate ? "transform 0.22s cubic-bezier(0.22, 1, 0.36, 1)" : "none";
+        wrap.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`;
+      }
+      if (pctBtn) pctBtn.textContent = `${Math.round(scale * 100)}%`;
+      stage?.classList.toggle("is-zoomed", scale > 1.01);
+    };
+
+    const setZoom = (nextScale, animate = false) => {
+      scale = Math.max(1, Math.min(5, nextScale));
+      applyTransform(animate);
+    };
+
+    stage?.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const factor = ev.deltaY < 0 ? 1.16 : 0.86;
+      setZoom(scale * factor, false);
+    }, { passive: false });
+
+    wrap?.addEventListener("dblclick", (ev) => {
+      ev.stopPropagation();
+      setZoom(scale > 1.2 ? 1 : 2.5, true);
+    });
+
+    stage?.addEventListener("pointerdown", (ev) => {
+      if (scale <= 1.01 || ev.button !== 0) return;
+      dragging = true;
+      startX = ev.clientX - tx;
+      startY = ev.clientY - ty;
+      stage.classList.add("is-dragging");
+      stage.setPointerCapture?.(ev.pointerId);
+    });
+    stage?.addEventListener("pointermove", (ev) => {
+      if (!dragging) return;
+      tx = ev.clientX - startX;
+      ty = ev.clientY - startY;
+      applyTransform(false);
+    });
+    const endDrag = () => {
+      dragging = false;
+      stage?.classList.remove("is-dragging");
+    };
+    stage?.addEventListener("pointerup", endDrag);
+    stage?.addEventListener("pointercancel", endDrag);
+
+    stage?.addEventListener("touchstart", (ev) => {
+      if (ev.touches.length === 2) {
+        const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+        const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+        pinchStartDist = Math.hypot(dx, dy);
+        pinchStartScale = scale;
+      }
+    }, { passive: true });
+    stage?.addEventListener("touchmove", (ev) => {
+      if (ev.touches.length === 2 && pinchStartDist > 0) {
+        ev.preventDefault();
+        const dx = ev.touches[0].clientX - ev.touches[1].clientX;
+        const dy = ev.touches[0].clientY - ev.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        setZoom(pinchStartScale * (dist / pinchStartDist), false);
+      }
+    }, { passive: false });
+
+    box.querySelector("#sp-lb-zoom-in")?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(scale + 0.5, true); });
+    box.querySelector("#sp-lb-zoom-out")?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(scale - 0.5, true); });
+    pctBtn?.addEventListener("click", (e) => { e.stopPropagation(); setZoom(1, true); });
+
     const close = () => {
       box.classList.remove("is-open");
       setTimeout(() => box.remove(), 220);
     };
     box.addEventListener("click", (e) => {
-      if (e.target === box || e.target.closest(".sp-ios-lightbox-close")) close();
+      if ((e.target === box || e.target === stage) && scale <= 1.01) close();
+      else if (e.target.closest(".sp-ios-lightbox-close")) close();
     });
     window.addEventListener("keydown", function escHandler(ev) {
       if (ev.key === "Escape") { close(); window.removeEventListener("keydown", escHandler); }
+      else if (ev.key === "+" || ev.key === "=") setZoom(scale + 0.4, true);
+      else if (ev.key === "-") setZoom(scale - 0.4, true);
+      else if (ev.key === "0") setZoom(1, true);
     });
     document.body.appendChild(box);
     requestAnimationFrame(() => box.classList.add("is-open"));
   };
+
+  // Zoom cinematográfico suave no banner do perfil ao rolar a página
+  mainPanel?.addEventListener("scroll", () => {
+    const profSec = document.querySelector("#profile-settings-content");
+    if (!profSec || profSec.hidden) return;
+    const bannerMedia = profSec.querySelector(".sp-profile-banner-media");
+    if (!bannerMedia) return;
+    const y = Math.max(0, Math.min(260, mainPanel.scrollTop || 0));
+    const zoom = 1 + (y / 260) * 0.14;
+    const shift = (y / 260) * 14;
+    bannerMedia.style.transform = `translate3d(0, ${shift.toFixed(1)}px, 0) scale(${zoom.toFixed(3)})`;
+  }, { passive: true });
 
   // Popup estilo iOS Context Menu (Spotlight + Fundo Borrado) para Avatar e Banner
   const closeProfileIosMenu = () => {
