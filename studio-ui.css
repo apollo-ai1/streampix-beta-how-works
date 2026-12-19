@@ -10662,6 +10662,27 @@ body[data-theme="light"] .sp-profile-shell.has-ambient-glow::before {
   filter: drop-shadow(0 4px 12px rgba(20, 211, 224, 0.35));
 }
 
+/* Recursos desabilitados e ocultos: AI Action, Anúncio Dinâmico e StreamPix AI */
+#nav-ai-assistant,
+#nav-ai-action,
+#nav-quick-dynamic-ad,
+#studio-open-ad-widget,
+#desktop-search,
+.desktop-search,
+#mobile-chat-fab,
+.mobile-chat-fab,
+#open-mobile-chat,
+.ai-fab,
+[data-open-ai-chat],
+[data-dock-target="mobile-chat"],
+[data-widget-type="dynamic_ad"],
+.obs-hub-card.is-beta-highlight,
+.sp-ai-insight-toast,
+#sp-ai-insight-toast {
+  display: none !important;
+  pointer-events: none !important;
+}
+
 .sp-profile-hero-card {
   position: relative;
   isolation: isolate;

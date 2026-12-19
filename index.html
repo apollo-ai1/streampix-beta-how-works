@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261219w8">
+  <link rel="stylesheet" href="studio-ui.css?v=20261219w10">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -283,6 +283,9 @@
           <button class="nav-button" id="nav-alerts" type="button">
             <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Alertas</span>
           </button>
+          <button class="nav-button" id="nav-incentive-messages" type="button">
+            <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>Mensagens</span>
+          </button>
           <section class="nav-group">
             <button class="nav-button nav-toggle" id="nav-wallet" type="button" aria-expanded="false"
               aria-controls="submenu-wallet">
@@ -324,19 +327,19 @@
           </button>
           <div class="nav-submenu nav-more-drawer" id="submenu-more" aria-hidden="true">
             <div class="nav-submenu-inner">
-              <button class="nav-button nav-more-item" id="nav-incentive-messages" type="button">
-                <i class="fa-solid fa-comment-dots" aria-hidden="true"></i><span>Mensagens</span>
-              </button>
-              <button class="nav-button nav-more-item" id="nav-ai-assistant" type="button">
+              <button class="nav-button nav-more-item beta-hidden" id="nav-ai-assistant" type="button" hidden disabled
+                aria-hidden="true" tabindex="-1">
                 <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>StreamPix IA</span>
               </button>
-              <button class="nav-button nav-more-item" id="nav-ai-action" type="button">
+              <button class="nav-button nav-more-item beta-hidden" id="nav-ai-action" type="button" hidden disabled
+                aria-hidden="true" tabindex="-1">
                 <i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i><span>AI Action</span>
               </button>
               <button class="nav-button nav-more-item" id="nav-quick-donate-page" type="button">
                 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Página /@canal</span>
               </button>
-              <button class="nav-button nav-more-item" id="nav-quick-dynamic-ad" type="button">
+              <button class="nav-button nav-more-item beta-hidden" id="nav-quick-dynamic-ad" type="button" hidden
+                disabled aria-hidden="true" tabindex="-1">
                 <i class="fa-solid fa-clapperboard" aria-hidden="true"></i><span>Anúncio Dinâmico</span>
               </button>
               <button class="nav-button nav-more-item beta-hidden" id="nav-youtube-downloader" type="button" hidden
@@ -389,7 +392,7 @@
         <div class="topbar-omnibox" role="search" aria-label="Busca rápida no StreamPix Studio">
           <div class="topbar-omnibox-shell">
             <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-            <input id="topbar-omnibox-input" type="search" placeholder="Buscar no Studio ou IA..." autocomplete="off"
+            <input id="topbar-omnibox-input" type="search" placeholder="Buscar no Studio..." autocomplete="off"
               aria-expanded="false" aria-controls="topbar-omnibox-results">
             <kbd class="topbar-omnibox-kbd">Ctrl K</kbd>
           </div>
@@ -994,7 +997,8 @@
                 <button class="sp-dropdown-item" id="studio-open-alerts-obs" type="button" role="menuitem">
                   <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Alertas &amp; Vozes OBS</span>
                 </button>
-                <button class="sp-dropdown-item" id="studio-open-ad-widget" type="button" role="menuitem">
+                <button class="sp-dropdown-item beta-hidden" id="studio-open-ad-widget" type="button" role="menuitem"
+                  hidden disabled aria-hidden="true" tabindex="-1">
                   <i class="fa-solid fa-clapperboard" aria-hidden="true"></i><span>Anúncio Dinâmico (Beta)</span>
                 </button>
                 <div class="sp-dropdown-divider" role="separator"></div>
@@ -1841,7 +1845,7 @@
                     aria-hidden="true"></i><span>Testar alerta</span></button>
               </div>
             </article>
-            <article class="obs-hub-card is-beta-highlight">
+            <article class="obs-hub-card is-beta-highlight beta-hidden" hidden aria-hidden="true">
               <div class="obs-hub-head">
                 <span class="obs-hub-icon is-dynamic-ad"><i class="fa-solid fa-rectangle-ad"
                     aria-hidden="true"></i></span>
@@ -1893,8 +1897,8 @@
             <button class="widget-type-option" type="button" aria-pressed="false" data-widget-type="qrcode"><i
                 class="fa-solid fa-qrcode" aria-hidden="true"></i><span><strong>QR Code PIX</strong><small>Leve os
                   espectadores direto ao seu link de apoio.</small></span></button>
-            <button class="widget-type-option is-beta-feature" type="button" aria-pressed="false"
-              data-widget-type="dynamic_ad"><i class="fa-solid fa-rectangle-ad"
+            <button class="widget-type-option is-beta-feature beta-hidden" type="button" aria-pressed="false"
+              data-widget-type="dynamic_ad" hidden disabled aria-hidden="true" tabindex="-1"><i class="fa-solid fa-rectangle-ad"
                 aria-hidden="true"></i><span><strong>Anúncio Dinâmico <em
                     class="sp-beta-pill">BETA</em></strong><small>Crie sidebar (esquerda/direita) e/ou footer com
                   imagem, GIF, texto e QR Code.</small></span></button>
@@ -2587,7 +2591,7 @@
       </div>
     </section>
     <section class="search-assistant" aria-label="Assistente de busca" hidden>
-      <form class="desktop-search" id="desktop-search">
+      <form class="desktop-search beta-hidden" id="desktop-search" hidden aria-hidden="true">
         <button class="desktop-search-open" id="desktop-search-open" type="button"
           aria-label="Abrir o chat sem enviar uma mensagem" title="Abrir chat"><i class="fa-regular fa-message"
             aria-hidden="true"></i></button>
