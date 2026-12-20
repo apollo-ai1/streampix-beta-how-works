@@ -533,9 +533,38 @@ function initAuth() {
       avatarEl.hidden = false;
       avatarEl.innerHTML = `<span class="profile-avatar-initials">${getInitials(user.name || user.handle)}</span>`;
       menuEl.innerHTML = `
-        <button class="profile-menu-item" type="button" role="menuitem" data-auth-action="profile">${user.handle ? "@" + user.handle : user.email}</button>
-        <button class="profile-menu-item" type="button" role="menuitem" data-auth-action="switch">Trocar de conta</button>
-        <button class="profile-menu-item" type="button" role="menuitem" data-auth-action="logout">Sair da conta</button>
+        <button class="profile-menu-item is-handle" type="button" role="menuitem" data-auth-action="profile">
+          <i class="fa-solid fa-circle-user" aria-hidden="true"></i><span>${user.handle ? "@" + user.handle : user.email}</span>
+        </button>
+        <div class="profile-menu-divider" role="separator"></div>
+        <button class="profile-menu-item" type="button" role="menuitem" data-auth-action="open-donate">
+          <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Abrir página de doações</span>
+        </button>
+        <button class="profile-menu-item" type="button" role="menuitem" data-auth-action="copy-profile">
+          <i class="fa-regular fa-copy" aria-hidden="true"></i><span>Copiar link do perfil</span>
+        </button>
+        <button class="profile-menu-item is-more-toggle" type="button" role="menuitem" data-auth-action="more-actions" aria-expanded="false">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Mais ações</span>
+          <i class="fa-solid fa-chevron-down profile-menu-more-chev" aria-hidden="true"></i>
+        </button>
+        <div class="profile-menu-subactions" id="profile-menu-subactions" hidden>
+          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="qr-obs">
+            <i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>QR Code OBS</span>
+          </button>
+          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="alerts-obs">
+            <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Alertas &amp; Vozes OBS</span>
+          </button>
+          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="pix-deposit">
+            <i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Depositar via PIX</span>
+          </button>
+          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="withdraw">
+            <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i><span>Sacar dinheiro</span>
+          </button>
+        </div>
+        <div class="profile-menu-divider" role="separator"></div>
+        <button class="profile-menu-item is-danger" type="button" role="menuitem" data-auth-action="logout">
+          <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
+        </button>
       `;
     } else {
       usernameEl.textContent = "Faça log-in agora";
@@ -607,11 +636,41 @@ function initAuth() {
     if (!item) return;
     const action = item.dataset.authAction;
     const label = item.textContent.trim().toLowerCase();
+    const curUser = getUser();
+    const handle = curUser?.handle || "";
+    const publicUrl = handle ? `${window.location.origin}/@${encodeURIComponent(handle)}` : window.location.origin;
+
+    if (action === "more-actions") {
+      event.stopPropagation();
+      const sub = menuEl.querySelector("#profile-menu-subactions");
+      if (sub) {
+        const nextOpen = sub.hidden;
+        sub.hidden = !nextOpen;
+        item.setAttribute("aria-expanded", String(nextOpen));
+        item.classList.toggle("is-open", nextOpen);
+      }
+      return;
+    }
+
     if (action === "login" || label.includes("log-in")) openAuth("login");
     else if (action === "register" || label.includes("cadastre")) openAuth("register");
-    else if (action === "switch") openAuth("login");
     else if (action === "profile") {
       document.querySelector("#nav-profile-settings")?.click();
+    } else if (action === "open-donate") {
+      if (handle) window.open(`/@${encodeURIComponent(handle)}`, "_blank", "noopener");
+      else showToast("Configure seu @canal no Perfil para abrir sua página.");
+    } else if (action === "copy-profile") {
+      navigator.clipboard?.writeText(publicUrl)
+        .then(() => showToast("Link do perfil copiado!"))
+        .catch(() => showToast(publicUrl));
+    } else if (action === "qr-obs") {
+      document.querySelector("#studio-open-qr-widget")?.click() || document.querySelector("#nav-widgets")?.click();
+    } else if (action === "alerts-obs") {
+      document.querySelector("#nav-alerts")?.click();
+    } else if (action === "pix-deposit") {
+      document.querySelector("#header-pix-deposit")?.click();
+    } else if (action === "withdraw") {
+      document.querySelector("#nav-withdraw")?.click();
     } else if (action === "logout") {
       performLogout({ openLoginModal: false });
     }

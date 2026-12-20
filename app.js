@@ -7774,7 +7774,8 @@ document.addEventListener("keydown", (event) => {
 });
 
 profileMenu.addEventListener("click", (event) => {
-  if (event.target.closest(".profile-menu-item")) setMenuOpen(false);
+  const item = event.target.closest(".profile-menu-item");
+  if (item && item.dataset.authAction !== "more-actions") setMenuOpen(false);
 });
 
 function setSubmenuOpen(button, open) {
