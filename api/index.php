@@ -1414,7 +1414,7 @@ function spx_validate_donation_payload(array $creator, array $body): ?string
     if ($usesText && $message === '') return 'Escreva uma mensagem antes de continuar.';
     if ($usesText && mb_strlen($message, 'UTF-8') > (int) $settings['textLimit']) return 'A mensagem ultrapassa o limite de caracteres deste canal.';
     if ($usesVoice && $voiceData === '') return 'Grave uma mensagem de áudio antes de continuar.';
-    if (strlen($voiceData) > 900000) return 'A gravação excede o limite de tamanho permitido.';
+    if (strlen($voiceData) > 4500000) return 'A gravação excede o limite de tamanho permitido.';
     if ($usesVoice && isset($body['voiceDurationSeconds']) && (float) $body['voiceDurationSeconds'] > (int) $settings['voiceLimitSeconds'] + 0.2) return 'A gravação ultrapassa o limite de duração deste canal.';
     $minCents = (int) $settings['minDonationCents'];
     if ($usesVoice) $minCents = max($minCents, (int) $settings['minVoiceDonationCents']);
@@ -1549,7 +1549,7 @@ function spx_credit_tx_idempotent(PDO $pdo, ?string $paymentId, ?string $externa
             (int) ($tx['fee_cents'] ?? 0),
             $netCents,
             substr((string) ($payload['voiceId'] ?? 'alex'), 0, 32),
-            !empty($payload['voiceRecordingData']) ? substr((string) $payload['voiceRecordingData'], 0, 900000) : null,
+            !empty($payload['voiceRecordingData']) ? substr((string) $payload['voiceRecordingData'], 0, 4500000) : null,
             !empty($payload['receiptEmail']) ? substr(trim(strtolower((string) $payload['receiptEmail'])), 0, 180) : null,
         ]);
     }
@@ -4595,7 +4595,7 @@ try {
                 ->execute([$txId, $donor['id'], $creator['id'], $extRef, $cents, $cents, $sender, $receipt, json_encode(['zeroFee' => true, 'method' => 'streampix_pay', 'creatorHandle' => $creator['handle']]), spx_now_sql()]);
             $alertId = 'alt_' . substr(spx_rand_hex(8), 0, 14);
             $pdo->prepare("INSERT INTO alerts_messages (id, user_id, transaction_id, direction, sender_name, is_anonymous, message_text, amount_cents, fee_cents, net_cents, payment_method, voice_id, voice_recording_data, receipt_email, is_spam, playback_status) VALUES (?, ?, ?, 'received', ?, 0, ?, ?, 0, ?, 'streampix_pay', ?, ?, ?, 0, 'queued')")
-                ->execute([$alertId, $creator['id'], $txId, $sender, $msg, $cents, $cents, $voice, !empty($body['voiceRecordingData']) ? substr((string) $body['voiceRecordingData'], 0, 900000) : null, $receipt]);
+                ->execute([$alertId, $creator['id'], $txId, $sender, $msg, $cents, $cents, $voice, !empty($body['voiceRecordingData']) ? substr((string) $body['voiceRecordingData'], 0, 4500000) : null, $receipt]);
             $pdo->commit();
 
             $dw = $pdo->prepare("SELECT available_cents FROM wallets WHERE user_id = ?");
@@ -4660,7 +4660,7 @@ try {
                 'senderName'         => mb_substr(trim((string) ($body['senderName'] ?? 'Apoiador')), 0, 60, 'UTF-8'),
                 'messageText'        => mb_substr(trim((string) ($body['messageText'] ?? '')), 0, 420, 'UTF-8'),
                 'voiceId'            => $voice,
-                'voiceRecordingData' => !empty($body['voiceRecordingData']) ? substr((string) $body['voiceRecordingData'], 0, 900000) : null,
+                'voiceRecordingData' => !empty($body['voiceRecordingData']) ? substr((string) $body['voiceRecordingData'], 0, 4500000) : null,
                 'receiptEmail'       => !empty($body['receiptEmail']) ? substr(trim(strtolower((string) $body['receiptEmail'])), 0, 180) : null,
             ];
             $pdo->prepare("INSERT IGNORE INTO pix_transactions (id, user_id, creator_id, external_ref, provider, provider_payment_id, payment_method, direction, status, gross_cents, fee_cents, iof_cents, net_cents, credited, payer_name, payer_email, ticket_url, metadata_json, alert_payload_json) VALUES (?, ?, ?, ?, 'pix', ?, 'pix', 'donate', ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)")

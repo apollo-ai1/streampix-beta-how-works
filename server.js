@@ -112,7 +112,7 @@ function validateDonationSubmission(creator, body) {
   if (usesText && !text) return "Escreva uma mensagem antes de continuar.";
   if (usesText && [...text].length > textLimit) return "A mensagem ultrapassa o limite de caracteres deste canal.";
   if (usesVoice && !voiceData) return "Grave uma mensagem de áudio antes de continuar.";
-  if (voiceData.length > 900000) return "A gravação excede o limite de tamanho permitido.";
+  if (voiceData.length > 4500000) return "A gravação excede o limite de tamanho permitido.";
   const maxSeconds = Math.max(1, Math.min(45, Number(settings.voiceLimitSeconds) || 45));
   if (usesVoice && Number(body?.voiceDurationSeconds || 0) > maxSeconds + 0.2) return "A gravação ultrapassa o limite de duração deste canal.";
   let minCents = Math.max(100, Number(settings.minDonationCents) || 100);
@@ -2068,7 +2068,7 @@ async function resolveYouTubeComingPlaylist() {
             senderName: String(body?.senderName || "Apoiador").trim().slice(0, 60),
             messageText: String(body?.messageText || "").trim().slice(0, 420),
             voiceId: voicePreset.id,
-            voiceRecordingData: body?.voiceRecordingData ? String(body.voiceRecordingData).slice(0, 900000) : null,
+            voiceRecordingData: body?.voiceRecordingData ? String(body.voiceRecordingData).slice(0, 4500000) : null,
             receiptEmail: body?.receiptEmail ? String(body.receiptEmail).trim().toLowerCase().slice(0, 180) : null
           }
         });
