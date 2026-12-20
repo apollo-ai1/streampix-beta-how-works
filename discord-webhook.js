@@ -37,18 +37,102 @@
     style.id = "sp-discord-wh-style";
     style.textContent = `
       .sp-dc-profile-box {
-        margin-top: 16px; padding: 16px; border-radius: 16px;
-        border: 1px solid rgba(88, 101, 242, 0.34);
-        background: linear-gradient(180deg, rgba(88, 101, 242, 0.08), rgba(7, 13, 24, 0.72));
-        display: grid; gap: 11px;
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid rgba(15, 23, 42, 0.1);
+        display: grid;
+        gap: 12px;
       }
-      .sp-dc-profile-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-      .sp-dc-profile-head h3 { margin: 0; font-size: 14.5px; color: #fff; display: flex; align-items: center; gap: 8px; }
-      .sp-dc-profile-head small { color: #94a3b8; font-size: 11.5px; display: block; margin-top: 2px; }
+      body[data-theme="dark"] .sp-dc-profile-box {
+        border-top-color: rgba(255, 255, 255, 0.08);
+      }
+      .sp-dc-profile-card {
+        padding: 16px;
+        border-radius: 16px;
+        border: 1px solid rgba(88, 101, 242, 0.24);
+        background: linear-gradient(155deg, rgba(88, 101, 242, 0.07), rgba(20, 211, 224, 0.04));
+        display: grid;
+        gap: 12px;
+      }
+      body[data-theme="dark"] .sp-dc-profile-card {
+        border-color: rgba(88, 101, 242, 0.32);
+        background: linear-gradient(155deg, rgba(88, 101, 242, 0.11), rgba(9, 15, 28, 0.72));
+      }
+      .sp-dc-profile-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+      .sp-dc-profile-eyebrow {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: #5865F2;
+        margin-bottom: 3px;
+      }
+      body[data-theme="dark"] .sp-dc-profile-eyebrow { color: #818cf8; }
+      .sp-dc-profile-head h3 { margin: 0; font-size: 15.5px; font-weight: 750; color: #1e293b; display: flex; align-items: center; gap: 8px; }
+      body[data-theme="dark"] .sp-dc-profile-head h3 { color: #f8fafc; }
+      .sp-dc-profile-head small { color: #64748b; font-size: 11.5px; display: block; margin-top: 3px; line-height: 1.45; }
+      body[data-theme="dark"] .sp-dc-profile-head small { color: #94a3b8; }
+      .sp-dc-status-pill {
+        flex: none;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid rgba(148, 163, 184, 0.25);
+        background: rgba(148, 163, 184, 0.12);
+        color: #64748b;
+      }
+      body[data-theme="dark"] .sp-dc-status-pill { color: #94a3b8; }
+      .sp-dc-status-pill.is-connected {
+        border-color: rgba(16, 185, 129, 0.38);
+        background: rgba(16, 185, 129, 0.14);
+        color: #059669;
+      }
+      body[data-theme="dark"] .sp-dc-status-pill.is-connected { color: #34d399; }
+      .sp-dc-field { display: grid; gap: 5px; }
+      .sp-dc-field label { font-size: 11.5px; font-weight: 650; color: #475569; }
+      body[data-theme="dark"] .sp-dc-field label { color: #cbd5e1; }
+      .sp-dc-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
       .sp-dc-input {
-        width: 100%; height: 36px; padding: 0 11px; border-radius: 10px;
-        border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(4, 9, 18, 0.85);
-        color: #f8fafc; font-size: 12px; box-sizing: border-box;
+        width: 100%; height: 38px; padding: 0 12px; border-radius: 11px;
+        border: 1px solid rgba(15, 23, 42, 0.14); background: #ffffff;
+        color: #0f172a; font-size: 12.5px; box-sizing: border-box;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+      .sp-dc-input:focus {
+        outline: none;
+        border-color: #5865F2;
+        box-shadow: 0 0 0 3px rgba(88, 101, 242, 0.18);
+      }
+      body[data-theme="dark"] .sp-dc-input {
+        border-color: rgba(255, 255, 255, 0.12); background: rgba(4, 9, 18, 0.78);
+        color: #f8fafc;
+      }
+      .sp-dc-eye-btn {
+        flex: none;
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        border: 1px solid rgba(15, 23, 42, 0.14);
+        background: rgba(15, 23, 42, 0.04);
+        color: #475569;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+      }
+      body[data-theme="dark"] .sp-dc-eye-btn {
+        border-color: rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.05);
+        color: #cbd5e1;
       }
       .sp-dc-textarea {
         width: 100%; padding: 8px 11px; border-radius: 10px;
@@ -57,14 +141,27 @@
       }
       .sp-dc-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
       .sp-dc-btn {
-        height: 36px; padding: 0 14px; border-radius: 10px; border: 0;
+        height: 36px; padding: 0 15px; border-radius: 10px; border: 0;
         background: linear-gradient(135deg, #5865F2, #14d3e0); color: #fff;
         font: 750 12px/1 Inter, sans-serif; cursor: pointer;
         display: inline-flex; align-items: center; gap: 6px;
+        transition: filter 140ms ease, transform 120ms ease;
       }
+      .sp-dc-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
       .sp-dc-btn.is-ghost {
+        background: rgba(15, 23, 42, 0.05); border: 1px solid rgba(15, 23, 42, 0.14); color: #1e293b;
+      }
+      body[data-theme="dark"] .sp-dc-btn.is-ghost {
         background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #e2e8f0;
       }
+      .sp-dc-btn.is-danger {
+        background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.28); color: #dc2626;
+      }
+      body[data-theme="dark"] .sp-dc-btn.is-danger { color: #fca5a5; }
+      .sp-dc-save-msg { font-size: 11.5px; font-weight: 600; color: #64748b; }
+      body[data-theme="dark"] .sp-dc-save-msg { color: #94a3b8; }
+      .sp-dc-save-msg.is-ok { color: #10b981; }
+      .sp-dc-save-msg.is-err { color: #ef4444; }
       .sp-dc-preview-card {
         margin-top: 10px; border-radius: 16px; overflow: hidden;
         border: 1px solid rgba(88, 101, 242, 0.45);
@@ -474,43 +571,96 @@
   }
 
   function injectProfileWebhookCard() {
-    const profileCardBody = document.querySelector("#profile-settings-content .profile-card-body");
+    const platformsSection = document.querySelector("#profile-panel .profile-platforms, .profile-platforms");
+    const profileCardBody = platformsSection?.parentElement
+      || document.querySelector("#profile-panel .profile-card-body")
+      || document.querySelector(".profile-card-body");
     if (!profileCardBody || document.getElementById("sp-profile-discord-webhook")) return;
     injectStyles();
     const cfg = loadLocalConfig();
+    const isValidWh = (u) => /^https:\/\/(?:canary\.|ptb\.)?discord(?:app)?\.com\/api\/webhooks\//i.test(String(u || "").trim());
 
     const sec = document.createElement("section");
     sec.id = "sp-profile-discord-webhook";
     sec.className = "sp-dc-profile-box";
+    sec.setAttribute("aria-labelledby", "sp-dc-wh-title");
     sec.innerHTML = `
-      <div class="sp-dc-profile-head">
-        <div>
-          <h3><i class="fa-brands fa-discord" style="color:#5865F2;"></i> Webhook do Discord · StreamPix AI</h3>
-          <small>Configure o webhook para a StreamPix AI preparar anúncios editáveis e enviar somente quando você aprovar ou agendar.</small>
+      <div class="sp-dc-profile-card">
+        <div class="sp-dc-profile-head">
+          <div>
+            <span class="sp-dc-profile-eyebrow">INTEGRAÇÕES &amp; AUTOMAÇÃO</span>
+            <h3 id="sp-dc-wh-title"><i class="fa-brands fa-discord" style="color:#5865F2;"></i> Webhooks do Discord</h3>
+            <small>Conecte o webhook do seu servidor para enviar avisos de live, divulgações e alertas personalizados direto no Discord.</small>
+          </div>
+          <span class="sp-dc-status-pill ${isValidWh(cfg.webhookUrl) ? "is-connected" : ""}" id="sp-dc-status-pill">
+            <i class="fa-solid ${isValidWh(cfg.webhookUrl) ? "fa-circle-check" : "fa-circle-dot"}" aria-hidden="true"></i>
+            <span>${isValidWh(cfg.webhookUrl) ? "Conectado" : "Não configurado"}</span>
+          </span>
+        </div>
+
+        <div class="sp-dc-field">
+          <label for="sp-dc-webhook-url">URL do Webhook do Discord</label>
+          <div class="sp-dc-input-wrap">
+            <input type="password" class="sp-dc-input" id="sp-dc-webhook-url" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/..." value="${String(cfg.webhookUrl || "").replace(/"/g, "&quot;")}">
+            <button type="button" class="sp-dc-eye-btn" id="sp-dc-toggle-eye" title="Mostrar ou ocultar URL (seguro para lives)" aria-label="Mostrar ou ocultar URL do webhook">
+              <i class="fa-regular fa-eye" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="sp-dc-field">
+          <label for="sp-dc-watched-creators">Criadores monitorados <span style="font-weight:400;opacity:.75;">(opcional)</span></label>
+          <input type="text" class="sp-dc-input" id="sp-dc-watched-creators" placeholder="Ex.: @canal1, @canal2" value="${String(cfg.watchedCreators || "").replace(/"/g, "&quot;")}">
+        </div>
+
+        <div class="sp-dc-row">
+          <button type="button" class="sp-dc-btn" id="sp-dc-save-btn"><i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar Webhook</button>
+          <button type="button" class="sp-dc-btn is-ghost" id="sp-dc-test-btn"><i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Testar envio</button>
+          <button type="button" class="sp-dc-btn is-danger" id="sp-dc-clear-btn" ${cfg.webhookUrl ? "" : "hidden"}><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Remover</button>
+          <span id="sp-dc-save-status" class="sp-dc-save-msg"></span>
         </div>
       </div>
-      <input type="url" class="sp-dc-input" id="sp-dc-webhook-url" placeholder="https://discord.com/api/webhooks/..." value="${String(cfg.webhookUrl || "").replace(/"/g, "&quot;")}">
-      <input type="text" class="sp-dc-input" id="sp-dc-watched-creators" placeholder="Criadores monitorados (ex.: @canal1, @canal2) — opcional" value="${String(cfg.watchedCreators || "").replace(/"/g, "&quot;")}">
-      <div class="sp-dc-row">
-        <button type="button" class="sp-dc-btn" id="sp-dc-save-btn"><i class="fa-solid fa-floppy-disk"></i> Salvar Webhook</button>
-        <button type="button" class="sp-dc-btn is-ghost" id="sp-dc-test-btn"><i class="fa-solid fa-paper-plane"></i> Testar envio</button>
-        <small id="sp-dc-save-status" style="color:#94a3b8;font-size:11.5px;"></small>
-      </div>
     `;
-    profileCardBody.appendChild(sec);
+
+    if (platformsSection && platformsSection.parentElement === profileCardBody) {
+      platformsSection.insertAdjacentElement("afterend", sec);
+    } else {
+      profileCardBody.appendChild(sec);
+    }
 
     const urlIn = sec.querySelector("#sp-dc-webhook-url");
     const watchIn = sec.querySelector("#sp-dc-watched-creators");
     const statusEl = sec.querySelector("#sp-dc-save-status");
+    const pillEl = sec.querySelector("#sp-dc-status-pill");
+    const clearBtn = sec.querySelector("#sp-dc-clear-btn");
+    const eyeBtn = sec.querySelector("#sp-dc-toggle-eye");
 
-    sec.querySelector("#sp-dc-save-btn")?.addEventListener("click", async () => {
-      const next = {
-        webhookUrl: String(urlIn.value || "").trim(),
-        watchedCreators: String(watchIn.value || "").trim(),
-        autoNotifyPosts: true
-      };
+    const setStatusMsg = (text, kind = "") => {
+      statusEl.textContent = text;
+      statusEl.className = `sp-dc-save-msg${kind ? ` is-${kind}` : ""}`;
+    };
+
+    const syncPill = (url) => {
+      const ok = isValidWh(url);
+      pillEl.classList.toggle("is-connected", ok);
+      pillEl.innerHTML = ok
+        ? '<i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>Conectado</span>'
+        : '<i class="fa-solid fa-circle-dot" aria-hidden="true"></i><span>Não configurado</span>';
+      if (clearBtn) clearBtn.hidden = !String(url || "").trim();
+    };
+
+    eyeBtn?.addEventListener("click", () => {
+      const isHidden = urlIn.type === "password";
+      urlIn.type = isHidden ? "text" : "password";
+      eyeBtn.innerHTML = isHidden
+        ? '<i class="fa-regular fa-eye-slash" aria-hidden="true"></i>'
+        : '<i class="fa-regular fa-eye" aria-hidden="true"></i>';
+    });
+
+    const persistWebhookConfig = async (next, successMsg) => {
       saveLocalConfig(next);
-      statusEl.textContent = "Salvando...";
+      syncPill(next.webhookUrl);
+      setStatusMsg("Salvando...");
       const tok = getAuthToken();
       if (tok) {
         try {
@@ -521,26 +671,52 @@
           });
         } catch {}
       }
-      statusEl.textContent = next.webhookUrl ? "Webhook salvo para a StreamPix AI!" : "Webhook removido.";
+      setStatusMsg(successMsg, "ok");
+    };
+
+    sec.querySelector("#sp-dc-save-btn")?.addEventListener("click", async () => {
+      const webhookUrl = String(urlIn.value || "").trim();
+      if (webhookUrl && !isValidWh(webhookUrl)) {
+        setStatusMsg("URL inválida. Use um link https://discord.com/api/webhooks/...", "err");
+        return;
+      }
+      const next = {
+        webhookUrl,
+        watchedCreators: String(watchIn.value || "").trim(),
+        autoNotifyPosts: true
+      };
+      await persistWebhookConfig(next, webhookUrl ? "Webhook salvo com sucesso!" : "Webhook removido.");
+    });
+
+    clearBtn?.addEventListener("click", async () => {
+      urlIn.value = "";
+      const next = {
+        webhookUrl: "",
+        watchedCreators: String(watchIn.value || "").trim(),
+        autoNotifyPosts: true
+      };
+      await persistWebhookConfig(next, "Webhook removido.");
     });
 
     sec.querySelector("#sp-dc-test-btn")?.addEventListener("click", async () => {
       const webhookUrl = String(urlIn.value || "").trim();
-      if (!webhookUrl) { statusEl.textContent = "Cole a URL do Webhook do Discord primeiro."; return; }
+      if (!webhookUrl) { setStatusMsg("Cole a URL do Webhook do Discord primeiro.", "err"); return; }
+      if (!isValidWh(webhookUrl)) { setStatusMsg("URL de webhook inválida.", "err"); return; }
       saveLocalConfig({ webhookUrl, watchedCreators: String(watchIn.value || "").trim(), autoNotifyPosts: true });
-      statusEl.textContent = "Enviando teste...";
+      syncPill(webhookUrl);
+      setStatusMsg("Enviando teste...");
       try {
         await dispatchToDiscord({
           webhookUrl,
-          title: "StreamPix AI conectada!",
+          title: "StreamPix conectada!",
           subtitle: "Teste de Webhook do Discord",
-          description: "Tudo pronto! A StreamPix AI agora prepara prévias editáveis para você aprovar ou agendar envios direto neste canal.",
+          description: "Tudo pronto! Seu webhook do Discord está ativo e pronto para receber alertas e divulgações do StreamPix.",
           linkLabel: "Abrir StreamPix",
           linkUrl: location.origin
         });
-        statusEl.textContent = "Teste enviado com sucesso no Discord!";
+        setStatusMsg("Teste enviado com sucesso no Discord!", "ok");
       } catch (err) {
-        statusEl.textContent = err?.message || "Erro ao testar webhook.";
+        setStatusMsg(err?.message || "Erro ao testar webhook.", "err");
       }
     });
 
@@ -553,6 +729,7 @@
             saveLocalConfig(d.config);
             if (urlIn && d.config.webhookUrl) urlIn.value = d.config.webhookUrl;
             if (watchIn && d.config.watchedCreators) watchIn.value = d.config.watchedCreators;
+            syncPill(d.config.webhookUrl);
           }
         })
         .catch(() => {});
