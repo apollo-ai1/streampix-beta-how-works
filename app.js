@@ -9582,6 +9582,35 @@ async function loadDonationScreenSettings(force = false) {
     donationBgUrl.value = String(config.backgroundUrl || "").startsWith("data:") ? "" : config.backgroundUrl || "";
     document.querySelector("#donation-return-link").checked = config.showReturnLink !== false;
     if (donationUploadedBackground && donationBgUploadStatus) donationBgUploadStatus.textContent = "Mídia personalizada carregada.";
+
+    // Sincroniza campos visuais do novo estúdio (nome, descrição, cores, verified, avatar custom)
+    const dnIn = document.querySelector("#donation-display-name");
+    const ddIn = document.querySelector("#donation-display-desc");
+    const dvIn = document.querySelector("#don-verified-toggle");
+    const ctIn = document.querySelector("#don-color-text");
+    const cpIn = document.querySelector("#don-color-primary");
+    const csIn = document.querySelector("#don-color-secondary");
+    if (dnIn && typeof saved.displayName === "string") dnIn.value = saved.displayName;
+    if (ddIn && typeof saved.description === "string") ddIn.value = saved.description;
+    if (dvIn && typeof saved.verified === "boolean") dvIn.checked = saved.verified;
+    if (ctIn && saved.colorText) ctIn.value = saved.colorText;
+    if (cpIn && saved.colorPrimary) cpIn.value = saved.colorPrimary;
+    if (csIn && saved.colorSecondary) csIn.value = saved.colorSecondary;
+    try {
+      const prevVis = JSON.parse(localStorage.getItem("streampix-donation-visual-v1") || "{}") || {};
+      localStorage.setItem("streampix-donation-visual-v1", JSON.stringify({
+        ...prevVis,
+        ...(typeof saved.displayName === "string" ? { displayName: saved.displayName } : {}),
+        ...(typeof saved.description === "string" ? { description: saved.description } : {}),
+        ...(typeof saved.verified === "boolean" ? { verified: saved.verified } : {}),
+        ...(saved.colorText ? { colorText: saved.colorText } : {}),
+        ...(saved.colorPrimary ? { colorPrimary: saved.colorPrimary } : {}),
+        ...(saved.colorSecondary ? { colorSecondary: saved.colorSecondary } : {}),
+        ...(saved.avatarUrl ? { avatarUrl: saved.avatarUrl } : {})
+      }));
+    } catch {}
+    window.dispatchEvent(new CustomEvent("streampix:profile-updated"));
+
     setDonationScreenLocked(false);
     donationSettingsStatusText("Configurações carregadas da sua conta.");
     updateDonationSettingsPreview();
@@ -9643,6 +9672,27 @@ donationScreenForm?.addEventListener("submit", async (event) => {
     return;
   }
   const asCents = (selector, fallback) => Math.max(100, Math.min(1000000, Math.round((Number(document.querySelector(selector)?.value) || fallback / 100) * 100)));
+  const visLocal = (() => {
+    try { return JSON.parse(localStorage.getItem("streampix-donation-visual-v1") || "{}") || {}; } catch { return {}; }
+  })();
+  const scriptsLocal = (() => {
+    try {
+      const st = JSON.parse(localStorage.getItem("streampix-donation-scripts-v1") || "{}");
+      const activeIds = Array.isArray(st.activeIds) ? st.activeIds : [];
+      const custom = Array.isArray(st.custom) ? st.custom : [];
+      const allBuiltin = [
+        { id: "builtin_neon_pulse", name: "Pulso Neon Cinematográfico", css: `@keyframes spDonNeonPulse { 0%,100%{ box-shadow: 0 18px 42px rgba(0,0,0,.46), 0 0 18px color-mix(in srgb, var(--don-c-primary) 35%, transparent); } 50%{ box-shadow: 0 18px 48px rgba(0,0,0,.52), 0 0 38px color-mix(in srgb, var(--don-c-primary) 75%, transparent); } } #donation-preview-card { animation: spDonNeonPulse 3.2s ease-in-out infinite; } #don-preview-avatar-ring { box-shadow: 0 0 22px color-mix(in srgb, var(--don-c-primary) 70%, transparent) !important; }`, js: "" },
+        { id: "builtin_float_levitate", name: "Levitação Suave 3D", css: `@keyframes spDonFloat { 0%,100%{ transform: translateY(0px); } 50%{ transform: translateY(-6px); } } #don-preview-avatar-ring { animation: spDonFloat 3.6s ease-in-out infinite; }`, js: "" },
+        { id: "builtin_holo_sheen", name: "Brilho Holográfico", css: `#donation-preview-card { overflow: hidden; } @keyframes spDonHolo { 0%{ transform: translateX(-140%) skewX(-22deg); } 100%{ transform: translateX(240%) skewX(-22deg); } } #donation-preview-card::after { content: ""; position: absolute; inset: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent); pointer-events: none; animation: spDonHolo 4.5s ease-in-out infinite; }`, js: "" },
+        { id: "builtin_star_particles", name: "Partículas Estelares (CSS + JS)", css: `.sp-don-fx-star { position: absolute; border-radius: 50%; background: var(--don-c-primary, #4ef4ff); pointer-events: none; opacity: 0; animation: spDonStarRise 4.2s ease-in-out infinite; z-index: 0; } @keyframes spDonStarRise { 0%{ transform: translateY(18px) scale(.5); opacity: 0; } 35%{ opacity: .75; } 100%{ transform: translateY(-70px) scale(1.1); opacity: 0; } }`, js: `const stars = []; for (let i = 0; i < 12; i++) { const s = document.createElement("span"); s.className = "sp-don-fx-star"; const sz = 2 + (i % 4); s.style.width = sz + "px"; s.style.height = sz + "px"; s.style.left = (8 + (i * 8.1) % 86) + "%"; s.style.top = (20 + (i * 17) % 72) + "%"; s.style.animationDelay = (i * 0.35) + "s"; root.appendChild(s); stars.push(s); } return () => stars.forEach((el) => el.remove());` },
+        { id: "builtin_rgb_border", name: "Aura Gamer RGB", css: `@keyframes spDonRgbHue { 0%{ filter: hue-rotate(0deg); } 100%{ filter: hue-rotate(360deg); } } #don-preview-avatar-ring { border-color: #22d3ee !important; animation: spDonRgbHue 5s linear infinite; } #donation-preview-card .sp-don-phone-btn.is-send { animation: spDonRgbHue 6s linear infinite; }`, js: "" }
+      ];
+      return [...allBuiltin, ...custom].filter((s) => activeIds.includes(s.id)).map((s) => ({
+        id: s.id, name: s.name, css: s.css || "", js: s.js || ""
+      }));
+    } catch { return []; }
+  })();
+
   const config = {
     enabledModes,
     textLimit: Math.max(1, Math.min(420, Math.round(Number(document.querySelector("#donation-text-limit")?.value) || 250))),
@@ -9653,7 +9703,15 @@ donationScreenForm?.addEventListener("submit", async (event) => {
     backgroundMode,
     backgroundUrl,
     backgroundType: backgroundUrl ? spDetectMediaType(backgroundUrl) : "",
-    showReturnLink: document.querySelector("#donation-return-link")?.checked !== false
+    showReturnLink: document.querySelector("#donation-return-link")?.checked !== false,
+    displayName: String(document.querySelector("#donation-display-name")?.value || "").trim().slice(0, 48),
+    description: String(document.querySelector("#donation-display-desc")?.value || "").trim().slice(0, 140),
+    verified: !!document.querySelector("#don-verified-toggle")?.checked,
+    colorText: String(document.querySelector("#don-color-text")?.value || "#ffffff"),
+    colorPrimary: String(document.querySelector("#don-color-primary")?.value || "#4ef4ff"),
+    colorSecondary: String(document.querySelector("#don-color-secondary")?.value || "#145054"),
+    avatarUrl: String(visLocal.avatarUrl || ""),
+    scripts: scriptsLocal
   };
   const submit = donationScreenForm.querySelector("button[type='submit']");
   if (!submit) {

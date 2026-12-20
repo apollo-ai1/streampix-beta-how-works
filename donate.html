@@ -93,9 +93,96 @@
       font-variant-numeric: tabular-nums;
     }
 
+    .sp-donate-drawer-shell {
+      position: relative;
+      isolation: isolate;
+      padding-top: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .sp-donate-top-drawer {
+      position: absolute;
+      top: 10px;
+      left: 42px;
+      right: 42px;
+      height: 26px;
+      z-index: 1;
+      border-radius: 16px 16px 0 0;
+      background: rgba(20, 38, 56, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-bottom: none;
+    }
+    .sp-donate-drawer-shell > .creator-avatar {
+      position: relative;
+      z-index: 4;
+      width: 82px;
+      height: 82px;
+      margin-bottom: -41px;
+      border-radius: 50%;
+      border: 3px solid rgba(255, 255, 255, 0.5);
+      background: radial-gradient(circle at 30% 25%, #1e334a, #0e1a2b);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sp-donate-drawer-shell > .creator-avatar img,
+    .sp-donate-drawer-shell > .creator-avatar video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
     .donate-card {
-      padding: 24px 24px 22px;
-      border-radius: 24px;
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      --don-c-text: #ffffff;
+      --don-c-primary: #4ef4ff;
+      --don-c-secondary: #145054;
+      padding: 52px 24px 22px;
+      border-radius: 26px;
+      background: linear-gradient(155deg, color-mix(in srgb, var(--don-c-secondary) 55%, #122030) 0%, color-mix(in srgb, var(--don-c-primary) 16%, #18273b) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.54);
+    }
+    .donate-card.has-custom-theme {
+      color: var(--don-c-text);
+    }
+    .donate-card .creator-hero {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 4px;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .donate-card .creator-meta {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .donate-card .creator-handle-row {
+      justify-content: center;
+    }
+    .donate-card .creator-verified-badge {
+      color: var(--don-c-primary);
+      margin-left: 6px;
+      font-size: 16px;
+      vertical-align: middle;
+    }
+    .donate-card .btn-primary,
+    .donate-card .pay-submit-btn {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--don-c-secondary) 82%, #0e7490), color-mix(in srgb, var(--don-c-primary) 42%, var(--don-c-secondary))) !important;
+      color: #ffffff !important;
+    }
+
+    .donate-card-legacy-pad {
       background: rgba(12, 18, 32, 0.88);
       backdrop-filter: blur(22px) saturate(140%);
       -webkit-backdrop-filter: blur(22px) saturate(140%);
@@ -951,20 +1038,22 @@
       </div>
     </div>
 
-    <section class="donate-card" id="donate-card">
-      <header class="creator-hero">
-        <div class="creator-avatar" id="creator-avatar-wrap">
-          <img id="creator-avatar" src="/assets/profile-avatar.svg" alt="Foto do canal">
-        </div>
-        <div class="creator-meta">
-          <h1 id="creator-name">Carregando canal...</h1>
-          <div class="creator-handle-row">
-            <span class="creator-handle" id="creator-handle">@criador</span>
-          <span class="creator-live-tag"><i class="fa-solid fa-bolt"></i> Apoio ao vivo</span>
+    <div class="sp-donate-drawer-shell">
+      <div class="sp-donate-top-drawer" aria-hidden="true"></div>
+      <div class="creator-avatar" id="creator-avatar-wrap">
+        <img id="creator-avatar" src="/streampix-mark.png" alt="Foto do canal">
+      </div>
+      <section class="donate-card" id="donate-card">
+        <header class="creator-hero">
+          <div class="creator-meta">
+            <h1><span id="creator-name">Carregando canal...</span><span class="creator-verified-badge" id="creator-verified-badge" hidden title="StreamPix Verified"><i class="fa-solid fa-circle-check"></i></span></h1>
+            <div class="creator-handle-row">
+              <span class="creator-handle" id="creator-handle">@criador</span>
+              <span class="creator-live-tag"><i class="fa-solid fa-bolt"></i> Apoio ao vivo</span>
+            </div>
+            <p class="creator-bio" id="creator-bio" hidden></p>
           </div>
-          <p class="creator-bio" id="creator-bio" hidden></p>
-        </div>
-      </header>
+        </header>
 
       <div class="step-pills" id="step-pills">
         <span class="step-pill is-active" data-pill="1">1. Mensagem e valor</span>
@@ -1182,6 +1271,7 @@
         </div>
       </div>
     </section>
+    </div>
   </main>
 
   <script type="module">
@@ -1594,13 +1684,62 @@
       if (!donationSettings.enabledModes.length) donationSettings.enabledModes = ["text", "voice", "both"];
       if (!donationSettings.enabledModes.includes(messageMode)) messageMode = donationSettings.enabledModes[0] || "text";
 
-      document.title = `Apoiar ${creatorData.name} (@${creatorData.handle}) · StreamPix`;
-      $("#creator-name").textContent = creatorData.name;
+      const displayName = String(donationSettings.displayName || creatorData.name || "").trim() || creatorData.name;
+      const displayDesc = String(donationSettings.description || creatorData.bio || "").trim();
+      const displayAvatar = String(donationSettings.avatarUrl || creatorData.avatarUrl || "").trim();
+
+      document.title = `Apoiar ${displayName} (@${creatorData.handle}) · StreamPix`;
+      $("#creator-name").textContent = displayName;
       $("#creator-handle").textContent = `@${creatorData.handle}`;
-      renderCreatorAvatar(creatorData.avatarUrl);
-      if (creatorData.bio) {
-        $("#creator-bio").textContent = creatorData.bio;
+      const verBadge = $("#creator-verified-badge");
+      if (verBadge) verBadge.hidden = !donationSettings.verified;
+      renderCreatorAvatar(displayAvatar || "/streampix-mark.png");
+      if (displayDesc) {
+        $("#creator-bio").textContent = displayDesc;
         $("#creator-bio").hidden = false;
+      } else {
+        $("#creator-bio").hidden = true;
+      }
+
+      // Aplica cores personalizadas do criador no card da página de doações
+      const cardEl = $("#donate-card");
+      if (cardEl) {
+        if (donationSettings.colorText) cardEl.style.setProperty("--don-c-text", donationSettings.colorText);
+        if (donationSettings.colorPrimary) cardEl.style.setProperty("--don-c-primary", donationSettings.colorPrimary);
+        if (donationSettings.colorSecondary) cardEl.style.setProperty("--don-c-secondary", donationSettings.colorSecondary);
+        cardEl.classList.add("has-custom-theme");
+      }
+
+      // Aplica scripts de animação (CSS + JS) salvos na Tela de Doações
+      document.getElementById("sp-public-don-scripts-css")?.remove();
+      if (Array.isArray(window.__SP_PUBLIC_SCRIPT_CLEANUPS__)) {
+        window.__SP_PUBLIC_SCRIPT_CLEANUPS__.forEach((fn) => { try { fn(); } catch {} });
+      }
+      window.__SP_PUBLIC_SCRIPT_CLEANUPS__ = [];
+      if (Array.isArray(donationSettings.scripts) && donationSettings.scripts.length) {
+        const cssText = donationSettings.scripts
+          .map((s) => String(s?.css || ""))
+          .join("\n\n")
+          .replace(/#donation-preview-card/g, "#donate-card")
+          .replace(/#don-preview-avatar-ring/g, "#creator-avatar-wrap")
+          .replace(/\.sp-don-phone-card/g, ".donate-card")
+          .replace(/\.sp-don-phone-avatar/g, ".creator-avatar")
+          .replace(/\.sp-don-phone-top-drawer/g, ".sp-donate-top-drawer");
+        if (cssText.trim()) {
+          const stEl = document.createElement("style");
+          stEl.id = "sp-public-don-scripts-css";
+          stEl.textContent = cssText;
+          document.head.appendChild(stEl);
+        }
+        const avatarEl = $("#creator-avatar-wrap");
+        donationSettings.scripts.forEach((s) => {
+          if (!s?.js || !String(s.js).trim() || !cardEl) return;
+          try {
+            const runner = new Function("root", "avatar", String(s.js));
+            const cleanup = runner(cardEl, avatarEl);
+            if (typeof cleanup === "function") window.__SP_PUBLIC_SCRIPT_CLEANUPS__.push(cleanup);
+          } catch {}
+        });
       }
       const bgUrl = donationSettings.backgroundMode === "profile-avatar"
         ? creatorData.avatarUrl || ""
