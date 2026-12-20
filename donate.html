@@ -104,14 +104,14 @@
     }
     .sp-donate-top-drawer {
       position: absolute;
-      top: 10px;
+      top: 48px;
       left: 42px;
       right: 42px;
-      height: 26px;
+      height: 28px;
       z-index: 1;
       border-radius: 16px 16px 0 0;
-      background: rgba(20, 38, 56, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.18);
+      background: color-mix(in srgb, var(--don-c-secondary, #145054) 45%, rgba(16, 30, 48, 0.92));
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-bottom: none;
     }
     .sp-donate-drawer-shell > .creator-avatar {
@@ -150,7 +150,13 @@
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.54);
     }
     .donate-card.has-custom-theme {
-      color: var(--don-c-text);
+      color: var(--don-c-text) !important;
+      background: linear-gradient(155deg, color-mix(in srgb, var(--don-c-secondary) 68%, #101e2c) 0%, color-mix(in srgb, var(--don-c-primary) 26%, color-mix(in srgb, var(--don-c-secondary) 55%, #162436)) 100%) !important;
+      border-color: color-mix(in srgb, var(--don-c-primary) 35%, rgba(255, 255, 255, 0.2)) !important;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56), 0 0 40px -14px color-mix(in srgb, var(--don-c-primary) 38%, transparent) !important;
+    }
+    .donate-card.has-custom-theme::before {
+      background: linear-gradient(90deg, transparent, var(--don-c-primary), transparent) !important;
     }
     .donate-card .creator-hero {
       flex-direction: column;
