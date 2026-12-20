@@ -158,6 +158,37 @@
     .donate-card.has-custom-theme::before {
       background: linear-gradient(90deg, transparent, var(--don-c-primary), transparent) !important;
     }
+    .donate-card.has-custom-theme .step-pills {
+      margin: 0 0 16px !important;
+      gap: 8px !important;
+    }
+    .donate-card.has-custom-theme .step-pill {
+      background: rgba(7, 15, 28, 0.42) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+      color: rgba(241, 245, 249, 0.78) !important;
+    }
+    .donate-card.has-custom-theme .step-pill.is-active {
+      background: rgba(7, 15, 28, 0.72) !important;
+      border-color: var(--don-c-primary) !important;
+      color: #ffffff !important;
+    }
+    .donate-card.has-custom-theme .step-panel {
+      gap: 16px !important;
+    }
+    .donate-card.has-custom-theme .input,
+    .donate-card.has-custom-theme .textarea,
+    .donate-card.has-custom-theme .amount-box,
+    .donate-card.has-custom-theme .voice-box {
+      background: rgba(7, 15, 28, 0.56) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
+    .donate-card.has-custom-theme .field label {
+      color: var(--don-c-text) !important;
+      opacity: 0.94;
+    }
+    .donate-card.has-custom-theme .field-note {
+      color: rgba(226, 232, 240, 0.78) !important;
+    }
     .donate-card .creator-hero {
       flex-direction: column;
       align-items: center;
@@ -1367,7 +1398,7 @@
         el = document.createElement("div");
         el.id = "sp-owner-preview-notice";
         el.setAttribute("role", "status");
-        el.style.cssText = "margin:0 0 14px;padding:10px 12px;border-radius:12px;background:rgba(20,211,224,0.1);border:1px solid rgba(20,211,224,0.32);color:#bae6fd;font-size:12.5px;display:flex;align-items:center;gap:8px;line-height:1.4;";
+        el.style.cssText = "margin:14px 0 18px;padding:11px 14px;border-radius:13px;background:rgba(7,15,28,0.52);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.18);color:#e2e8f0;font-size:12.5px;display:flex;align-items:center;gap:10px;line-height:1.45;";
         el.innerHTML = `<i class="fa-solid fa-eye" aria-hidden="true"></i><span><strong>Modo visualização do dono:</strong> você está vendo sua página pública. Seus dados pessoais e saldo permanecem ocultos aqui.</span>`;
         const step1 = $("#step-1");
         if (step1?.parentNode) step1.parentNode.insertBefore(el, step1);
