@@ -545,22 +545,8 @@ function initAuth() {
         </button>
         <button class="profile-menu-item is-more-toggle" type="button" role="menuitem" data-auth-action="more-actions" aria-expanded="false">
           <i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Mais ações</span>
-          <i class="fa-solid fa-chevron-down profile-menu-more-chev" aria-hidden="true"></i>
+          <i class="fa-solid fa-chevron-right profile-menu-more-chev" aria-hidden="true"></i>
         </button>
-        <div class="profile-menu-subactions" id="profile-menu-subactions" hidden>
-          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="qr-obs">
-            <i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>QR Code OBS</span>
-          </button>
-          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="alerts-obs">
-            <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Alertas &amp; Vozes OBS</span>
-          </button>
-          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="pix-deposit">
-            <i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Depositar via PIX</span>
-          </button>
-          <button class="profile-menu-item is-sub" type="button" role="menuitem" data-auth-action="withdraw">
-            <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i><span>Sacar dinheiro</span>
-          </button>
-        </div>
         <div class="profile-menu-divider" role="separator"></div>
         <button class="profile-menu-item is-danger" type="button" role="menuitem" data-auth-action="logout">
           <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
@@ -629,6 +615,96 @@ function initAuth() {
     }
   });
 
+  // Popup lateral (flyout) de "Mais ações" do botão de perfil
+  const closeProfileMoreFlyout = () => {
+    const fly = document.getElementById("sp-profile-more-flyout");
+    if (fly) {
+      fly.classList.remove("is-open");
+      setTimeout(() => fly.remove(), 180);
+    }
+    const trig = document.querySelector('#profile-menu [data-auth-action="more-actions"]');
+    if (trig) {
+      trig.setAttribute("aria-expanded", "false");
+      trig.classList.remove("is-open");
+    }
+  };
+
+  const openProfileMoreFlyout = (anchorBtn) => {
+    const existing = document.getElementById("sp-profile-more-flyout");
+    if (existing) {
+      closeProfileMoreFlyout();
+      return;
+    }
+    const rect = anchorBtn.getBoundingClientRect();
+    const fly = document.createElement("div");
+    fly.id = "sp-profile-more-flyout";
+    fly.className = "sp-profile-more-flyout";
+    fly.setAttribute("role", "menu");
+    fly.setAttribute("aria-label", "Mais ações");
+    fly.innerHTML = `
+      <div class="sp-flyout-kicker">AÇÕES RÁPIDAS</div>
+      <button class="sp-flyout-item" type="button" role="menuitem" data-fly-action="qr-obs">
+        <i class="fa-solid fa-qrcode" aria-hidden="true"></i><span>QR Code OBS</span>
+      </button>
+      <button class="sp-flyout-item" type="button" role="menuitem" data-fly-action="alerts-obs">
+        <i class="fa-solid fa-bell" aria-hidden="true"></i><span>Alertas &amp; Vozes OBS</span>
+      </button>
+      <button class="sp-flyout-item" type="button" role="menuitem" data-fly-action="donate-screen">
+        <i class="fa-solid fa-heart-circle-bolt" aria-hidden="true"></i><span>Tela de Doações</span>
+      </button>
+      <div class="sp-flyout-divider" role="separator"></div>
+      <button class="sp-flyout-item" type="button" role="menuitem" data-fly-action="pix-deposit">
+        <i class="fa-solid fa-bolt" aria-hidden="true"></i><span>Depositar via PIX</span>
+      </button>
+      <button class="sp-flyout-item" type="button" role="menuitem" data-fly-action="withdraw">
+        <i class="fa-solid fa-money-bill-transfer" aria-hidden="true"></i><span>Sacar dinheiro</span>
+      </button>
+      <button class="sp-flyout-item" type="button" role="menuitem" data-fly-action="statement">
+        <i class="fa-solid fa-receipt" aria-hidden="true"></i><span>Extrato</span>
+      </button>
+    `;
+
+    const flyW = 224;
+    const fitsRight = rect.right + 12 + flyW <= window.innerWidth - 10;
+    if (fitsRight) {
+      fly.style.left = `${Math.round(rect.right + 12)}px`;
+      fly.style.top = `${Math.max(12, Math.min(window.innerHeight - 270, Math.round(rect.top - 10)))}px`;
+    } else {
+      fly.style.left = `${Math.max(12, Math.min(window.innerWidth - flyW - 12, Math.round(rect.left)))}px`;
+      fly.style.top = `${Math.min(window.innerHeight - 270, Math.round(rect.bottom + 8))}px`;
+    }
+
+    fly.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const b = ev.target.closest(".sp-flyout-item");
+      if (!b) return;
+      const act = b.dataset.flyAction;
+      closeProfileMoreFlyout();
+      const pMenu = document.querySelector("#profile-menu");
+      if (pMenu) pMenu.hidden = true;
+      document.querySelector("#profile-link")?.setAttribute("aria-expanded", "false");
+      if (act === "qr-obs") document.querySelector("#studio-open-qr-widget")?.click() || document.querySelector("#nav-widgets")?.click();
+      else if (act === "alerts-obs") document.querySelector("#nav-alerts")?.click();
+      else if (act === "donate-screen") document.querySelector("#nav-donation-screen")?.click();
+      else if (act === "pix-deposit") document.querySelector("#header-pix-deposit")?.click();
+      else if (act === "withdraw") document.querySelector("#nav-withdraw")?.click();
+      else if (act === "statement") document.querySelector("#nav-statement")?.click();
+    });
+
+    document.body.appendChild(fly);
+    anchorBtn.setAttribute("aria-expanded", "true");
+    anchorBtn.classList.add("is-open");
+    requestAnimationFrame(() => fly.classList.add("is-open"));
+  };
+
+  document.addEventListener("click", (ev) => {
+    const fly = document.getElementById("sp-profile-more-flyout");
+    if (!fly) return;
+    if (ev.target.closest("#sp-profile-more-flyout") || ev.target.closest('[data-auth-action="more-actions"]')) return;
+    closeProfileMoreFlyout();
+  });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape") closeProfileMoreFlyout(); });
+
   // Wire sidebar profile menu clicks
   const menuEl = document.querySelector("#profile-menu");
   menuEl?.addEventListener("click", (event) => {
@@ -641,17 +717,13 @@ function initAuth() {
     const publicUrl = handle ? `${window.location.origin}/@${encodeURIComponent(handle)}` : window.location.origin;
 
     if (action === "more-actions") {
+      event.preventDefault();
       event.stopPropagation();
-      const sub = menuEl.querySelector("#profile-menu-subactions");
-      if (sub) {
-        const nextOpen = sub.hidden;
-        sub.hidden = !nextOpen;
-        item.setAttribute("aria-expanded", String(nextOpen));
-        item.classList.toggle("is-open", nextOpen);
-      }
+      openProfileMoreFlyout(item);
       return;
     }
 
+    closeProfileMoreFlyout();
     if (action === "login" || label.includes("log-in")) openAuth("login");
     else if (action === "register" || label.includes("cadastre")) openAuth("register");
     else if (action === "profile") {
@@ -663,14 +735,6 @@ function initAuth() {
       navigator.clipboard?.writeText(publicUrl)
         .then(() => showToast("Link do perfil copiado!"))
         .catch(() => showToast(publicUrl));
-    } else if (action === "qr-obs") {
-      document.querySelector("#studio-open-qr-widget")?.click() || document.querySelector("#nav-widgets")?.click();
-    } else if (action === "alerts-obs") {
-      document.querySelector("#nav-alerts")?.click();
-    } else if (action === "pix-deposit") {
-      document.querySelector("#header-pix-deposit")?.click();
-    } else if (action === "withdraw") {
-      document.querySelector("#nav-withdraw")?.click();
     } else if (action === "logout") {
       performLogout({ openLoginModal: false });
     }
