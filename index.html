@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261219w17">
+  <link rel="stylesheet" href="studio-ui.css?v=20261219w18">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -652,29 +652,8 @@
                 </div>
               </div>
             </form>
-          </section>
 
-          <section class="profile-account-security" aria-label="Conta e segurança">
-            <div class="profile-account-security-copy">
-              <span class="profile-eyebrow">CONTA &amp; SEGURANÇA</span>
-              <p id="profile-session-email">Sessão ativa neste dispositivo.</p>
-            </div>
-            <div class="profile-account-security-actions">
-              <button class="profile-sec-btn" id="profile-change-pass-btn" type="button"
-                data-sp-change-password-trigger data-sp-auth-only hidden>
-                <i class="fa-solid fa-key" aria-hidden="true"></i><span>Alterar senha</span>
-              </button>
-              <button class="profile-sec-btn is-danger" id="profile-logout-btn" type="button" data-sp-logout-trigger
-                data-sp-auth-only hidden>
-                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
-              </button>
-              <button class="profile-sec-btn is-primary" id="profile-login-btn" type="button" data-sp-login-trigger
-                data-sp-guest-only hidden>
-                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Entrar</span>
-              </button>
-            </div>
-          </section>
-          <section class="profile-platforms" aria-labelledby="profile-platforms-title">
+            <section class="profile-platforms sp-profile-platforms-embedded" aria-labelledby="profile-platforms-title">
           <header class="profile-platforms-heading">
             <div><span class="profile-eyebrow">CONECTE SEUS CANAIS</span>
               <h2 id="profile-platforms-title">Plataformas</h2>
@@ -728,6 +707,28 @@
           <div class="profile-custom-links" id="profile-custom-links" aria-label="Links personalizados adicionados"
             hidden></div>
         </section>
+          </section>
+
+          <section class="profile-account-security" aria-label="Conta e segurança">
+            <div class="profile-account-security-copy">
+              <span class="profile-eyebrow">CONTA &amp; SEGURANÇA</span>
+              <p id="profile-session-email">Sessão ativa neste dispositivo.</p>
+            </div>
+            <div class="profile-account-security-actions">
+              <button class="profile-sec-btn" id="profile-change-pass-btn" type="button"
+                data-sp-change-password-trigger data-sp-auth-only hidden>
+                <i class="fa-solid fa-key" aria-hidden="true"></i><span>Alterar senha</span>
+              </button>
+              <button class="profile-sec-btn is-danger" id="profile-logout-btn" type="button" data-sp-logout-trigger
+                data-sp-auth-only hidden>
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i><span>Sair da conta</span>
+              </button>
+              <button class="profile-sec-btn is-primary" id="profile-login-btn" type="button" data-sp-login-trigger
+                data-sp-guest-only hidden>
+                <i class="fa-solid fa-right-to-bracket" aria-hidden="true"></i><span>Entrar</span>
+              </button>
+            </div>
+          </section>
         </div>
       </section>
       <section class="donation-screen-content" id="donation-screen-content"

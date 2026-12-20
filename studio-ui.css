@@ -10726,18 +10726,22 @@ body[data-theme="light"] .sp-profile-shell.has-ambient-glow::before {
   transition: border-color 1s ease;
 }
 
-.sp-profile-shell .profile-platforms {
-  margin: 0 16px !important;
-  padding: 20px 22px 22px !important;
-  border-radius: 20px !important;
-  background: linear-gradient(180deg, rgba(16, 28, 46, 0.92) 0%, rgba(11, 20, 35, 0.96) 100%) !important;
-  border: 1px solid rgba(148, 163, 184, 0.16) !important;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24) !important;
+.sp-profile-shell .profile-platforms.sp-profile-platforms-embedded {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 22px 0 0 !important;
+  padding: 20px 0 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: none !important;
+  box-sizing: border-box !important;
 }
 
-body[data-theme="light"] .sp-profile-shell .profile-platforms {
-  background: #ffffff !important;
-  border-color: rgba(15, 23, 42, 0.12) !important;
+body[data-theme="light"] .sp-profile-shell .profile-platforms.sp-profile-platforms-embedded {
+  background: transparent !important;
+  border-top-color: rgba(15, 23, 42, 0.1) !important;
 }
 
 .sp-profile-shell .profile-platforms-heading {
@@ -10745,13 +10749,22 @@ body[data-theme="light"] .sp-profile-shell .profile-platforms {
 }
 
 .sp-profile-shell .profile-platform-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 10px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
 }
 
-@media (max-width: 640px) {
-  .sp-profile-shell .profile-platforms {
-    margin: 0 8px !important;
-    padding: 16px !important;
+.sp-profile-shell .profile-platform-card {
+  min-width: 0 !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+@media (max-width: 680px) {
+  .sp-profile-shell .profile-platform-grid {
+    grid-template-columns: 1fr !important;
   }
 }
 
