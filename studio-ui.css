@@ -11056,9 +11056,18 @@ body[data-theme="light"] .sp-don-attached-drawer {
   background: transparent;
   border: none;
   color: var(--sp-text);
-  font-size: 13px;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
+  font-size: 13.5px;
   font-weight: 700;
+  letter-spacing: -0.01em;
+  text-align: left;
   cursor: pointer;
+}
+
+.sp-don-drawer-toggle > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .sp-don-drawer-toggle .sp-don-drawer-chev {
@@ -11074,6 +11083,64 @@ body[data-theme="light"] .sp-don-attached-drawer {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
+}
+
+.sp-don-drawer-body .donation-mode-options {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+}
+
+.sp-don-drawer-body .donation-mode-options legend {
+  margin-bottom: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sp-text-2);
+}
+
+.sp-don-drawer-body .donation-settings-fields {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+  margin: 0 !important;
+}
+
+.sp-don-drawer-body .donation-settings-fields.donation-price-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+}
+
+.sp-don-drawer-body .donation-settings-fields > label {
+  min-width: 0 !important;
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  box-sizing: border-box !important;
+}
+
+.sp-don-drawer-body .donation-settings-input,
+.sp-don-drawer-body .donation-money-input {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+.sp-don-drawer-body .donation-money-input input {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+@media (max-width: 720px) {
+  .sp-don-drawer-body .donation-mode-options,
+  .sp-don-drawer-body .donation-settings-fields,
+  .sp-don-drawer-body .donation-settings-fields.donation-price-fields {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 .sp-don-save-bar {
@@ -11089,7 +11156,7 @@ body[data-theme="light"] .sp-don-attached-drawer {
 .sp-don-phone-stack {
   position: relative;
   isolation: isolate;
-  padding-top: 12px;
+  padding-top: 6px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -11097,26 +11164,27 @@ body[data-theme="light"] .sp-don-attached-drawer {
 
 .sp-don-phone-top-drawer {
   position: absolute;
-  top: 0;
-  left: 26px;
-  right: 26px;
-  height: 52px;
+  top: 22px;
+  left: 38px;
+  right: 38px;
+  height: 22px;
   z-index: 1;
-  border-radius: 20px 20px 0 0;
-  background: rgba(20, 38, 56, 0.85);
-  border: 1px solid rgba(148, 163, 184, 0.18);
+  border-radius: 14px 14px 0 0;
+  background: rgba(20, 38, 56, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-bottom: none;
 }
 
 .sp-don-phone-avatar {
   position: relative !important;
   z-index: 4 !important;
-  width: 78px !important;
-  height: 78px !important;
-  margin-bottom: -39px !important;
+  width: 64px !important;
+  height: 64px !important;
+  margin-bottom: -32px !important;
   border-radius: 50% !important;
   border: 2.5px solid rgba(255, 255, 255, 0.45) !important;
   background: radial-gradient(circle at 30% 25%, #1e334a, #0e1a2b) !important;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45) !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45) !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
@@ -11143,25 +11211,25 @@ body[data-theme="light"] .sp-don-attached-drawer {
   --don-c-text: #ffffff;
   --don-c-primary: #4ef4ff;
   --don-c-secondary: #145054;
-  padding: 50px 18px 18px !important;
-  border-radius: 26px !important;
+  padding: 38px 15px 14px !important;
+  border-radius: 22px !important;
   background: linear-gradient(155deg, color-mix(in srgb, var(--don-c-secondary) 55%, #162436) 0%, color-mix(in srgb, var(--don-c-primary) 18%, #6c7293) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.5) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.48) !important;
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 7px;
   text-align: left !important;
   box-sizing: border-box;
 }
 
 .sp-don-phone-creator {
   text-align: center;
-  margin-bottom: 2px;
+  margin-bottom: 0;
 }
 
 .sp-don-phone-creator strong {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 800;
   color: var(--don-c-text);
 }
@@ -11169,42 +11237,42 @@ body[data-theme="light"] .sp-don-attached-drawer {
 .sp-don-verified-badge {
   color: var(--don-c-primary);
   margin-left: 5px;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .sp-don-phone-creator .donation-preview-handle {
   display: block;
-  font-size: 11.5px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.72);
 }
 
 .sp-don-phone-creator small {
   display: block;
-  margin-top: 3px;
-  font-size: 11.5px;
+  margin-top: 2px;
+  font-size: 10.5px;
   color: rgba(255, 255, 255, 0.8);
 }
 
 .sp-don-phone-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .sp-don-phone-field > span {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 700;
   color: var(--don-c-text);
   opacity: 0.92;
 }
 
 .sp-don-phone-fake-input {
-  height: 34px;
-  padding: 0 11px;
-  border-radius: 9px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
   background: rgba(15, 27, 42, 0.82);
   color: rgba(226, 232, 240, 0.55);
-  font-size: 10.5px;
+  font-size: 10px;
   display: flex;
   align-items: center;
   white-space: nowrap;
@@ -11218,19 +11286,19 @@ body[data-theme="light"] .sp-don-attached-drawer {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 3px;
-  padding: 4px;
-  border-radius: 12px;
+  padding: 3px;
+  border-radius: 10px;
   background: rgba(9, 25, 44, 0.88);
 }
 
 .sp-don-msg-tab {
-  height: 26px;
+  height: 24px;
   padding: 0 4px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: none;
   background: transparent;
   color: rgba(226, 232, 240, 0.72);
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
@@ -11248,9 +11316,9 @@ body[data-theme="light"] .sp-don-attached-drawer {
 .sp-don-msg-drawer {
   position: relative;
   z-index: 1;
-  margin: -8px 4px 0;
-  padding: 14px 11px 10px;
-  border-radius: 0 0 14px 14px;
+  margin: -7px 4px 0;
+  padding: 11px 10px 7px;
+  border-radius: 0 0 12px 12px;
   background: color-mix(in srgb, var(--don-c-secondary) 88%, #0a1f24);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-top: none;
@@ -11260,10 +11328,10 @@ body[data-theme="light"] .sp-don-attached-drawer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
   color: #ffffff;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .sp-don-msg-drawer-chev {
@@ -11271,7 +11339,7 @@ body[data-theme="light"] .sp-don-attached-drawer {
   border: none;
   color: rgba(255, 255, 255, 0.8);
   cursor: pointer;
-  font-size: 11px;
+  font-size: 10px;
   transition: transform 0.18s ease;
 }
 
@@ -11285,12 +11353,13 @@ body[data-theme="light"] .sp-don-attached-drawer {
 
 .sp-don-msg-drawer-body textarea {
   width: 100%;
+  height: 40px;
   resize: none;
   border: none;
   background: transparent;
   color: #e2e8f0;
-  font-size: 11px;
-  line-height: 1.4;
+  font-size: 10.5px;
+  line-height: 1.35;
   outline: none;
   box-sizing: border-box;
 }
@@ -11302,32 +11371,32 @@ body[data-theme="light"] .sp-don-attached-drawer {
 .sp-don-msg-counter {
   display: block;
   text-align: right;
-  font-size: 9.5px;
+  font-size: 9px;
   color: rgba(255, 255, 255, 0.65);
 }
 
 .sp-don-phone-min {
   text-align: center;
-  font-size: 11px;
+  font-size: 10.5px;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .sp-don-phone-cta-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 7px;
 }
 
 .sp-don-phone-btn {
-  height: 36px;
-  padding: 0 10px;
-  border-radius: 11px;
-  font-size: 11px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: 10.5px;
   font-weight: 750;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   white-space: nowrap;
 }
 
@@ -11343,10 +11412,10 @@ body[data-theme="light"] .sp-don-attached-drawer {
 }
 
 .sp-don-phone-legal {
-  margin: 2px 0 0;
+  margin: 1px 0 0;
   text-align: center;
-  font-size: 9px;
-  line-height: 1.35;
+  font-size: 8.5px;
+  line-height: 1.3;
   color: rgba(255, 255, 255, 0.65);
 }
 
