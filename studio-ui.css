@@ -11449,6 +11449,91 @@ body[data-theme="light"] .sp-don-attached-drawer {
   }
 }
 
+/* Biblioteca de Scripts JS/CSS & Modelo para IA */
+.sp-script-editor-box {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: rgba(15, 23, 42, 0.62);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+}
+
+body[data-theme="light"] .sp-script-editor-box {
+  background: #f8fafc;
+  border-color: rgba(2, 132, 199, 0.22);
+}
+
+.sp-script-code-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .sp-script-code-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sp-script-code-col {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sp-script-code-col > span {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #cbd5e1;
+}
+
+body[data-theme="light"] .sp-script-code-col > span {
+  color: #334155;
+}
+
+.sp-script-code-col textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(4, 10, 20, 0.85);
+  color: #67e8f9;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  box-sizing: border-box;
+}
+
+body[data-theme="light"] .sp-script-code-col textarea {
+  background: #0f172a;
+  color: #67e8f9;
+}
+
+.sp-script-ai-box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.sp-script-template-pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(4, 10, 20, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #a5f3fc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+  max-height: 320px;
+}
+
 .sp-profile-hero-card {
   position: relative;
   isolation: isolate;

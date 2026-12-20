@@ -8749,17 +8749,427 @@ profileEditForm.addEventListener("submit", async (event) => {
     if (e.dataTransfer?.files?.[0]) handleDonAvatarFile(e.dataTransfer.files[0]);
   });
 
-  // Dropzone de Script de Animação
+  // Biblioteca de Scripts para Animação (JS + CSS + Modelo copiável para outra IA)
+  const DON_SCRIPTS_KEY = "streampix-donation-scripts-v1";
+  const BUILTIN_DON_SCRIPTS = [
+    {
+      id: "builtin_neon_pulse",
+      name: "Pulso Neon Cinematográfico",
+      desc: "Borda do card e anel do avatar respirando com a cor principal escolhida.",
+      builtin: true,
+      css: `@keyframes spDonNeonPulse { 0%,100%{ box-shadow: 0 18px 42px rgba(0,0,0,.46), 0 0 18px color-mix(in srgb, var(--don-c-primary) 35%, transparent); } 50%{ box-shadow: 0 18px 48px rgba(0,0,0,.52), 0 0 38px color-mix(in srgb, var(--don-c-primary) 75%, transparent); } }
+#donation-preview-card { animation: spDonNeonPulse 3.2s ease-in-out infinite; }
+#don-preview-avatar-ring { box-shadow: 0 0 22px color-mix(in srgb, var(--don-c-primary) 70%, transparent) !important; }`,
+      js: ""
+    },
+    {
+      id: "builtin_float_levitate",
+      name: "Levitação Suave 3D",
+      desc: "Avatar flutua delicadamente acima do card com movimento contínuo.",
+      builtin: true,
+      css: `@keyframes spDonFloat { 0%,100%{ transform: translateY(0px); } 50%{ transform: translateY(-6px); } }
+#don-preview-avatar-ring { animation: spDonFloat 3.6s ease-in-out infinite; }`,
+      js: ""
+    },
+    {
+      id: "builtin_holo_sheen",
+      name: "Brilho Holográfico",
+      desc: "Feixe de luz diagonal suave deslizando sobre o card de doação.",
+      builtin: true,
+      css: `#donation-preview-card { overflow: hidden; }
+@keyframes spDonHolo { 0%{ transform: translateX(-140%) skewX(-22deg); } 100%{ transform: translateX(240%) skewX(-22deg); } }
+#donation-preview-card::after { content: ""; position: absolute; inset: 0; width: 45%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.16), transparent); pointer-events: none; animation: spDonHolo 4.5s ease-in-out infinite; }`,
+      js: ""
+    },
+    {
+      id: "builtin_star_particles",
+      name: "Partículas Estelares (CSS + JS)",
+      desc: "Pontos luminosos flutuando suavemente pelo fundo do card.",
+      builtin: true,
+      css: `.sp-don-fx-star { position: absolute; border-radius: 50%; background: var(--don-c-primary, #4ef4ff); pointer-events: none; opacity: 0; animation: spDonStarRise 4.2s ease-in-out infinite; z-index: 0; }
+@keyframes spDonStarRise { 0%{ transform: translateY(18px) scale(.5); opacity: 0; } 35%{ opacity: .75; } 100%{ transform: translateY(-70px) scale(1.1); opacity: 0; } }`,
+      js: `const stars = [];
+for (let i = 0; i < 12; i++) {
+  const s = document.createElement("span");
+  s.className = "sp-don-fx-star";
+  const sz = 2 + (i % 4);
+  s.style.width = sz + "px";
+  s.style.height = sz + "px";
+  s.style.left = (8 + (i * 8.1) % 86) + "%";
+  s.style.top = (20 + (i * 17) % 72) + "%";
+  s.style.animationDelay = (i * 0.35) + "s";
+  root.appendChild(s);
+  stars.push(s);
+}
+return () => stars.forEach((el) => el.remove());`
+    },
+    {
+      id: "builtin_rgb_border",
+      name: "Aura Gamer RGB",
+      desc: "Rotação cromática suave ao redor do avatar e do botão Enviar.",
+      builtin: true,
+      css: `@keyframes spDonRgbHue { 0%{ filter: hue-rotate(0deg); } 100%{ filter: hue-rotate(360deg); } }
+#don-preview-avatar-ring { border-color: #22d3ee !important; animation: spDonRgbHue 5s linear infinite; }
+#donation-preview-card .sp-don-phone-btn.is-send { animation: spDonRgbHue 6s linear infinite; }`,
+      js: ""
+    }
+  ];
+
+  const AI_CSS_TEMPLATE = `/* ============================================================
+   STREAMPIX — MODELO OFICIAL CSS PARA ANIMAÇÕES NA TELA DE DOAÇÕES
+   Copie este arquivo e envie para qualquer IA (ChatGPT, Claude, Gemini)
+   pedindo a animação desejada sobre os seletores abaixo!
+   ============================================================ */
+
+/* Variáveis de cor configuradas pelo criador:
+   var(--don-c-text)      -> Cor do texto principal
+   var(--don-c-primary)   -> Cor principal / destaque
+   var(--don-c-secondary) -> Cor secundária / gaveta
+*/
+
+/* 1. Card principal da tela de doações */
+#donation-preview-card.sp-don-phone-card {
+  /* Ex.: animações de borda, sombra, brilho ou fundo */
+}
+
+/* 2. Avatar circular no topo do card */
+#don-preview-avatar-ring.sp-don-phone-avatar {
+  /* Ex.: flutuação, pulso, anel neon */
+}
+
+/* 3. Gavetinha decorativa atrás do avatar */
+.sp-don-phone-top-drawer {
+  /* Ex.: brilho sutil ou gradiente */
+}
+
+/* 4. Nome, @handle e selo Verified do criador */
+.sp-don-phone-creator strong { }
+.sp-don-verified-badge { }
+
+/* 5. Campos de entrada (Nome, E-mail, Telefone) */
+#donation-preview-card .sp-don-phone-fake-input { }
+
+/* 6. Barra de abas (Texto / Áudio / Ambos / Sem msg) e Gaveta de Mensagem */
+#donation-preview-card .sp-don-msg-tabs { }
+#donation-preview-card .sp-don-msg-drawer { }
+
+/* 7. Botões inferiores (Enviar mensagem & Salvar predefinição) */
+#donation-preview-card .sp-don-phone-btn.is-send { }
+#donation-preview-card .sp-don-phone-btn.is-preset { }`;
+
+  const AI_FULL_PROMPT = `Quero criar uma animação personalizada em CSS (e opcionalmente JS leve) para a minha Tela de Doações do StreamPix.
+Use EXCLUSIVAMENTE os seletores do modelo oficial abaixo, sem alterar o tamanho/layout do card nem usar position: fixed fora do card.
+Se usar JS, considere que existem as variáveis prontas "root" (#donation-preview-card) e "avatar" (#don-preview-avatar-ring), e retorne uma função de cleanup "return () => { ... }" para remover elementos/timers criados.
+
+Descreva aqui o efeito que você quer: [EX.: efeito de neve caindo suavemente + borda neon pulsante]
+
+${AI_CSS_TEMPLATE}`;
+
+  const loadDonScriptsState = () => {
+    try {
+      const parsed = JSON.parse(localStorage.getItem(DON_SCRIPTS_KEY) || "{}");
+      return {
+        activeIds: Array.isArray(parsed.activeIds) ? parsed.activeIds : [],
+        custom: Array.isArray(parsed.custom) ? parsed.custom : []
+      };
+    } catch {
+      return { activeIds: [], custom: [] };
+    }
+  };
+  const saveDonScriptsState = (st) => {
+    try { localStorage.setItem(DON_SCRIPTS_KEY, JSON.stringify(st)); } catch {}
+  };
+
+  let activeScriptCleanups = [];
+  const applyActiveDonScripts = () => {
+    activeScriptCleanups.forEach((fn) => { try { fn(); } catch {} });
+    activeScriptCleanups = [];
+    document.getElementById("sp-don-custom-script-css")?.remove();
+
+    const st = loadDonScriptsState();
+    const all = [...BUILTIN_DON_SCRIPTS, ...st.custom];
+    const active = all.filter((s) => st.activeIds.includes(s.id));
+
+    const statusEl = document.querySelector("#don-script-status");
+    if (statusEl) {
+      statusEl.textContent = active.length
+        ? `${active.length} ${active.length === 1 ? "script ativo" : "scripts ativos"}: ${active.map((s) => s.name).join(", ")}`
+        : "Adicione um ou mais scripts para dar vida ao seu perfil, ou use um de nossos modelos na biblioteca.";
+    }
+
+    const cssCombined = active.map((s) => s.css || "").filter(Boolean).join("\n\n");
+    if (cssCombined) {
+      const styleEl = document.createElement("style");
+      styleEl.id = "sp-don-custom-script-css";
+      styleEl.textContent = cssCombined;
+      document.head.appendChild(styleEl);
+    }
+
+    const root = document.querySelector("#donation-preview-card");
+    const avatar = document.querySelector("#don-preview-avatar-ring");
+    if (root) {
+      active.forEach((s) => {
+        if (!s.js || !String(s.js).trim()) return;
+        try {
+          const runner = new Function("root", "avatar", String(s.js));
+          const cleanup = runner(root, avatar);
+          if (typeof cleanup === "function") activeScriptCleanups.push(cleanup);
+        } catch (err) {
+          console.warn(`[StreamPix Script "${s.name}"]`, err);
+        }
+      });
+    }
+  };
+
+  let scriptModalEl = null;
+  let scriptModalTab = "library";
+  let editingCustomScriptId = null;
+
+  const closeDonScriptModal = () => {
+    if (!scriptModalEl) return;
+    scriptModalEl.classList.remove("is-open");
+  };
+
+  const renderDonScriptModal = () => {
+    if (!scriptModalEl) return;
+    const st = loadDonScriptsState();
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    const editingItem = editingCustomScriptId ? st.custom.find((c) => c.id === editingCustomScriptId) : null;
+
+    let bodyHtml = "";
+    if (scriptModalTab === "library") {
+      bodyHtml = `
+        <div class="sp-sfx-grid">
+          ${BUILTIN_DON_SCRIPTS.map((s) => {
+            const on = st.activeIds.includes(s.id);
+            return `
+              <article class="sp-sfx-card${on ? " is-equipped" : ""}">
+                <div class="sp-sfx-card-top">
+                  <div class="sp-sfx-card-title">${esc(s.name)}</div>
+                  <span class="sp-sfx-pill ${on ? "is-owned" : ""}">${s.js ? "CSS + JS" : "CSS"}</span>
+                </div>
+                <div class="sp-sfx-card-desc">${esc(s.desc)}</div>
+                <div class="sp-sfx-card-actions">
+                  <button type="button" class="sp-sfx-btn ${on ? "is-equipped-btn" : "is-primary"}" data-script-toggle="${esc(s.id)}">
+                    <i class="fa-solid ${on ? "fa-check" : "fa-bolt"}"></i> ${on ? "Ativo (clique p/ desativar)" : "Ativar na prévia"}
+                  </button>
+                </div>
+              </article>
+            `;
+          }).join("")}
+        </div>
+      `;
+    } else if (scriptModalTab === "custom") {
+      bodyHtml = `
+        <div class="sp-script-editor-box">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <strong style="font-size:13.5px;">${editingItem ? `Editando: ${esc(editingItem.name)}` : "Criar ou importar script personalizado (CSS / JS)"}</strong>
+            <button type="button" class="sp-sfx-btn" id="sp-script-import-btn"><i class="fa-solid fa-file-import"></i> Importar .css / .js</button>
+          </div>
+          <input class="sp-don-input" id="sp-script-name-in" type="text" maxlength="60" placeholder="Nome do script (ex.: Chuva de Confetes)" value="${esc(editingItem?.name || "")}">
+          <div class="sp-script-code-grid">
+            <label class="sp-script-code-col">
+              <span>Código CSS</span>
+              <textarea id="sp-script-css-in" rows="6" spellcheck="false" placeholder="/* Cole o CSS aqui (ex.: #donation-preview-card { ... }) */">${esc(editingItem?.css || "")}</textarea>
+            </label>
+            <label class="sp-script-code-col">
+              <span>Código JS <small style="color:#94a3b8;">(opcional · recebe root e avatar)</small></span>
+              <textarea id="sp-script-js-in" rows="6" spellcheck="false" placeholder="// Opcional: adicione partículas ou efeitos em root (#donation-preview-card)">${esc(editingItem?.js || "")}</textarea>
+            </label>
+          </div>
+          <div style="display:flex;justify-content:flex-end;gap:8px;">
+            ${editingItem ? `<button type="button" class="sp-sfx-btn" id="sp-script-cancel-edit">Cancelar edição</button>` : ""}
+            <button type="button" class="sp-sfx-btn is-primary" style="flex:0 0 auto;padding:0 16px;" id="sp-script-save-custom">
+              <i class="fa-solid fa-floppy-disk"></i> ${editingItem ? "Atualizar e ativar" : "Salvar e ativar script"}
+            </button>
+          </div>
+        </div>
+        ${st.custom.length ? `
+          <div style="margin-top:16px;">
+            <h4 style="margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#94a3b8;">Meus scripts salvos (${st.custom.length})</h4>
+            <div class="sp-sfx-grid">
+              ${st.custom.map((s) => {
+                const on = st.activeIds.includes(s.id);
+                return `
+                  <article class="sp-sfx-card${on ? " is-equipped" : ""}">
+                    <div class="sp-sfx-card-top">
+                      <div class="sp-sfx-card-title">${esc(s.name)}</div>
+                      <span class="sp-sfx-pill ${on ? "is-owned" : ""}">${s.js && s.css ? "CSS + JS" : s.js ? "JS" : "CSS"}</span>
+                    </div>
+                    <div class="sp-sfx-card-actions">
+                      <button type="button" class="sp-sfx-btn ${on ? "is-equipped-btn" : "is-primary"}" data-script-toggle="${esc(s.id)}">${on ? "Ativo" : "Ativar"}</button>
+                      <button type="button" class="sp-sfx-btn" data-script-edit="${esc(s.id)}" title="Editar"><i class="fa-solid fa-pen"></i></button>
+                      <button type="button" class="sp-sfx-btn" data-script-del="${esc(s.id)}" title="Excluir" style="color:#f87171;"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                  </article>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        ` : ""}
+      `;
+    } else {
+      bodyHtml = `
+        <div class="sp-script-ai-box">
+          <p style="margin:0;font-size:13px;color:#cbd5e1;line-height:1.5;">
+            Envie o <strong>Modelo Oficial CSS</strong> abaixo para qualquer IA (ChatGPT, Claude, Gemini) descrevendo a animação que você quer. Depois é só colar o código gerado na aba <strong>Meus Scripts</strong>!
+          </p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="sp-sfx-btn is-primary" style="flex:0 0 auto;padding:0 15px;" id="sp-script-copy-ai-prompt"><i class="fa-solid fa-wand-magic-sparkles"></i> Copiar Prompt + Modelo CSS para IA</button>
+            <button type="button" class="sp-sfx-btn" id="sp-script-copy-css-only"><i class="fa-regular fa-copy"></i> Copiar só o CSS</button>
+            <button type="button" class="sp-sfx-btn" id="sp-script-download-css"><i class="fa-solid fa-download"></i> Baixar .css</button>
+          </div>
+          <pre class="sp-script-template-pre"><code>${esc(AI_CSS_TEMPLATE)}</code></pre>
+        </div>
+      `;
+    }
+
+    scriptModalEl.innerHTML = `
+      <div class="sp-sfx-modal" style="width:min(880px,100%);" role="dialog" aria-modal="true" aria-label="Biblioteca de Scripts para Animação">
+        <div class="sp-sfx-modal-head">
+          <div>
+            <h3><i class="fa-solid fa-code" style="color:#38bdf8;margin-right:8px;"></i>Biblioteca de Scripts &amp; Animações</h3>
+            <p>Ative modelos prontos, crie scripts em CSS/JS ou copie o modelo oficial para gerar animações com outra IA.</p>
+          </div>
+          <button type="button" class="sp-auth-close" id="sp-script-modal-close" style="position:static;" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="sp-sfx-tabs" role="tablist">
+          <button type="button" class="sp-sfx-tab${scriptModalTab === "library" ? " is-active" : ""}" data-script-tab="library"><i class="fa-solid fa-sparkles"></i> Modelos Prontos (${BUILTIN_DON_SCRIPTS.length})</button>
+          <button type="button" class="sp-sfx-tab${scriptModalTab === "custom" ? " is-active" : ""}" data-script-tab="custom"><i class="fa-solid fa-code"></i> Meus Scripts (${st.custom.length})</button>
+          <button type="button" class="sp-sfx-tab${scriptModalTab === "ai-template" ? " is-active" : ""}" data-script-tab="ai-template"><i class="fa-solid fa-robot"></i> Modelo CSS para IA</button>
+        </div>
+        <div class="sp-sfx-modal-body">${bodyHtml}</div>
+      </div>
+    `;
+
+    scriptModalEl.querySelector("#sp-script-modal-close")?.addEventListener("click", closeDonScriptModal);
+    scriptModalEl.querySelectorAll("[data-script-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        scriptModalTab = btn.dataset.scriptTab || "library";
+        renderDonScriptModal();
+      });
+    });
+    scriptModalEl.querySelectorAll("[data-script-toggle]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.scriptToggle;
+        const cur = loadDonScriptsState();
+        cur.activeIds = cur.activeIds.includes(id)
+          ? cur.activeIds.filter((x) => x !== id)
+          : [...cur.activeIds, id];
+        saveDonScriptsState(cur);
+        applyActiveDonScripts();
+        renderDonScriptModal();
+      });
+    });
+    scriptModalEl.querySelectorAll("[data-script-edit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        editingCustomScriptId = btn.dataset.scriptEdit;
+        renderDonScriptModal();
+      });
+    });
+    scriptModalEl.querySelectorAll("[data-script-del]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.scriptDel;
+        const cur = loadDonScriptsState();
+        cur.custom = cur.custom.filter((x) => x.id !== id);
+        cur.activeIds = cur.activeIds.filter((x) => x !== id);
+        if (editingCustomScriptId === id) editingCustomScriptId = null;
+        saveDonScriptsState(cur);
+        applyActiveDonScripts();
+        renderDonScriptModal();
+      });
+    });
+    scriptModalEl.querySelector("#sp-script-cancel-edit")?.addEventListener("click", () => {
+      editingCustomScriptId = null;
+      renderDonScriptModal();
+    });
+    scriptModalEl.querySelector("#sp-script-import-btn")?.addEventListener("click", () => {
+      document.querySelector("#don-script-file-input")?.click();
+    });
+    scriptModalEl.querySelector("#sp-script-save-custom")?.addEventListener("click", () => {
+      const name = String(scriptModalEl.querySelector("#sp-script-name-in")?.value || "").trim() || `Script #${st.custom.length + 1}`;
+      const css = String(scriptModalEl.querySelector("#sp-script-css-in")?.value || "").trim();
+      const js = String(scriptModalEl.querySelector("#sp-script-js-in")?.value || "").trim();
+      if (!css && !js) return;
+      const cur = loadDonScriptsState();
+      if (editingCustomScriptId) {
+        cur.custom = cur.custom.map((item) => item.id === editingCustomScriptId ? { ...item, name, css, js } : item);
+        if (!cur.activeIds.includes(editingCustomScriptId)) cur.activeIds.push(editingCustomScriptId);
+        editingCustomScriptId = null;
+      } else {
+        const id = `custom_${Date.now().toString(36)}`;
+        cur.custom.push({ id, name, css, js, builtin: false });
+        cur.activeIds.push(id);
+      }
+      saveDonScriptsState(cur);
+      applyActiveDonScripts();
+      renderDonScriptModal();
+    });
+    scriptModalEl.querySelector("#sp-script-copy-ai-prompt")?.addEventListener("click", async (ev) => {
+      try {
+        await navigator.clipboard.writeText(AI_FULL_PROMPT);
+        ev.currentTarget.innerHTML = '<i class="fa-solid fa-check"></i> Prompt + CSS copiado!';
+        setTimeout(() => { ev.currentTarget.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Copiar Prompt + Modelo CSS para IA'; }, 2000);
+      } catch {}
+    });
+    scriptModalEl.querySelector("#sp-script-copy-css-only")?.addEventListener("click", async (ev) => {
+      try {
+        await navigator.clipboard.writeText(AI_CSS_TEMPLATE);
+        ev.currentTarget.innerHTML = '<i class="fa-solid fa-check"></i> CSS copiado!';
+        setTimeout(() => { ev.currentTarget.innerHTML = '<i class="fa-regular fa-copy"></i> Copiar só o CSS'; }, 2000);
+      } catch {}
+    });
+    scriptModalEl.querySelector("#sp-script-download-css")?.addEventListener("click", () => {
+      const blob = new Blob([AI_CSS_TEMPLATE], { type: "text/css;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "streampix-donate-template.css";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+  };
+
+  const openDonScriptModal = () => {
+    if (!scriptModalEl) {
+      scriptModalEl = document.createElement("div");
+      scriptModalEl.className = "sp-sfx-backdrop";
+      scriptModalEl.id = "sp-don-script-modal";
+      scriptModalEl.addEventListener("click", (e) => { if (e.target === scriptModalEl) closeDonScriptModal(); });
+      document.body.appendChild(scriptModalEl);
+    }
+    renderDonScriptModal();
+    requestAnimationFrame(() => scriptModalEl.classList.add("is-open"));
+  };
+
   const donScriptZone = document.querySelector("#don-script-dropzone");
   const donScriptInput = document.querySelector("#don-script-file-input");
-  const donScriptStatus = document.querySelector("#don-script-status");
-  donScriptZone?.addEventListener("click", () => donScriptInput?.click());
-  donScriptInput?.addEventListener("change", () => {
+  donScriptZone?.addEventListener("click", openDonScriptModal);
+  donScriptInput?.addEventListener("change", async () => {
     const f = donScriptInput.files?.[0];
+    donScriptInput.value = "";
     if (!f) return;
-    saveDonVisual({ scriptName: f.name });
-    if (donScriptStatus) donScriptStatus.textContent = `Script anexado: ${f.name}`;
+    const content = await f.text().catch(() => "");
+    if (!content.trim()) return;
+    const isJs = /\.js$/i.test(f.name);
+    const cur = loadDonScriptsState();
+    const id = `custom_${Date.now().toString(36)}`;
+    cur.custom.push({
+      id,
+      name: f.name.replace(/\.(css|js|txt|json)$/i, "").slice(0, 60),
+      css: isJs ? "" : content,
+      js: isJs ? content : "",
+      builtin: false
+    });
+    cur.activeIds.push(id);
+    saveDonScriptsState(cur);
+    applyActiveDonScripts();
+    if (scriptModalEl?.classList.contains("is-open")) {
+      scriptModalTab = "custom";
+      renderDonScriptModal();
+    }
   });
+  applyActiveDonScripts();
 
   // Tabs interativas de Tipo de Mensagem + Gaveta de Mensagem na Prévia
   const msgTabs = [...document.querySelectorAll("#don-prev-msg-tabs .sp-don-msg-tab")];
