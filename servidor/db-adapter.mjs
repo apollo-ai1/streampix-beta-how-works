@@ -54,6 +54,34 @@ export function createLocalD1Adapter(dbPath = process.env.STREAMPIX_DB_PATH || D
     sqliteDb.exec(setupSql);
   }
 
+  // Migração automática: remove CHECK constraint legado em widgets.widget_type (para aceitar donation_screen / dynamic_ad)
+  try {
+    const wRow = sqliteDb.prepare("SELECT sql FROM sqlite_master WHERE type='table' AND name='widgets'").get();
+    if (wRow?.sql && /CHECK\s*\(/i.test(wRow.sql)) {
+      sqliteDb.exec("PRAGMA foreign_keys=OFF;");
+      sqliteDb.exec("BEGIN TRANSACTION;");
+      sqliteDb.exec(`CREATE TABLE widgets_migrated (
+        id           TEXT PRIMARY KEY,
+        user_id      TEXT REFERENCES users(id) ON DELETE CASCADE,
+        widget_type  TEXT NOT NULL,
+        name         TEXT NOT NULL,
+        config_json  TEXT NOT NULL,
+        is_active    INTEGER NOT NULL DEFAULT 1,
+        created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+      );`);
+      sqliteDb.exec("INSERT INTO widgets_migrated (id, user_id, widget_type, name, config_json, is_active, created_at, updated_at) SELECT id, user_id, widget_type, name, config_json, is_active, created_at, updated_at FROM widgets;");
+      sqliteDb.exec("DROP TABLE widgets;");
+      sqliteDb.exec("ALTER TABLE widgets_migrated RENAME TO widgets;");
+      sqliteDb.exec("CREATE INDEX IF NOT EXISTS idx_widgets_user_id ON widgets(user_id);");
+      sqliteDb.exec("COMMIT;");
+      sqliteDb.exec("PRAGMA foreign_keys=ON;");
+    }
+  } catch {
+    try { sqliteDb.exec("ROLLBACK;"); } catch {}
+    try { sqliteDb.exec("PRAGMA foreign_keys=ON;"); } catch {}
+  }
+
   return {
     __driver: "local-sqlite",
     __dbPath: dbPath,
