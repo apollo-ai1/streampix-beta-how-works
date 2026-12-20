@@ -531,7 +531,20 @@ function initAuth() {
         : `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${shortName}</span>`;
       profileBtn.setAttribute("aria-label", `Conta: ${user.name || user.handle}`);
       avatarEl.hidden = false;
-      avatarEl.innerHTML = `<span class="profile-avatar-initials">${getInitials(user.name || user.handle)}</span>`;
+      const savedAv = (() => {
+        try { return localStorage.getItem("streampix-profile-avatar-media-v1") || ""; } catch { return ""; }
+      })();
+      const avUrl = String(user.avatarUrl || user.avatar_url || savedAv || "").trim();
+      const hasRealAv = avUrl && avUrl !== "assets/profile-avatar.svg" && avUrl !== "streampix-mark.png";
+      if (hasRealAv) {
+        const isVid = /^data:video\//i.test(avUrl) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(avUrl);
+        const safeAv = avUrl.replace(/"/g, "&quot;");
+        avatarEl.innerHTML = isVid
+          ? `<video src="${safeAv}" autoplay loop muted playsinline style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;"></video>`
+          : `<img src="${safeAv}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;">`;
+      } else {
+        avatarEl.innerHTML = `<img src="streampix-mark.png" alt="" style="width:62%;height:62%;object-fit:contain;display:block;margin:auto;">`;
+      }
       menuEl.innerHTML = `
         <button class="profile-menu-item is-handle" type="button" role="menuitem" data-auth-action="profile">
           <i class="fa-solid fa-circle-user" aria-hidden="true"></i><span>${user.handle ? "@" + user.handle : user.email}</span>
@@ -712,7 +725,7 @@ function initAuth() {
     if (!item) return;
     const action = item.dataset.authAction;
     const label = item.textContent.trim().toLowerCase();
-    const curUser = getUser();
+    const curUser = loadSession();
     const handle = curUser?.handle || "";
     const publicUrl = handle ? `${window.location.origin}/@${encodeURIComponent(handle)}` : window.location.origin;
 
@@ -738,6 +751,11 @@ function initAuth() {
     } else if (action === "logout") {
       performLogout({ openLoginModal: false });
     }
+  });
+
+  window.addEventListener("streampix:profile-updated", (ev) => {
+    const updated = ev?.detail || loadSession();
+    if (updated) applySessionToSidebar(updated);
   });
 
   // View navigation & close triggers
