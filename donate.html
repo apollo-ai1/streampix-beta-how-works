@@ -190,84 +190,6 @@
       color: rgba(226, 232, 240, 0.78) !important;
     }
 
-    /* Novo gravador de microfone com gavetinha superior + ondas simétricas + botão circular central */
-    .voice-recorder {
-      position: relative !important;
-      isolation: isolate !important;
-      padding: 0 !important;
-      background: transparent !important;
-      border: none !important;
-      box-shadow: none !important;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 0 !important;
-    }
-    .voice-recorder .voice-rec-row {
-      position: relative;
-      z-index: 1;
-      margin: 0 14px -10px;
-      padding: 9px 16px 16px;
-      border-radius: 15px 15px 0 0;
-      background: #022026;
-      border: 1px solid rgba(20, 211, 224, 0.16);
-      border-bottom: none;
-    }
-    .voice-recorder .voice-rec-copy strong {
-      font-size: 13px;
-      font-weight: 600;
-      color: #f1f5f9;
-    }
-    .voice-recorder .voice-rec-copy small {
-      display: none;
-    }
-    .voice-recorder .voice-wave-track {
-      position: relative !important;
-      z-index: 2 !important;
-      height: 76px !important;
-      padding: 0 14px !important;
-      border-radius: 18px !important;
-      background: #053b45 !important;
-      border: 1px solid rgba(20, 211, 224, 0.22) !important;
-      overflow: visible !important;
-      display: flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-    .voice-recorder .voice-wave-bars {
-      position: absolute !important;
-      inset: 12px 16px !important;
-      z-index: 1 !important;
-    }
-    .voice-recorder .voice-wave-bar {
-      background: #0da6be !important;
-      border-radius: 999px !important;
-    }
-    .voice-recorder .rec-btn {
-      position: relative !important;
-      z-index: 5 !important;
-      width: 82px !important;
-      height: 82px !important;
-      border-radius: 50% !important;
-      background: #087c93 !important;
-      border: none !important;
-      color: #ffffff !important;
-      font-size: 30px !important;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 0 4px rgba(5, 59, 69, 0.45) !important;
-      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease !important;
-    }
-    .voice-recorder .rec-btn:hover {
-      transform: scale(1.05);
-      background: #0b91ab !important;
-    }
-    .voice-recorder .rec-btn.is-recording {
-      background: #dc2626 !important;
-      box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.24), 0 12px 30px rgba(0, 0, 0, 0.5) !important;
-    }
-    .voice-recorder .voice-rec-bottom {
-      margin-top: 12px;
-      padding: 0 4px;
-    }
-
     /* Botões Enviar + Predefinições lado a lado */
     .sp-donate-cta-row {
       display: grid;
@@ -1223,29 +1145,234 @@
       gap: 7px;
     }
 
-    .voice-recorder { border:1px solid rgba(117,225,228,.2);background:linear-gradient(145deg,rgba(15,28,41,.94),rgba(7,14,25,.92));border-style:solid;padding:15px;border-radius:16px;gap:12px;box-shadow:inset 0 1px rgba(255,255,255,.035); }
-    .voice-recorder[hidden] { display:none!important; }
-    .voice-rec-row { display:flex;justify-content:space-between;align-items:center;gap:10px; }
-    .voice-rec-copy { display:flex;align-items:center;gap:8px;min-width:0; }
-    .voice-rec-copy > div { display:grid;gap:2px; }
-    .voice-rec-copy strong { color:#edf8f8;font-size:12.5px;font-weight:750; }
-    .voice-rec-copy small { color:#8fa4ad;font-size:10.5px; }
-    .voice-wave-track { position:relative;height:78px;overflow:hidden;display:flex;align-items:center;padding:0;border:1px solid rgba(125,209,215,.16);border-radius:14px;background:radial-gradient(ellipse at 50% 50%,rgba(12,112,123,.2),rgba(4,12,22,.82) 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,.05); }
-    .voice-wave-track::before { content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(4,12,22,.88) 0%,transparent 7%,transparent 93%,rgba(4,12,22,.88) 100%);z-index:2; }
-    .voice-wave-glow { position:absolute;left:50%;top:50%;width:180px;height:42px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(35,212,201,.16);filter:blur(20px);opacity:.35;transition:opacity .15s;z-index:0; }
-    .voice-wave-track.is-live .voice-wave-glow { opacity:1;background:rgba(239,68,68,.22); }
-    .voice-wave-bars { position:relative;z-index:1;width:100%;height:100%;display:flex;align-items:center;justify-content:flex-start;gap:3px;direction:rtl;overflow:hidden;padding:0 4px; }
-    .voice-wave-bar { flex:0 0 3px;height:6px;min-height:6px;border-radius:99px;background:linear-gradient(180deg,#a6fff0,#26c9cb 54%,#5689dd);opacity:.26;box-shadow:0 0 8px rgba(43,210,202,.18);transition:height 85ms ease,opacity 85ms ease; }
-    .voice-wave-bar.is-idle { opacity:.22;height:6px; }
-    .rec-btn { position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;width:48px;height:48px;padding:0;display:grid;place-items:center;flex:none;border:2px solid rgba(255,140,145,.68);border-radius:50%;background:linear-gradient(145deg,#ff5660,#d92334);color:#fff;font-size:16px;box-shadow:0 0 0 6px rgba(5,12,22,.78),0 10px 26px rgba(239,68,68,.38),inset 0 1px rgba(255,255,255,.35);transition:transform .16s ease,box-shadow .16s ease,background .16s ease;cursor:pointer; }
-    .rec-btn:hover { transform:translate(-50%,-50%) scale(1.06);box-shadow:0 0 0 6px rgba(5,12,22,.84),0 12px 30px rgba(239,68,68,.5),inset 0 1px rgba(255,255,255,.38); }
-    .rec-btn.is-recording { border-color:#ffd0d4;background:linear-gradient(145deg,#ff3b4a,#c8192e);animation:recPulse 1.45s ease-in-out infinite; }
-    .rec-btn.is-recording i { transform:scale(.82); }
-    .rec-timer { color:#d7e4e8;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums; }
-    .rec-timer small { color:#81949d;font-size:10px;font-weight:600; }
-    .voice-rec-bottom { display:flex;align-items:center;justify-content:space-between;gap:8px;color:#82969e;font-size:10.5px; }
-    .voice-rec-bottom button { padding:0;border:0;background:none;color:#ff9ba1;font:650 10.5px/1 Inter,sans-serif;cursor:pointer; }
-    #rec-preview-audio { width:100%;height:38px;accent-color:#21c7c8; }
+    /* Gravador de voz minimalista: gavetinha superior + container arredondado + ondas R→L + revisão completa */
+    .voice-recorder {
+      position: relative;
+      isolation: isolate;
+      padding: 0;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .voice-recorder[hidden] { display: none !important; }
+    .voice-rec-row {
+      position: relative;
+      z-index: 1;
+      margin: 0 14px -10px;
+      padding: 9px 15px 16px;
+      border-radius: 16px 16px 0 0;
+      background: #032127;
+      border: 1px solid rgba(20, 211, 224, 0.16);
+      border-bottom: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .voice-rec-copy { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .voice-rec-copy > div { display: grid; gap: 2px; }
+    .voice-rec-copy strong { color: #edf8f8; font-size: 12.5px; font-weight: 700; }
+    .voice-rec-copy small { display: none; }
+    .voice-wave-track {
+      position: relative;
+      z-index: 2;
+      height: 78px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #06414c 0%, #04323b 100%);
+      border: 1px solid rgba(20, 211, 224, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 12px 26px rgba(0, 0, 0, 0.26);
+      overflow: visible;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: height 260ms cubic-bezier(.22,1,.36,1), border-color 180ms ease;
+    }
+    .voice-wave-track.is-review {
+      height: 64px;
+      cursor: pointer;
+      border-color: rgba(34, 211, 238, 0.34);
+    }
+    .voice-wave-clip {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .voice-wave-clip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(4, 50, 59, 0.92) 0%, transparent 9%, transparent 91%, rgba(4, 50, 59, 0.92) 100%);
+      z-index: 2;
+    }
+    .voice-wave-track.is-review .voice-wave-clip::before {
+      background: linear-gradient(90deg, rgba(4, 50, 59, 0.45) 0%, transparent 4%, transparent 96%, rgba(4, 50, 59, 0.45) 100%);
+    }
+    .voice-wave-glow {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 190px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      background: rgba(35, 212, 201, 0.22);
+      filter: blur(22px);
+      opacity: .38;
+      transition: opacity .2s ease, background .2s ease;
+      z-index: 0;
+    }
+    .voice-wave-track.is-live .voice-wave-glow { opacity: 1; background: rgba(239, 68, 68, 0.28); }
+    .voice-wave-bars {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 3px;
+      padding: 12px 14px;
+      overflow: hidden;
+      transition: padding 260ms ease, gap 260ms ease;
+    }
+    .voice-wave-track.is-review .voice-wave-bars {
+      justify-content: space-between;
+      gap: 2px;
+      padding: 12px 16px;
+    }
+    .voice-wave-bar {
+      flex: 0 0 3px;
+      height: 6px;
+      min-height: 4px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #5eead4 0%, #0ea5b7 100%);
+      opacity: .34;
+      transform-origin: center;
+      transition: height 180ms cubic-bezier(.22,1,.36,1), opacity 140ms ease, background 140ms ease;
+      animation: spWaveSlideIn 140ms cubic-bezier(.22,1,.36,1) both;
+    }
+    .voice-wave-bar.is-idle { opacity: .24; height: 6px; animation: none; }
+    .voice-wave-track.is-review .voice-wave-bar {
+      flex: 1 1 0;
+      max-width: 4px;
+      min-width: 2px;
+      animation: spWaveCompactIn 300ms cubic-bezier(.22,1,.36,1) both;
+    }
+    .voice-wave-track.is-review .voice-wave-bar.is-played {
+      background: linear-gradient(180deg, #a7f3d0 0%, #22d3ee 100%);
+      opacity: 1 !important;
+      box-shadow: 0 0 8px rgba(34, 211, 238, 0.42);
+    }
+    @keyframes spWaveSlideIn {
+      from { opacity: 0; transform: translateX(6px) scaleY(0.25); }
+      to { opacity: 1; transform: translateX(0) scaleY(1); }
+    }
+    @keyframes spWaveCompactIn {
+      from { opacity: 0.2; transform: scaleY(1.35); }
+      to { opacity: 1; transform: scaleY(1); }
+    }
+    .voice-recorder .rec-btn {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      margin: 0;
+      z-index: 5;
+      width: 78px;
+      height: 78px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      flex: none;
+      border: 3px solid rgba(255, 255, 255, 0.14);
+      border-radius: 50%;
+      background: linear-gradient(155deg, #0b96b0 0%, #066d82 100%);
+      color: #ffffff;
+      font-size: 28px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.48), 0 0 0 4px rgba(5, 59, 69, 0.55);
+      transition: transform 220ms cubic-bezier(.22,1,.36,1), opacity 200ms ease, box-shadow 180ms ease, background 180ms ease;
+      cursor: pointer;
+    }
+    .voice-recorder .rec-btn:hover {
+      transform: translate(-50%, -50%) scale(1.06);
+      background: linear-gradient(155deg, #0eaac7 0%, #077d95 100%);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.54), 0 0 0 5px rgba(20, 211, 224, 0.24);
+    }
+    .voice-recorder .rec-btn.is-recording {
+      border-color: rgba(255, 215, 218, 0.8);
+      background: linear-gradient(145deg, #ff3b4a, #c8192e);
+      animation: recPulse 1.45s ease-in-out infinite;
+    }
+    .voice-recorder .rec-btn.is-recording i { transform: scale(.8); }
+    .voice-recorder.has-recording .rec-btn {
+      opacity: 0;
+      transform: translate(-50%, -50%) scale(0.45);
+      pointer-events: none;
+    }
+    .rec-timer { color: #d7e4e8; font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .rec-timer small { color: #81949d; font-size: 10px; font-weight: 600; }
+    .voice-rec-bottom {
+      margin-top: 10px;
+      padding: 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      color: #8ea5ae;
+      font-size: 11px;
+    }
+    .voice-review-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex: none;
+    }
+    .voice-review-actions[hidden] { display: none !important; }
+    .voice-mini-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(6, 16, 28, 0.72);
+      color: #e2e8f0;
+      font: 700 10.5px/1 Inter, sans-serif;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: transform 120ms ease, background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .voice-mini-btn:hover { transform: translateY(-1px); }
+    .voice-mini-btn.is-play {
+      background: rgba(20, 211, 224, 0.16);
+      border-color: rgba(34, 211, 238, 0.42);
+      color: #67e8f9;
+    }
+    .voice-mini-btn.is-play.is-playing {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.55);
+      color: #6ee7b7;
+    }
+    .voice-mini-btn.is-delete {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.34);
+      color: #fca5a5;
+    }
+    .voice-mini-btn.is-delete:hover {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #fecaca;
+    }
+    #rec-preview-audio { display: none !important; }
 
     /* Compactador organizado de vozes */
     .voice-accordion { border:1px solid rgba(255,255,255,.1);border-radius:14px;background:rgba(7,14,26,.72);overflow:hidden;transition:border-color .16s ease; }
@@ -1389,14 +1516,26 @@
             <span class="rec-timer" id="rec-timer" aria-live="off">00:00 <small>/ <span id="voice-timer-limit">00:45</span></small></span>
           </div>
           <div class="voice-wave-track" id="voice-wave-track" aria-label="Visualização do volume da gravação">
-            <span class="voice-wave-glow" aria-hidden="true"></span>
-            <div class="voice-wave-bars" id="voice-wave-bars" aria-hidden="true"></div>
+            <div class="voice-wave-clip">
+              <span class="voice-wave-glow" aria-hidden="true"></span>
+              <div class="voice-wave-bars" id="voice-wave-bars" aria-hidden="true"></div>
+            </div>
             <button type="button" class="rec-btn" id="rec-toggle-btn" aria-label="Começar a gravar áudio" title="Começar a gravar áudio">
               <i class="fa-solid fa-microphone" aria-hidden="true"></i>
             </button>
           </div>
-          <div class="voice-rec-bottom"><span id="voice-rec-status">Toque no microfone no centro para gravar.</span><button type="button" id="voice-rec-clear" hidden><i class="fa-regular fa-trash-can" aria-hidden="true"></i> Refazer</button></div>
-          <audio id="rec-preview-audio" controls hidden aria-label="Prévia do áudio gravado"></audio>
+          <div class="voice-rec-bottom">
+            <span id="voice-rec-status">Toque no microfone no centro para gravar.</span>
+            <div class="voice-review-actions" id="voice-review-actions" hidden>
+              <button type="button" class="voice-mini-btn is-play" id="voice-rec-play-btn" aria-label="Reproduzir áudio gravado">
+                <i class="fa-solid fa-play" aria-hidden="true"></i><span>Play</span>
+              </button>
+              <button type="button" class="voice-mini-btn is-delete" id="voice-rec-clear" aria-label="Apagar áudio gravado">
+                <i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>Delete</span>
+              </button>
+            </div>
+          </div>
+          <audio id="rec-preview-audio" hidden aria-label="Prévia do áudio gravado"></audio>
         </div>
 
         <div class="field">
@@ -2101,33 +2240,101 @@
       });
     });
 
+    let recordedWaveHistory = [];
+    let recPlaybackRaf = 0;
+
     function getMaxWaveBars() {
       const track = $("#voice-wave-track");
-      const w = track?.clientWidth || 480;
-      return Math.max(60, Math.ceil(w / 6) + 6);
+      const w = Math.max(240, (track?.clientWidth || 440) - 28);
+      return Math.max(48, Math.floor(w / 6));
     }
 
     function addWaveBar(level = 0.06, idle = false) {
       const bars = $("#voice-wave-bars");
+      if (!bars) return;
       const bar = document.createElement("span");
       bar.className = `voice-wave-bar${idle ? " is-idle" : ""}`;
       const safeLevel = Math.max(0, Math.min(1, level));
-      bar.style.height = `${idle ? 6 : Math.round(6 + safeLevel * 56)}px`;
-      bar.style.opacity = idle ? "0.22" : String(0.36 + safeLevel * 0.64);
-      bars.insertBefore(bar, bars.firstChild);
+      bar.style.height = `${idle ? 6 : Math.round(7 + safeLevel * 48)}px`;
+      bar.style.opacity = idle ? "0.24" : String(0.4 + safeLevel * 0.6);
+      // Surge pela borda da direita e desliza suavemente para a esquerda
+      bars.appendChild(bar);
       const maxBars = getMaxWaveBars();
-      while (bars.children.length > maxBars) bars.lastElementChild.remove();
+      while (bars.children.length > maxBars) bars.firstElementChild.remove();
     }
 
     function renderIdleWave() {
       const bars = $("#voice-wave-bars");
+      if (!bars) return;
       bars.replaceChildren();
       const count = getMaxWaveBars();
       for (let i = 0; i < count; i++) addWaveBar(0.04 + Math.abs(Math.sin(i * 0.45)) * 0.08, true);
     }
 
+    function renderFullRecordedWave(progressRatio = 0) {
+      const bars = $("#voice-wave-bars");
+      const track = $("#voice-wave-track");
+      if (!bars || !track) return;
+      const targetBars = Math.max(44, Math.min(84, Math.floor(((track.clientWidth || 420) - 32) / 5)));
+      const src = recordedWaveHistory.length ? recordedWaveHistory : [0.15, 0.35, 0.25, 0.5, 0.3];
+      const resampled = [];
+      for (let i = 0; i < targetBars; i++) {
+        const start = Math.floor((i / targetBars) * src.length);
+        const end = Math.max(start + 1, Math.floor(((i + 1) / targetBars) * src.length));
+        let peak = 0;
+        for (let j = start; j < end && j < src.length; j++) {
+          if (src[j] > peak) peak = src[j];
+        }
+        resampled.push(peak);
+      }
+      bars.replaceChildren();
+      const playedUntil = Math.round(progressRatio * resampled.length);
+      resampled.forEach((lvl, idx) => {
+        const bar = document.createElement("span");
+        const played = progressRatio > 0 && idx < playedUntil;
+        bar.className = `voice-wave-bar${played ? " is-played" : ""}`;
+        // Altura reduzida proporcionalmente para revelar todo o contorno do áudio gravado
+        bar.style.height = `${Math.round(5 + Math.max(0.04, lvl) * 34)}px`;
+        bar.style.opacity = played ? "1" : String(0.38 + lvl * 0.52);
+        bars.appendChild(bar);
+      });
+    }
+
+    function updateReviewPlaybackProgress() {
+      const audioEl = $("#rec-preview-audio");
+      const bars = $("#voice-wave-bars");
+      if (!audioEl || !bars || !recordedVoiceData) return;
+      const dur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : (recordedVoiceDuration || 1);
+      const ratio = Math.max(0, Math.min(1, audioEl.currentTime / dur));
+      const children = bars.children;
+      const playedUntil = Math.round(ratio * children.length);
+      for (let i = 0; i < children.length; i++) {
+        children[i].classList.toggle("is-played", ratio > 0 && i < playedUntil);
+      }
+      if (!audioEl.paused && !audioEl.ended) {
+        recPlaybackRaf = requestAnimationFrame(updateReviewPlaybackProgress);
+      }
+    }
+
+    function syncPlayPauseButton(playing = false) {
+      const playBtn = $("#voice-rec-play-btn");
+      if (!playBtn) return;
+      playBtn.classList.toggle("is-playing", playing);
+      playBtn.innerHTML = playing
+        ? '<i class="fa-solid fa-pause" aria-hidden="true"></i><span>Pause</span>'
+        : '<i class="fa-solid fa-play" aria-hidden="true"></i><span>Play</span>';
+      playBtn.setAttribute("aria-label", playing ? "Pausar áudio gravado" : "Reproduzir áudio gravado");
+    }
+
     window.addEventListener("resize", () => {
-      if (!mediaRecorder || mediaRecorder.state !== "recording") renderIdleWave();
+      if (mediaRecorder && mediaRecorder.state === "recording") return;
+      if (recordedVoiceData) {
+        const audioEl = $("#rec-preview-audio");
+        const ratio = audioEl && audioEl.duration > 0 ? audioEl.currentTime / audioEl.duration : 0;
+        renderFullRecordedWave(ratio);
+      } else {
+        renderIdleWave();
+      }
     });
 
     function updateRecordingWave() {
@@ -2139,24 +2346,75 @@
         const normalized = (sample - 128) / 128;
         sum += normalized * normalized;
       }
-      const volume = Math.min(1, Math.sqrt(sum / samples.length) * 3.8);
+      const volume = Math.min(1, Math.sqrt(sum / samples.length) * 4.0);
+      recordedWaveHistory.push(volume);
       addWaveBar(volume);
     }
 
     function resetRecorderUI() {
-      $("#rec-toggle-btn").classList.remove("is-recording");
-      $("#rec-toggle-btn").innerHTML = '<i class="fa-solid fa-microphone" aria-hidden="true"></i>';
-      $("#rec-toggle-btn").setAttribute("aria-label", "Começar a gravar áudio");
-      $("#rec-toggle-btn").title = "Começar a gravar áudio";
-      $("#voice-wave-track").classList.remove("is-live");
-      $("#voice-rec-status").textContent = recordedVoiceData ? "Prévia pronta. Ouça e refaça se quiser." : "Sua gravação fica privada até você enviar.";
-      $("#rec-btn-subtitle").innerHTML = recordedVoiceData ? "Ouça abaixo ou grave novamente" : `Até <span id="voice-limit-label">${Number(donationSettings.voiceLimitSeconds) || 45}</span> segundos`;
-      $("#voice-rec-clear").hidden = !recordedVoiceData;
-      if (!recordedVoiceData) $("#rec-preview-audio").hidden = true;
+      const box = $("#voice-recorder-box");
+      const track = $("#voice-wave-track");
+      const btn = $("#rec-toggle-btn");
+      const reviewActions = $("#voice-review-actions");
+      const hasRec = Boolean(recordedVoiceData);
+      btn.classList.remove("is-recording");
+      btn.innerHTML = '<i class="fa-solid fa-microphone" aria-hidden="true"></i>';
+      btn.setAttribute("aria-label", "Começar a gravar áudio");
+      btn.title = "Começar a gravar áudio";
+      track.classList.remove("is-live");
+      track.classList.toggle("is-review", hasRec);
+      box?.classList.toggle("has-recording", hasRec);
+      if (reviewActions) reviewActions.hidden = !hasRec;
+      $("#rec-btn-label").textContent = hasRec ? "Áudio gravado" : "Gravar sua voz";
+      $("#voice-rec-status").textContent = hasRec
+        ? `Gravação completa (${Math.max(1, Math.round(recordedVoiceDuration))}s) · toque na onda para avançar.`
+        : "Toque no microfone no centro para gravar.";
+      $("#rec-btn-subtitle").innerHTML = hasRec ? "Ouça ou apague abaixo" : `Até <span id="voice-limit-label">${Number(donationSettings.voiceLimitSeconds) || 45}</span> segundos`;
+      $("#rec-preview-audio").hidden = true;
+      syncPlayPauseButton(false);
+      if (hasRec) {
+        renderFullRecordedWave(0);
+      }
       updateDonationMessageLimits();
     }
 
     renderIdleWave();
+
+    // Clique na barra de ondas durante revisão para pular para o ponto desejado
+    $("#voice-wave-track").addEventListener("click", (e) => {
+      if (!recordedVoiceData || e.target.closest("#rec-toggle-btn")) return;
+      const audioEl = $("#rec-preview-audio");
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+      if (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+        audioEl.currentTime = ratio * audioEl.duration;
+        updateReviewPlaybackProgress();
+      }
+    });
+
+    // Controles PLAY / PAUSE da prévia
+    $("#voice-rec-play-btn")?.addEventListener("click", () => {
+      const audioEl = $("#rec-preview-audio");
+      if (!audioEl || !recordedVoiceData) return;
+      if (audioEl.paused || audioEl.ended) {
+        if (audioEl.ended) audioEl.currentTime = 0;
+        audioEl.play().then(() => {
+          syncPlayPauseButton(true);
+          cancelAnimationFrame(recPlaybackRaf);
+          recPlaybackRaf = requestAnimationFrame(updateReviewPlaybackProgress);
+        }).catch(() => {});
+      } else {
+        audioEl.pause();
+        syncPlayPauseButton(false);
+        cancelAnimationFrame(recPlaybackRaf);
+      }
+    });
+
+    $("#rec-preview-audio")?.addEventListener("ended", () => {
+      syncPlayPauseButton(false);
+      cancelAnimationFrame(recPlaybackRaf);
+      renderFullRecordedWave(0);
+    });
 
     // Gravador de mensagem de voz (microfone)
     $("#rec-toggle-btn").addEventListener("click", async () => {
@@ -2170,6 +2428,7 @@
         activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const stream = activeStream;
         recChunks = [];
+        recordedWaveHistory = [];
         recSeconds = 0;
         recordedVoiceDuration = 0;
         recordedVoiceData = null;
@@ -2180,7 +2439,9 @@
         audioAnalyser = audioContext.createAnalyser();
         audioAnalyser.fftSize = 256;
         audioContext.createMediaStreamSource(stream).connect(audioAnalyser);
-        renderIdleWave();
+        $("#voice-recorder-box")?.classList.remove("has-recording");
+        $("#voice-wave-track").classList.remove("is-review");
+        $("#voice-wave-bars").replaceChildren();
         $("#voice-wave-track").classList.add("is-live");
         recorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
         recorder.onstop = () => {
@@ -2197,7 +2458,7 @@
             recordedVoiceData = reader.result;
             const audioEl = $("#rec-preview-audio");
             audioEl.src = recordedVoiceData;
-            audioEl.hidden = false;
+            audioEl.hidden = true;
             btn.disabled = false;
             if (mediaRecorder === recorder) mediaRecorder = null;
             resetRecorderUI();
@@ -2209,9 +2470,9 @@
         btn.innerHTML = '<i class="fa-solid fa-stop" aria-hidden="true"></i>';
         btn.setAttribute("aria-label", "Parar gravação");
         btn.title = "Parar gravação";
-        $("#rec-btn-label").textContent = "Gravando agora";
+        $("#rec-btn-label").textContent = "Gravando seu microfone";
         $("#rec-btn-subtitle").textContent = "Toque no botão para parar";
-        $("#voice-rec-status").textContent = "Nível do microfone em tempo real";
+        $("#voice-rec-status").textContent = "Gravando áudio em tempo real…";
         const startedAt = performance.now();
         recInterval = setInterval(() => {
           const elapsed = Math.max(0, (performance.now() - startedAt) / 1000);
@@ -2220,7 +2481,7 @@
           $("#rec-timer").innerHTML = `00:${String(displaySeconds).padStart(2, "0")} <small>/ <span id="voice-timer-limit">00:${String(donationSettings.voiceLimitSeconds).padStart(2, "0")}</span></small>`;
           updateRecordingWave();
           if (elapsed >= (Number(donationSettings.voiceLimitSeconds) || 45) && mediaRecorder?.state === "recording") mediaRecorder.stop();
-        }, 90);
+        }, 80);
       } catch {
         activeStream?.getTracks?.().forEach((track) => track.stop());
         if (audioContext) { audioContext.close().catch(() => {}); audioContext = null; }
@@ -2231,11 +2492,14 @@
     });
 
     $("#voice-rec-clear").addEventListener("click", () => {
+      cancelAnimationFrame(recPlaybackRaf);
       recordedVoiceData = null;
       recordedVoiceDuration = 0;
+      recordedWaveHistory = [];
       $("#rec-preview-audio").pause();
       $("#rec-preview-audio").removeAttribute("src");
       $("#rec-preview-audio").load();
+      $("#rec-timer").innerHTML = `00:00 <small>/ <span id="voice-timer-limit">00:${String(donationSettings.voiceLimitSeconds).padStart(2, "0")}</span></small>`;
       renderIdleWave();
       $("#rec-btn-subtitle").innerHTML = `Até <span id="voice-limit-label">${Number(donationSettings.voiceLimitSeconds) || 45}</span> segundos`;
       resetRecorderUI();

@@ -18,12 +18,14 @@ const CALL_VOICES = [
   { id: "locutor", label: "Locutor de Live" }
 ];
 
-const DYNAMIC_SILENCE_MIN_MS = 440;
-const DYNAMIC_SILENCE_BASE_MS = 470;
-const DYNAMIC_SILENCE_MAX_MS = 490;
-const SUSTAINED_SPEECH_MS = 75;
-const BARGE_IN_SUSTAINED_MS = 150;
-const ECHO_COOLDOWN_MS = 260;
+const DYNAMIC_SILENCE_MIN_MS = 380;
+const DYNAMIC_SILENCE_BASE_MS = 450;
+const DYNAMIC_SILENCE_MAX_MS = 500;
+const SUSTAINED_SPEECH_MS = 110;
+const NO_TRANSCRIPT_DISCARD_MS = 520;
+const TRANSCRIPT_IDLE_COMMIT_MS = 520;
+const BARGE_IN_SUSTAINED_MS = 280;
+const ECHO_COOLDOWN_MS = 320;
 const STOP_SPEECH_CMD_RE = /\b(cala\s*(?:a\s*)?boca|calaboca|streampix[\s,]*(?:pare|para|sil[eê]ncio|chega|stop)|(?:pare|para)\s+streampix|pode\s+parar|chega\s+de\s+falar|fica\s+quiet[ao]|sil[eê]ncio\s+streampix)\b/i;
 const PRE_ROLL_SEC = 0.95;
 const POST_TAIL_SEC = 0.55;
@@ -1978,11 +1980,12 @@ class StreamPixCallAiEngine {
   computeDynamicSilenceMs() {
     const wordCount = [...this.finalTranscriptParts, this.interimTranscript].join(" ").trim().split(/\s+/).filter(Boolean).length;
     if (this.fastMode) {
-      return wordCount >= 2 ? 360 : 440;
+      return wordCount >= 1 ? 360 : 420;
     }
     const spokeDurationMs = this.speechDetectedAt ? Math.max(0, performance.now() - this.speechDetectedAt) : 0;
-    if (spokeDurationMs < 1800 && wordCount <= 5) return DYNAMIC_SILENCE_MIN_MS;
-    if (spokeDurationMs > 4600 || wordCount >= 14) return DYNAMIC_SILENCE_MAX_MS;
+    if (wordCount === 0) return DYNAMIC_SILENCE_MIN_MS;
+    if (spokeDurationMs < 2000 && wordCount <= 6) return DYNAMIC_SILENCE_MIN_MS;
+    if (spokeDurationMs > 5000 || wordCount >= 16) return DYNAMIC_SILENCE_MAX_MS;
     return DYNAMIC_SILENCE_BASE_MS;
   }
 
@@ -2003,8 +2006,19 @@ class StreamPixCallAiEngine {
         for (let i = event.resultIndex; i < event.results.length; i++) {
           heard += " " + (event.results[i]?.[0]?.transcript || "");
         }
-        if (STOP_SPEECH_CMD_RE.test(heard)) {
+        const cleanHeard = heard.replace(/\s+/g, " ").trim();
+        if (!cleanHeard) return;
+        if (STOP_SPEECH_CMD_RE.test(cleanHeard)) {
           this.interruptAiSpeech(false, { canceledByCommand: true });
+          return;
+        }
+        // Barge-in blindado contra ruído ambiente: só interrompe a IA se detectar fala humana real (>= 2 palavras e fora do eco da própria legenda da IA)
+        const words = cleanHeard.split(/\s+/).filter((w) => w.length >= 2);
+        const aiNorm = String(this.currentSpokenDisplay || "").toLowerCase();
+        const heardNorm = cleanHeard.toLowerCase();
+        const isEchoOfAi = aiNorm && heardNorm.length >= 6 && aiNorm.includes(heardNorm);
+        if (words.length >= 2 && cleanHeard.length >= 8 && !isEchoOfAi && (performance.now() - this.speakingStartedAt) > 650) {
+          this.interruptAiSpeech(true);
         }
       };
       rec.onerror = () => {};
@@ -2722,6 +2736,8 @@ class StreamPixCallAiEngine {
   resetTurnBuffers() {
     this.finalTranscriptParts = [];
     this.interimTranscript = "";
+    this.lastTranscriptAt = 0;
+    this.lastTranscriptSnapshot = "";
     this.hasSpokenInTurn = false;
     this.speechCandidateAt = 0;
     this.speechDetectedAt = 0;
@@ -2810,6 +2826,10 @@ class StreamPixCallAiEngine {
             this.promotePreRollIntoTurn();
             this.onSpeechStartedForVision();
           }
+          if (liveCombined !== this.lastTranscriptSnapshot) {
+            this.lastTranscriptSnapshot = liveCombined;
+            this.lastTranscriptAt = now;
+          }
           this.lastSpeechAt = now;
           this.lastSpeechSampleEnd = this.turnPcmSamples;
           this.silenceProgress = 0;
@@ -2885,12 +2905,11 @@ class StreamPixCallAiEngine {
     const finalTextOnly = this.finalTranscriptParts.filter(Boolean).join(" ").trim();
     const browserTranscript = [...this.finalTranscriptParts, this.interimTranscript].filter(Boolean).join(" ").trim();
     const spokeMs = this.speechDetectedAt ? Math.max(0, performance.now() - this.speechDetectedAt) : 0;
-    // Ignora ruídos curtos sem fala real (não envia mensagem vazia ou clique de teclado)
-    if (!browserTranscript && spokeMs < 190) {
+    // Ignora ruídos ambiente sem nenhuma fala transcrita (quando SpeechRecognition está ativo) ou cliques curtos
+    if (!browserTranscript && (this.recognitionSupported || spokeMs < 240)) {
       this.isCommittingTurn = false;
-      this.hasSpokenInTurn = false;
-      this.lastSpeechAt = 0;
-      this.silenceProgress = 0;
+      this.resetTurnBuffers();
+      if (this.stateLabel) this.stateLabel.textContent = this.screenSharing ? "Tela observada · ouvindo você…" : "Ouvindo você…";
       return;
     }
     this._lastTurnHadFinalTranscript = finalTextOnly.length >= 10 && !this.interimTranscript.trim();
@@ -3270,22 +3289,10 @@ class StreamPixCallAiEngine {
   sampleAudioLevel() {
     const now = performance.now();
 
-    // 1. Durante a fala da IA: monitora microfone para BARGE-IN instantâneo caso o usuário comece a falar!
+    // 1. Durante a fala da IA: NÃO interrompe por ruído RMS bruto!
+    // Interrupção (barge-in) só acontece via SpeechRecognition em startStopCommandListener() ao detectar fala real ou comando de parada.
     if (this.state === "speaking") {
-      if (!this.muted && (now - this.speakingStartedAt) > 480) {
-        const micRms = this._readMicRms();
-        const bargeThreshold = Math.max(0.036, this.noiseFloor * 4.1);
-        if (micRms > bargeThreshold) {
-          if (!this.bargeInCandidateAt) this.bargeInCandidateAt = now;
-          if ((now - this.bargeInCandidateAt) >= BARGE_IN_SUSTAINED_MS) {
-            this.bargeInCandidateAt = 0;
-            this.interruptAiSpeech(true);
-            return Math.min(1, micRms * 5);
-          }
-        } else {
-          this.bargeInCandidateAt = 0;
-        }
-      }
+      this.bargeInCandidateAt = 0;
       if (this.ttsAnalyser && this.ttsData && this.ttsSourceNode) {
         this.ttsAnalyser.getByteFrequencyData(this.ttsData);
         let sum = 0;
@@ -3296,14 +3303,14 @@ class StreamPixCallAiEngine {
       return 0.28 + Math.abs(Math.sin(this.orbTime * 4.8) * Math.cos(this.orbTime * 2.1)) * 0.42;
     }
 
-    // 2. Durante envio/processamento ('thinking'): se usuário voltar a falar, CANCELA o envio e acumula no mesmo prompt!
+    // 2. Durante envio/processamento ('thinking'): exige fala bem acima do ruído ambiente (evita cancelar por barulho)
     if (this.state === "thinking") {
       if (!this.muted && this.micAnalyser && this.micData) {
         const micRms = this._readMicRms();
-        const resumeThreshold = Math.max(0.024, this.noiseFloor * 3.1);
+        const resumeThreshold = Math.max(0.078, this.noiseFloor * 6.5);
         if (micRms > resumeThreshold) {
           if (!this.bargeInCandidateAt) this.bargeInCandidateAt = now;
-          if ((now - this.bargeInCandidateAt) >= 145) {
+          if ((now - this.bargeInCandidateAt) >= BARGE_IN_SUSTAINED_MS) {
             this.bargeInCandidateAt = 0;
             this.cancelPendingSendAndResumeSpeech();
             return Math.min(1, micRms * 5.5);
@@ -3315,16 +3322,17 @@ class StreamPixCallAiEngine {
       return 0.16 + 0.08 * Math.sin(this.orbTime * 3.1);
     }
 
-    // 3. Ouvindo com VAD dinâmico (sem espera fixa de 3s)
+    // 3. Ouvindo com VAD dinâmico (~0.5s) + disparo imediato se não houver nova fala transcrita
     if (this.state === "listening" && !this.muted && this.micAnalyser && this.micData) {
       if (now < this.echoGuardUntil) return 0.02;
       const rms = this._readMicRms();
-      if (rms < this.noiseFloor * 1.35) {
-        this.noiseFloor = Math.max(0.002, Math.min(0.025, this.noiseFloor * 0.94 + rms * 0.06));
+      if (rms < this.noiseFloor * 1.45) {
+        this.noiseFloor = Math.max(0.002, Math.min(0.03, this.noiseFloor * 0.94 + rms * 0.06));
       }
-      const startThreshold = Math.max(0.0065, this.noiseFloor * 1.75);
-      const holdThreshold = Math.max(0.0048, this.noiseFloor * 1.35);
+      const startThreshold = Math.max(0.011, this.noiseFloor * 2.4);
+      const holdThreshold = Math.max(0.007, this.noiseFloor * 1.6);
       const activeThreshold = this.hasSpokenInTurn ? holdThreshold : startThreshold;
+      const hasLiveTranscript = Boolean(this.finalTranscriptParts.length || this.interimTranscript.trim());
 
       if (rms > activeThreshold) {
         if (!this.hasSpokenInTurn) {
@@ -3352,7 +3360,7 @@ class StreamPixCallAiEngine {
           const targetHoldMs = this.computeDynamicSilenceMs();
           this.silenceProgress = Math.min(1, silentMs / targetHoldMs);
           this.maybeCapturePostSpeechFrames(silentMs);
-          if (silentMs >= 260 && this.stateLabel) {
+          if (silentMs >= 220 && hasLiveTranscript && this.stateLabel) {
             this.stateLabel.textContent = "Enviando…";
           }
           if (silentMs >= targetHoldMs) {
@@ -3363,7 +3371,28 @@ class StreamPixCallAiEngine {
         }
       }
 
-      return Math.min(1, Math.max(0, (rms - this.noiseFloor * 0.8) * 6.5));
+      // Se já existe fala transcrita, mas não surgiu nenhuma palavra nova há ~0.52s (mesmo com ruído de fundo mantendo RMS alto), envia imediatamente!
+      if (this.hasSpokenInTurn && hasLiveTranscript && this.lastTranscriptAt > 0) {
+        const transcriptIdleMs = now - this.lastTranscriptAt;
+        if (transcriptIdleMs >= TRANSCRIPT_IDLE_COMMIT_MS) {
+          this.lastSpeechAt = 0;
+          this.silenceProgress = 1;
+          void this.commitCurrentTurn();
+          return 0.08;
+        }
+      }
+
+      // Se ruído contínuo disparou VAD sem nenhuma transcrição por > 1.1s, descarta silenciosamente
+      if (this.hasSpokenInTurn && !hasLiveTranscript && this.recognitionSupported && this.speechDetectedAt > 0) {
+        const noTextElapsed = now - this.speechDetectedAt;
+        if (noTextElapsed >= 1100 && (!this.lastSpeechAt || (now - this.lastSpeechAt) >= NO_TRANSCRIPT_DISCARD_MS)) {
+          this.resetTurnBuffers();
+          if (this.stateLabel) this.stateLabel.textContent = this.screenSharing ? "Tela observada · ouvindo você…" : "Ouvindo você…";
+          return 0.02;
+        }
+      }
+
+      return Math.min(1, Math.max(0, (rms - this.noiseFloor * 0.85) * 6.5));
     }
 
     if (this.state === "listening" && !this.muted && this.hasSpokenInTurn && this.lastSpeechAt > 0) {
