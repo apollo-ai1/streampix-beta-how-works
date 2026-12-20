@@ -10720,9 +10720,39 @@ body[data-theme="light"] .sp-profile-shell.has-ambient-glow::before {
 }
 
 .sp-profile-shell.has-ambient-glow .sp-profile-identity-bar::before,
-.sp-profile-shell.has-ambient-glow .sp-profile-about-card {
+.sp-profile-shell.has-ambient-glow .sp-profile-about-card,
+.sp-profile-shell.has-ambient-glow .profile-platforms {
   border-color: color-mix(in srgb, var(--sp-ambient-c2) 35%, rgba(148, 163, 184, 0.18)) !important;
   transition: border-color 1s ease;
+}
+
+.sp-profile-shell .profile-platforms {
+  margin: 0 16px !important;
+  padding: 20px 22px 22px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, rgba(16, 28, 46, 0.92) 0%, rgba(11, 20, 35, 0.96) 100%) !important;
+  border: 1px solid rgba(148, 163, 184, 0.16) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24) !important;
+}
+
+body[data-theme="light"] .sp-profile-shell .profile-platforms {
+  background: #ffffff !important;
+  border-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+.sp-profile-shell .profile-platforms-heading {
+  margin-bottom: 14px !important;
+}
+
+.sp-profile-shell .profile-platform-grid {
+  gap: 10px !important;
+}
+
+@media (max-width: 640px) {
+  .sp-profile-shell .profile-platforms {
+    margin: 0 8px !important;
+    padding: 16px !important;
+  }
 }
 
 .sp-profile-avatar-ring.is-default-mark {
