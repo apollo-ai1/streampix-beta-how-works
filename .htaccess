@@ -33,10 +33,11 @@ Options -Indexes
   RewriteRule ^overlay/promo/[^/]+$ overlay-qr.html [QSA,L]
   RewriteRule ^overlay/alerts/[^/]+$ overlay-alerts.html [QSA,L]
   RewriteRule ^overlay/ad/[^/]+$ overlay-ad.html [QSA,L]
+  RewriteRule ^overlay/goal/[^/]+$ overlay-goal.html [QSA,L]
 </IfModule>
 
 <IfModule mod_headers.c>
-  <FilesMatch "^(overlay-qr|overlay-alerts|overlay-ad)\.html$">
+  <FilesMatch "^(overlay-qr|overlay-alerts|overlay-ad|overlay-goal)\.html$">
     Header set X-Robots-Tag "noindex, nofollow"
   </FilesMatch>
 </IfModule>

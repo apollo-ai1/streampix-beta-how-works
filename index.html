@@ -206,6 +206,7 @@
   <script src="product-truth.js?v=20261217w1"></script>
   <link rel="stylesheet" href="call-ai.css?v=20261217w8">
   <link rel="stylesheet" href="dynamic-ad.css?v=20261201s22">
+  <link rel="stylesheet" href="dynamic-goal.css?v=20261220w1">
   <link rel="stylesheet" href="assets/promo-bumper.css?v=20261201s23">
   <script src="api-runtime.js?v=20261217w6"></script>
   <script src="cookies-consent.js?v=20261216l1"></script>
@@ -213,13 +214,13 @@
   <script src="ai-autonomy.js?v=20261217w5"></script>
   <script src="ai-watchdog.js?v=20261206s48"></script>
   <script src="discord-webhook.js?v=20261220w2"></script>
+  <script src="dynamic-goal.js?v=20261220w1"></script>
   <script src="live-monitor.js?v=20261206s44"></script>
   <!-- Gaming Charger desabilitado (v=20261210s62) -->
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261220w1"></script></script></script></script></script></script></script></script></script>
-  </script>
+  <script type="module" src="app.js?v=20261220w2"></script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261219w21"></script></script>
   <script type="module" src="pagamentos/pix-deposit.js?v=20261217w3"></script>
@@ -1992,9 +1993,9 @@
                 aria-hidden="true"></i><span><strong>Anúncio Dinâmico <em
                     class="sp-beta-pill">BETA</em></strong><small>Crie sidebar (esquerda/direita) e/ou footer com
                   imagem, GIF, texto e QR Code.</small></span></button>
-            <button class="widget-type-option beta-hidden" type="button" aria-pressed="false" data-widget-type="goal"
-              hidden aria-hidden="true" tabindex="-1"><i class="fa-regular fa-clock"
-                aria-hidden="true"></i><span><strong>Meta</strong><small>Em breve</small></span></button>
+            <button class="widget-type-option" type="button" aria-pressed="false" data-widget-type="goal"><i
+                class="fa-solid fa-bullseye" aria-hidden="true"></i><span><strong>Meta Dinâmica</strong><small>Barra de
+                  meta ao vivo sincronizada com suas doações em tempo real no OBS.</small></span></button>
             <button class="widget-type-option beta-hidden" type="button" aria-pressed="false" data-widget-type="polls"
               hidden aria-hidden="true" tabindex="-1"><i class="fa-solid fa-square-poll-vertical"
                 aria-hidden="true"></i><span><strong>Enquetes</strong><small>Em breve</small></span></button>
@@ -2311,6 +2312,7 @@
           </section>
           <section class="dynamic-ad-settings" id="dynamic-ad-settings" aria-label="Estúdio de Anúncio Dinâmico (Beta)"
             hidden></section>
+          <section class="goal-settings" id="goal-settings" aria-label="Estúdio de Meta Dinâmica" hidden></section>
           <section class="widget-pending-config" id="widget-pending-config" hidden><span class="widget-pending-icon"><i
                 class="fa-solid fa-sliders" aria-hidden="true"></i></span>
             <h2 id="widget-pending-title"></h2>

@@ -9975,7 +9975,7 @@ window.addEventListener("resize", () => {
   }
 });
 
-const widgetTypeLabels = { qrcode: "QR Code", dynamic_ad: "Anúncio Dinâmico (Beta)", goal: "Meta", polls: "Enquetes", alert: "Alerta", video: "Player de vídeo", music: "Player de música" };
+const widgetTypeLabels = { qrcode: "QR Code", dynamic_ad: "Anúncio Dinâmico (Beta)", goal: "Meta Dinâmica", polls: "Enquetes", alert: "Alerta", video: "Player de vídeo", music: "Player de música" };
 const widgetTypeOptions = [...document.querySelectorAll(".widget-type-option")];
 const widgetAdvanceButton = document.querySelector("#widget-advance-button");
 const widgetGrid = document.querySelector("#widgets-grid");
@@ -10051,22 +10051,25 @@ function renderSavedWidgets() {
     card.style.cursor = "pointer";
     card.title = "Clique para editar este widget";
     const isAd = widget.type === "dynamic_ad";
+    const isGoal = widget.type === "goal";
     const top = document.createElement("div");
     top.className = "widget-saved-top";
     const icon = document.createElement("span");
     icon.className = "widget-saved-icon";
-    icon.innerHTML = isAd
-      ? '<i class="fa-solid fa-rectangle-ad" aria-hidden="true"></i>'
-      : '<i class="fa-solid fa-qrcode" aria-hidden="true"></i>';
+    icon.innerHTML = isGoal
+      ? '<i class="fa-solid fa-bullseye" aria-hidden="true"></i>'
+      : isAd
+        ? '<i class="fa-solid fa-rectangle-ad" aria-hidden="true"></i>'
+        : '<i class="fa-solid fa-qrcode" aria-hidden="true"></i>';
     const type = document.createElement("span");
     type.textContent = widgetTypeLabels[widget.type] || "Widget";
     top.append(icon, type);
     const name = document.createElement("h3");
     name.textContent = widget.name;
     const detail = document.createElement("p");
-    detail.textContent = widget.title || (isAd ? "Anúncio Dinâmico pronto para o OBS" : "QR Code pronto para personalizar");
+    detail.textContent = widget.title || (isGoal ? "Meta Dinâmica sincronizada com o OBS" : isAd ? "Anúncio Dinâmico pronto para o OBS" : "QR Code pronto para personalizar");
     card.append(top, name, detail);
-    const openThis = () => window.StreamPixOpenWidgetEditor?.(isAd ? "dynamic_ad" : "qrcode");
+    const openThis = () => window.StreamPixOpenWidgetEditor?.(isGoal ? "goal" : isAd ? "dynamic_ad" : "qrcode");
     card.addEventListener("click", openThis);
     card.addEventListener("keydown", (e) => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openThis(); }
@@ -10197,10 +10200,13 @@ function openWidgetConfigByType(type) {
   widgetConfigOpen = true;
   const isQr = selectedWidgetType === "qrcode";
   const isDynamicAd = selectedWidgetType === "dynamic_ad";
+  const isGoal = selectedWidgetType === "goal";
+  const goalSettingsEl = document.querySelector("#goal-settings");
   qrcodeSettings.hidden = !isQr;
   if (dynamicAdSettings) dynamicAdSettings.hidden = !isDynamicAd;
-  widgetPendingConfig.hidden = isQr || isDynamicAd;
-  if (!isQr && !isDynamicAd) {
+  if (goalSettingsEl) goalSettingsEl.hidden = !isGoal;
+  widgetPendingConfig.hidden = isQr || isDynamicAd || isGoal;
+  if (!isQr && !isDynamicAd && !isGoal) {
     document.querySelector("#widget-pending-title").textContent = "Configuração de " + (widgetTypeLabels[selectedWidgetType] || "Widget");
   }
   if (isQr) updateQrcodePreview();
@@ -10209,6 +10215,8 @@ function openWidgetConfigByType(type) {
     qrcodeWidgetName.focus();
   } else if (isDynamicAd) {
     window.dispatchEvent(new CustomEvent("streampix:open-dynamic-ad"));
+  } else if (isGoal) {
+    window.dispatchEvent(new CustomEvent("streampix:open-dynamic-goal"));
   } else {
     document.querySelector("#widget-config-back").focus();
   }
@@ -10220,6 +10228,8 @@ function showWidgetChooser() {
   widgetCreateOpen = true;
   qrcodeSettings.hidden = true;
   if (dynamicAdSettings) dynamicAdSettings.hidden = true;
+  const goalSettingsEl = document.querySelector("#goal-settings");
+  if (goalSettingsEl) goalSettingsEl.hidden = true;
   widgetPendingConfig.hidden = true;
   widgetConfigView.hidden = true;
   setCurrentSection("Widgets", document.querySelector("#nav-widgets"));
@@ -10263,6 +10273,8 @@ document.querySelector("#widget-config-back").addEventListener("click", () => {
   widgetCreateOpen = false;
   qrcodeSettings.hidden = true;
   if (dynamicAdSettings) dynamicAdSettings.hidden = true;
+  const goalSettingsEl = document.querySelector("#goal-settings");
+  if (goalSettingsEl) goalSettingsEl.hidden = true;
   widgetPendingConfig.hidden = true;
   widgetConfigView.hidden = true;
   setCurrentSection("Widgets", document.querySelector("#nav-widgets"));

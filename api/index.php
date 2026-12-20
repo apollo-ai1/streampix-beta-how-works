@@ -4434,6 +4434,62 @@ try {
         ]);
     }
 
+    if (str_starts_with($uriPath, '/api/public/goal/')) {
+        $ref = rawurldecode(substr($uriPath, strlen('/api/public/goal/')));
+        $creator = spx_public_creator($pdo, $ref);
+        if (!$creator) spx_json(['ok' => false, 'error' => 'Meta Dinâmica não encontrada.'], 404);
+        $lt = $pdo->prepare("SELECT * FROM widgets WHERE user_id = ? AND widget_type = 'goal' AND is_active = 1 ORDER BY updated_at DESC LIMIT 1");
+        $lt->execute([$creator['id']]);
+        $latest = $lt->fetch();
+        $cfg = $latest ? (json_decode((string) $latest['config_json'], true) ?: []) : [
+            'title' => 'Meta de ' . $creator['name'],
+            'subtitle' => 'Apoie a live via PIX!',
+            'targetCents' => 50000,
+            'initialCents' => 0,
+            'autoSyncDonations' => true,
+            'allowOverflow' => true,
+            'showPercentage' => true,
+            'showAmounts' => true,
+            'showLastDonor' => true,
+            'shimmer' => true,
+            'style' => 'neon',
+            'primaryColor' => '#a855f7',
+            'secondaryColor' => '#14d3e0',
+            'bgColor' => '#0b1322',
+            'textColor' => '#f8fafc',
+        ];
+        $raisedCents = 0;
+        $lastDonor = null;
+        try {
+            $startedRaw = !empty($cfg['startedAt']) ? (string) $cfg['startedAt'] : '1970-01-01 00:00:00';
+            $ts = strtotime($startedRaw);
+            $startedSql = $ts ? gmdate('Y-m-d H:i:s', $ts) : '1970-01-01 00:00:00';
+            $sumSt = $pdo->prepare("SELECT COALESCE(SUM(amount_cents), 0) AS total_cents FROM alerts_messages WHERE user_id = ? AND is_spam = 0 AND direction = 'received' AND created_at >= ?");
+            $sumSt->execute([$creator['id'], $startedSql]);
+            $raisedCents = (int) ($sumSt->fetchColumn() ?: 0);
+            $lastSt = $pdo->prepare("SELECT sender_name, amount_cents, created_at FROM alerts_messages WHERE user_id = ? AND is_spam = 0 AND direction = 'received' AND created_at >= ? ORDER BY created_at DESC LIMIT 1");
+            $lastSt->execute([$creator['id'], $startedSql]);
+            if ($lr = $lastSt->fetch()) {
+                $lastDonor = [
+                    'senderName' => $lr['sender_name'] ?: 'Apoiador',
+                    'amountCents' => (int) ($lr['amount_cents'] ?: 0),
+                    'createdAt' => spx_iso($lr['created_at']),
+                ];
+            }
+        } catch (Throwable $e) {}
+        spx_json([
+            'ok'          => true,
+            'widgetId'    => $latest['id'] ?? null,
+            'handle'      => $creator['handle'],
+            'creatorName' => $creator['name'],
+            'avatarUrl'   => $creator['avatarUrl'],
+            'config'      => $cfg,
+            'raisedCents' => $raisedCents,
+            'lastDonor'   => $lastDonor,
+            'updatedAt'   => $latest ? spx_iso($latest['updated_at']) : gmdate('Y-m-d\TH:i:s.000\Z'),
+        ]);
+    }
+
     if (str_starts_with($uriPath, '/api/public/widget/')) {
         $ref = rawurldecode(substr($uriPath, strlen('/api/public/widget/')));
         $st = $pdo->prepare("SELECT w.*, u.handle, u.name AS creator_name, u.avatar_url FROM widgets w JOIN users u ON u.id = w.user_id WHERE w.id = ? AND w.is_active = 1 LIMIT 1");

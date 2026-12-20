@@ -167,6 +167,7 @@ const server = http.createServer(async (req, res) => {
     else if (/^\/overlay\/(?:qr|promo)\/[^/]+$/i.test(relPath)) relPath = "/overlay-qr.html";
     else if (/^\/overlay\/alerts\/[^/]+$/i.test(relPath)) relPath = "/overlay-alerts.html";
     else if (/^\/overlay\/ad\/[^/]+$/i.test(relPath)) relPath = "/overlay-ad.html";
+    else if (/^\/overlay\/goal\/[^/]+$/i.test(relPath)) relPath = "/overlay-goal.html";
     if (/^\/(?:servidor|api)(?:\/|$)/i.test(relPath) || /\.(?:php|sql|db|env|htaccess)$/i.test(relPath)) {
       res.writeHead(403, { "content-type": "text/plain; charset=utf-8" });
       res.end("Forbidden");

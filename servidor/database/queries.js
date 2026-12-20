@@ -1538,6 +1538,83 @@ export async function getPublicQrWidget(db, ref) {
   };
 }
 
+export async function getPublicGoalWidget(db, ref) {
+  if (!db || !ref) return null;
+  await ensureDatabaseReady(db);
+  const raw = String(ref).trim();
+  const cleanHandle = normalizeHandle(raw);
+  const creator = await getPublicCreatorByHandle(db, cleanHandle);
+  if (!creator) return null;
+
+  const latest = await db
+    .prepare(`SELECT * FROM widgets WHERE user_id = ? AND widget_type = 'goal' AND is_active = 1 ORDER BY updated_at DESC LIMIT 1`)
+    .bind(creator.id)
+    .first();
+
+  const config = latest
+    ? (() => { try { return JSON.parse(latest.config_json || "{}"); } catch { return {}; } })()
+    : {
+      title: `Meta de ${creator.name}`,
+      subtitle: "Apoie a live via PIX!",
+      targetCents: 50000,
+      initialCents: 0,
+      autoSyncDonations: true,
+      allowOverflow: true,
+      showPercentage: true,
+      showAmounts: true,
+      showLastDonor: true,
+      shimmer: true,
+      style: "neon",
+      primaryColor: "#a855f7",
+      secondaryColor: "#14d3e0",
+      bgColor: "#0b1322",
+      textColor: "#f8fafc"
+    };
+
+  let raisedCents = 0;
+  let lastDonor = null;
+  try {
+    const startedAt = typeof config.startedAt === "string" && config.startedAt ? config.startedAt : "1970-01-01T00:00:00.000Z";
+    const sumRow = await db
+      .prepare(
+        `SELECT COALESCE(SUM(amount_cents), 0) AS total_cents
+         FROM alerts_messages
+         WHERE user_id = ? AND is_spam = 0 AND direction = 'received' AND created_at >= ?`
+      )
+      .bind(creator.id, startedAt)
+      .first();
+    raisedCents = Number(sumRow?.total_cents || 0);
+
+    const lastRow = await db
+      .prepare(
+        `SELECT sender_name, amount_cents, created_at
+         FROM alerts_messages
+         WHERE user_id = ? AND is_spam = 0 AND direction = 'received' AND created_at >= ?
+         ORDER BY created_at DESC LIMIT 1`
+      )
+      .bind(creator.id, startedAt)
+      .first();
+    if (lastRow) {
+      lastDonor = {
+        senderName: lastRow.sender_name || "Apoiador",
+        amountCents: Number(lastRow.amount_cents || 0),
+        createdAt: lastRow.created_at
+      };
+    }
+  } catch {}
+
+  return {
+    widgetId: latest?.id || null,
+    handle: creator.handle,
+    creatorName: creator.name,
+    avatarUrl: creator.avatarUrl,
+    config,
+    raisedCents,
+    lastDonor,
+    updatedAt: latest?.updated_at || new Date().toISOString()
+  };
+}
+
 export async function getPendingOverlayAlerts(db, rawHandle) {
   if (!db) return [];
   await ensureDatabaseReady(db);

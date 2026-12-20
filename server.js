@@ -27,6 +27,7 @@ import {
   listUserWidgets,
   deleteUserWidget,
   getPublicQrWidget,
+  getPublicGoalWidget,
   getPublicDynamicAdWidget,
   getPendingOverlayAlerts,
   markOverlayAlertPlayed,
@@ -1891,6 +1892,12 @@ async function resolveYouTubeComingPlaylist() {
     const adWidget = await getPublicDynamicAdWidget(env?.DB, ref);
     if (!adWidget) return withCors(Response.json({ ok: false, error: "Anúncio Dinâmico não encontrado." }, { status: 404 }));
     return withCors(Response.json({ ok: true, ...adWidget }));
+  }
+  if (url.pathname.startsWith("/api/public/goal/")) {
+    const ref = decodeURIComponent(url.pathname.slice("/api/public/goal/".length));
+    const goalWidget = await getPublicGoalWidget(env?.DB, ref);
+    if (!goalWidget) return withCors(Response.json({ ok: false, error: "Meta Dinâmica não encontrada." }, { status: 404 }));
+    return withCors(Response.json({ ok: true, ...goalWidget }));
   }
   if (url.pathname.startsWith("/api/public/widget/")) {
     const ref = decodeURIComponent(url.pathname.slice("/api/public/widget/".length));
@@ -4497,6 +4504,7 @@ async function resolveYouTubeComingPlaylist() {
     else if (/^\/overlay\/(?:qr|promo)\/[^/]+$/i.test(url.pathname)) targetUrl = new URL("/overlay-qr.html", url.origin).href;
     else if (/^\/overlay\/alerts\/[^/]+$/i.test(url.pathname)) targetUrl = new URL("/overlay-alerts.html", url.origin).href;
     else if (/^\/overlay\/ad\/[^/]+$/i.test(url.pathname)) targetUrl = new URL("/overlay-ad.html", url.origin).href;
+    else if (/^\/overlay\/goal\/[^/]+$/i.test(url.pathname)) targetUrl = new URL("/overlay-goal.html", url.origin).href;
     return env.ASSETS.fetch(new Request(targetUrl, request));
   }
   return new Response("Not found", { status: 404 });
