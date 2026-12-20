@@ -9191,11 +9191,14 @@ ${AI_CSS_TEMPLATE}`;
   textLimitEl?.addEventListener("input", updateSampleCounter);
   updateSampleCounter();
 
+  const msgMicWidget = document.querySelector("#don-prev-mic-widget");
   msgTabs.forEach((btn) => {
     btn.addEventListener("click", () => {
       msgTabs.forEach((t) => t.classList.toggle("is-active", t === btn));
       const mode = btn.dataset.previewMode;
       if (msgDrawer) msgDrawer.hidden = mode === "none";
+      if (msgBody) msgBody.hidden = mode === "voice";
+      if (msgMicWidget) msgMicWidget.hidden = mode !== "voice" && mode !== "both";
       if (msgLabel) {
         msgLabel.textContent = mode === "voice"
           ? "Grave sua mensagem de áudio"

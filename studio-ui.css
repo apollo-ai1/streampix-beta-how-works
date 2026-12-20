@@ -10784,19 +10784,11 @@ body[data-theme="light"] .sp-profile-shell .profile-platforms.sp-profile-platfor
   filter: drop-shadow(0 4px 12px rgba(20, 211, 224, 0.35));
 }
 
-/* Recursos desabilitados e ocultos: AI Action, Anúncio Dinâmico e StreamPix AI */
+/* Recursos desabilitados e ocultos: AI Action, Anúncio Dinâmico e itens extras de IA */
 #nav-ai-assistant,
 #nav-ai-action,
 #nav-quick-dynamic-ad,
 #studio-open-ad-widget,
-#desktop-search,
-.desktop-search,
-#mobile-chat-fab,
-.mobile-chat-fab,
-#open-mobile-chat,
-.ai-fab,
-[data-open-ai-chat],
-[data-dock-target="mobile-chat"],
 [data-widget-type="dynamic_ad"],
 .obs-hub-card.is-beta-highlight,
 .sp-ai-insight-toast,
@@ -11421,6 +11413,85 @@ body[data-theme="light"] .sp-don-attached-drawer {
   text-align: right;
   font-size: 8.5px;
   color: rgba(255, 255, 255, 0.65);
+}
+
+/* Novo widget de microfone com gavetinha + ondas simétricas + botão circular central */
+.sp-don-mic-preview {
+  position: relative;
+  isolation: isolate;
+  padding: 6px 0 8px;
+}
+
+.sp-don-mic-preview[hidden] {
+  display: none !important;
+}
+
+.sp-mic-drawer-top {
+  position: relative;
+  z-index: 1;
+  margin: 0 10px -8px;
+  padding: 5px 12px 11px;
+  border-radius: 10px 10px 0 0;
+  background: #022026;
+  color: #e2f8fb;
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.sp-mic-wave-shell {
+  position: relative;
+  z-index: 2;
+  height: 46px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #053b45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sp-mic-bars {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  height: 28px;
+}
+
+.sp-mic-bars i {
+  display: block;
+  width: 3px;
+  border-radius: 999px;
+  background: #0da6be;
+  animation: spMicWaveBar 1.25s ease-in-out infinite alternate;
+}
+
+.sp-mic-bars i:nth-child(odd) { height: 14px; animation-delay: 0.1s; }
+.sp-mic-bars i:nth-child(even) { height: 24px; animation-delay: 0.35s; }
+.sp-mic-bars i:nth-child(3n) { height: 28px; animation-delay: 0.55s; }
+.sp-mic-bars i:nth-child(4n) { height: 10px; animation-delay: 0.2s; }
+
+@keyframes spMicWaveBar {
+  0% { transform: scaleY(0.45); opacity: 0.72; }
+  100% { transform: scaleY(1); opacity: 1; }
+}
+
+.sp-mic-center-btn {
+  position: relative;
+  z-index: 4;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #087c93;
+  color: #ffffff;
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
 .sp-don-phone-min {

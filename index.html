@@ -199,7 +199,7 @@
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
   <link rel="stylesheet" href="auth.css?v=20261218w4">
   <link rel="stylesheet" href="admin-ceo.css?v=20261203s35">
-  <link rel="stylesheet" href="studio-ui.css?v=20261219w20">
+  <link rel="stylesheet" href="studio-ui.css?v=20261220w1">
   <link rel="stylesheet" href="coming-gate.css?v=20261216l1">
   <link rel="stylesheet" href="work-with-us.css?v=20261218w6">
   <link rel="stylesheet" href="qr-scanner.css?v=20261218w3">
@@ -218,7 +218,7 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261219w22"></script></script></script></script></script></script></script></script>
+  <script type="module" src="app.js?v=20261220w1"></script></script></script></script></script></script></script></script></script>
   </script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261219w21"></script></script>
@@ -930,6 +930,18 @@
                     <div class="sp-don-msg-drawer-body" id="don-prev-msg-body">
                       <textarea id="don-prev-sample-msg" rows="2" maxlength="250" placeholder="Conta aqui, as tuas ideias."></textarea>
                       <span class="sp-don-msg-counter" id="don-prev-sample-count">0/250</span>
+                    </div>
+                    <div class="sp-don-mic-preview" id="don-prev-mic-widget" hidden>
+                      <div class="sp-mic-drawer-top">Gravando seu microfone</div>
+                      <div class="sp-mic-wave-shell">
+                        <div class="sp-mic-bars" aria-hidden="true">
+                          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                        </div>
+                        <span class="sp-mic-center-btn"><i class="fa-solid fa-microphone" aria-hidden="true"></i></span>
+                        <div class="sp-mic-bars" aria-hidden="true">
+                          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -2669,7 +2681,7 @@
       </div>
     </section>
     <section class="search-assistant" aria-label="Assistente de busca" hidden>
-      <form class="desktop-search beta-hidden" id="desktop-search" hidden aria-hidden="true">
+      <form class="desktop-search" id="desktop-search">
         <button class="desktop-search-open" id="desktop-search-open" type="button"
           aria-label="Abrir o chat sem enviar uma mensagem" title="Abrir chat"><i class="fa-regular fa-message"
             aria-hidden="true"></i></button>

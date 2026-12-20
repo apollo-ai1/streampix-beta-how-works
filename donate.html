@@ -189,6 +189,238 @@
     .donate-card.has-custom-theme .field-note {
       color: rgba(226, 232, 240, 0.78) !important;
     }
+
+    /* Novo gravador de microfone com gavetinha superior + ondas simétricas + botão circular central */
+    .voice-recorder {
+      position: relative !important;
+      isolation: isolate !important;
+      padding: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 0 !important;
+    }
+    .voice-recorder .voice-rec-row {
+      position: relative;
+      z-index: 1;
+      margin: 0 14px -10px;
+      padding: 9px 16px 16px;
+      border-radius: 15px 15px 0 0;
+      background: #022026;
+      border: 1px solid rgba(20, 211, 224, 0.16);
+      border-bottom: none;
+    }
+    .voice-recorder .voice-rec-copy strong {
+      font-size: 13px;
+      font-weight: 600;
+      color: #f1f5f9;
+    }
+    .voice-recorder .voice-rec-copy small {
+      display: none;
+    }
+    .voice-recorder .voice-wave-track {
+      position: relative !important;
+      z-index: 2 !important;
+      height: 76px !important;
+      padding: 0 14px !important;
+      border-radius: 18px !important;
+      background: #053b45 !important;
+      border: 1px solid rgba(20, 211, 224, 0.22) !important;
+      overflow: visible !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    .voice-recorder .voice-wave-bars {
+      position: absolute !important;
+      inset: 12px 16px !important;
+      z-index: 1 !important;
+    }
+    .voice-recorder .voice-wave-bar {
+      background: #0da6be !important;
+      border-radius: 999px !important;
+    }
+    .voice-recorder .rec-btn {
+      position: relative !important;
+      z-index: 5 !important;
+      width: 82px !important;
+      height: 82px !important;
+      border-radius: 50% !important;
+      background: #087c93 !important;
+      border: none !important;
+      color: #ffffff !important;
+      font-size: 30px !important;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.48), 0 0 0 4px rgba(5, 59, 69, 0.45) !important;
+      transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease !important;
+    }
+    .voice-recorder .rec-btn:hover {
+      transform: scale(1.05);
+      background: #0b91ab !important;
+    }
+    .voice-recorder .rec-btn.is-recording {
+      background: #dc2626 !important;
+      box-shadow: 0 0 0 8px rgba(220, 38, 38, 0.24), 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+    }
+    .voice-recorder .voice-rec-bottom {
+      margin-top: 12px;
+      padding: 0 4px;
+    }
+
+    /* Botões Enviar + Predefinições lado a lado */
+    .sp-donate-cta-row {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 10px;
+      align-items: stretch;
+    }
+    @media (max-width: 520px) {
+      .sp-donate-cta-row {
+        grid-template-columns: 1fr;
+      }
+    }
+    .sp-presets-btn {
+      height: 48px;
+      padding: 0 14px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 27, 42, 0.82);
+      color: #f1f5f9;
+      font-size: 13.5px;
+      font-weight: 750;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+    }
+    .sp-presets-btn:hover {
+      background: rgba(20, 211, 224, 0.18);
+      border-color: rgba(20, 211, 224, 0.5);
+      transform: translateY(-1px);
+    }
+
+    /* Modal de Predefinições de Doação */
+    .sp-presets-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 12500;
+      background: rgba(3, 7, 16, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .sp-presets-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sp-presets-dialog {
+      width: min(520px, 100%);
+      max-height: min(90dvh, 720px);
+      display: flex;
+      flex-direction: column;
+      border-radius: 22px;
+      background: linear-gradient(165deg, #0b1526 0%, #070d18 100%);
+      border: 1px solid rgba(20, 211, 224, 0.3);
+      color: #f1f5f9;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.72);
+      overflow: hidden;
+    }
+    .sp-presets-head {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .sp-presets-head h3 {
+      margin: 0;
+      font-size: 16.5px;
+      font-weight: 800;
+    }
+    .sp-presets-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .sp-presets-section {
+      padding: 14px;
+      border-radius: 15px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sp-presets-section h4 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #67e8f9;
+    }
+    .sp-preset-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(7, 13, 24, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+    .sp-preset-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .sp-preset-meta strong {
+      display: block;
+      font-size: 13px;
+      color: #f8fafc;
+    }
+    .sp-preset-meta small {
+      display: block;
+      font-size: 11px;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sp-preset-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sp-preset-mini-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(20, 211, 224, 0.4);
+      background: rgba(20, 211, 224, 0.14);
+      color: #67e8f9;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .sp-preset-mini-btn.is-del {
+      border-color: rgba(248, 113, 113, 0.35);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
     .donate-card .creator-hero {
       flex-direction: column;
       align-items: center;
@@ -1195,9 +1427,14 @@
 
         <div class="alert-box" id="step1-error" hidden></div>
 
-        <button type="submit" class="cta-btn" id="btn-go-payment">
-          <span>Escolher forma de pagamento</span> <i class="fa-solid fa-arrow-right"></i>
-        </button>
+        <div class="sp-donate-cta-row">
+          <button type="submit" class="cta-btn" id="btn-go-payment">
+            <i class="fa-brands fa-pix" aria-hidden="true"></i><span>Enviar mensagem</span>
+          </button>
+          <button type="button" class="sp-presets-btn" id="btn-open-presets">
+            <i class="fa-regular fa-bookmark" aria-hidden="true"></i><span>Predefinições</span>
+          </button>
+        </div>
       </form>
 
       <!-- ETAPA 2: SOMENTE ESCOLHA DA FORMA DE PAGAMENTO -->
@@ -2312,6 +2549,147 @@
       $("#rec-preview-audio").hidden = true;
       activePix = null;
       showStep(1);
+    });
+
+    // ========================================================================
+    // PREDEFINIÇÕES DE DOAÇÃO (VALOR + MENSAGEM TEXTO/ÁUDIO + DADOS PESSOAIS)
+    // ========================================================================
+    const DONOR_PRESETS_KEY = "streampix-donor-presets-v1";
+    const loadDonorPresets = () => {
+      try {
+        const arr = JSON.parse(localStorage.getItem(DONOR_PRESETS_KEY) || "[]");
+        return Array.isArray(arr) ? arr : [];
+      } catch { return []; }
+    };
+    const saveDonorPresets = (list) => {
+      try { localStorage.setItem(DONOR_PRESETS_KEY, JSON.stringify(list.slice(0, 20))); } catch {}
+    };
+
+    let presetsBackdropEl = null;
+    const closePresetsModal = () => {
+      if (!presetsBackdropEl) return;
+      presetsBackdropEl.classList.remove("is-open");
+    };
+
+    const renderPresetsModal = () => {
+      if (!presetsBackdropEl) return;
+      const list = loadDonorPresets();
+      const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+      const curAmt = Number($("#donor-amount")?.value || 10).toFixed(2).replace(".", ",");
+      const curName = ($("#donor-name")?.value || "").trim();
+      const curEmail = ($("#donor-email")?.value || "").trim();
+      const curMsg = ($("#donor-message")?.value || "").trim();
+      const hasAudio = Boolean(recordedVoiceData);
+
+      presetsBackdropEl.innerHTML = `
+        <div class="sp-presets-dialog" role="dialog" aria-modal="true" aria-label="Predefinições de doação">
+          <div class="sp-presets-head">
+            <h3><i class="fa-regular fa-bookmark" style="color:#22d3ee;margin-right:8px;"></i>Predefinições de Doação</h3>
+            <button type="button" id="sp-presets-close" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.16);color:#fff;width:32px;height:32px;border-radius:10px;cursor:pointer;" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="sp-presets-body">
+            <div class="sp-presets-section">
+              <h4>1. Criar predefinição de doação</h4>
+              <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45;">
+                Salva o valor atual (<strong>R$ ${esc(curAmt)}</strong>), seus dados pessoais (${curName ? esc(curName) : "nome não preenchido"}${curEmail ? ` · ${esc(curEmail)}` : ""}) e a mensagem (${hasAudio ? "Áudio gravado" : curMsg ? `"${esc(curMsg.slice(0, 42))}"` : "sem mensagem"}).
+              </p>
+              <div style="display:flex;gap:8px;">
+                <input id="sp-preset-name-input" class="input" type="text" maxlength="50" placeholder="Nome da predefinição (ex.: Salve padrão R$ 10)" style="flex:1;height:38px;">
+                <button type="button" id="sp-preset-create-btn" class="sp-preset-mini-btn" style="height:38px;padding:0 14px;background:linear-gradient(135deg,#14d3e0,#10b981);color:#04101c;border:none;">Salvar</button>
+              </div>
+            </div>
+
+            <div class="sp-presets-section">
+              <h4>2. Predefinições existentes (${list.length})</h4>
+              ${list.length ? list.map((p) => `
+                <div class="sp-preset-item">
+                  <div class="sp-preset-meta">
+                    <strong>${esc(p.label)} · R$ ${Number(p.amount || 0).toFixed(2).replace(".", ",")}</strong>
+                    <small>${esc(p.senderName || "Sem nome")} · ${p.audioData ? "🎙️ Áudio salvo" : (p.message ? `"${esc(p.message)}"` : "Sem mensagem")}</small>
+                  </div>
+                  <div class="sp-preset-actions">
+                    <button type="button" class="sp-preset-mini-btn" data-preset-apply="${esc(p.id)}">Aplicar</button>
+                    <button type="button" class="sp-preset-mini-btn is-del" data-preset-del="${esc(p.id)}" title="Excluir"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                </div>
+              `).join("") : `<p style="margin:0;font-size:12px;color:#64748b;">Nenhuma predefinição salva ainda. Crie a primeira acima!</p>`}
+            </div>
+          </div>
+        </div>
+      `;
+
+      presetsBackdropEl.querySelector("#sp-presets-close")?.addEventListener("click", closePresetsModal);
+      presetsBackdropEl.querySelector("#sp-preset-create-btn")?.addEventListener("click", () => {
+        const label = String(presetsBackdropEl.querySelector("#sp-preset-name-input")?.value || "").trim() || `Predefinição R$ ${curAmt}`;
+        const next = loadDonorPresets();
+        next.unshift({
+          id: `pst_${Date.now().toString(36)}`,
+          label,
+          amount: Number($("#donor-amount")?.value || 10),
+          mode: messageMode || "text",
+          message: ($("#donor-message")?.value || "").trim(),
+          audioData: recordedVoiceData || null,
+          voiceId: selectedVoice || "alex",
+          senderName: ($("#donor-name")?.value || "").trim(),
+          receiptEmail: ($("#donor-email")?.value || "").trim(),
+          createdAt: new Date().toISOString()
+        });
+        saveDonorPresets(next);
+        renderPresetsModal();
+      });
+      presetsBackdropEl.querySelectorAll("[data-preset-apply]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.presetApply;
+          const found = loadDonorPresets().find((x) => x.id === id);
+          if (!found) return;
+          if ($("#donor-name") && found.senderName) $("#donor-name").value = found.senderName;
+          if ($("#donor-email") && found.receiptEmail) $("#donor-email").value = found.receiptEmail;
+          if ($("#donor-amount") && found.amount) {
+            $("#donor-amount").value = Number(found.amount).toFixed(2);
+            $("#donor-amount").dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          if (found.mode && donationSettings.enabledModes.includes(found.mode)) {
+            setMessageMode(found.mode);
+          }
+          if ($("#donor-message")) {
+            $("#donor-message").value = found.message || "";
+            $("#donor-message").dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          if (found.audioData) {
+            recordedVoiceData = found.audioData;
+            const prevAud = $("#rec-preview-audio");
+            if (prevAud) { prevAud.src = found.audioData; prevAud.hidden = false; }
+            const clr = $("#voice-rec-clear");
+            if (clr) clr.hidden = false;
+            const st = $("#voice-rec-status");
+            if (st) st.textContent = "Áudio da predefinição carregado!";
+          }
+          if (found.voiceId && voices.some((v) => v.id === found.voiceId)) {
+            selectedVoice = found.voiceId;
+            renderVoices();
+          }
+          closePresetsModal();
+        });
+      });
+      presetsBackdropEl.querySelectorAll("[data-preset-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.presetDel;
+          saveDonorPresets(loadDonorPresets().filter((x) => x.id !== id));
+          renderPresetsModal();
+        });
+      });
+    };
+
+    $("#btn-open-presets")?.addEventListener("click", () => {
+      if (!presetsBackdropEl) {
+        presetsBackdropEl = document.createElement("div");
+        presetsBackdropEl.className = "sp-presets-backdrop";
+        presetsBackdropEl.id = "sp-presets-modal";
+        presetsBackdropEl.addEventListener("click", (e) => { if (e.target === presetsBackdropEl) closePresetsModal(); });
+        document.body.appendChild(presetsBackdropEl);
+      }
+      renderPresetsModal();
+      requestAnimationFrame(() => presetsBackdropEl.classList.add("is-open"));
     });
 
     Promise.all([loadCreator(), loadDonorSession()]);
