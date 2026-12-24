@@ -17,6 +17,28 @@ import {
 } from "./servidor/minecraft-rcon.mjs";
 
 const mcBridgeQueues = new Map();
+const DEV_LIVE_RELOAD = process.env.DEV_LIVE_RELOAD === "1";
+const devSseClients = new Set();
+const DEV_RELOAD_SNIPPET = `
+<script>
+(function(){
+  if (window.__spDevLiveReload) return;
+  window.__spDevLiveReload = true;
+  var hadOpen = false;
+  function connect() {
+    try {
+      var es = new EventSource("/__dev/events");
+      es.onopen = function(){ if (hadOpen) location.reload(); hadOpen = true; };
+      es.onmessage = function(ev){
+        if (ev && ev.data && ev.data.indexOf("reload") !== -1) location.reload();
+      };
+      es.onerror = function(){ try { es.close(); } catch(e){} setTimeout(connect, 900); };
+    } catch(e) { setTimeout(connect, 1500); }
+  }
+  connect();
+})();
+</script>
+`;
 
 const YTDLP_BIN_DIR = path.resolve(process.cwd(), "servidor", "bin");
 const YTDLP_LOCAL_BIN = path.join(YTDLP_BIN_DIR, process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp");
@@ -135,6 +157,28 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(502, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
         res.end(JSON.stringify({ ok: false, error: String(err?.message || "Erro ao instalar motor yt-video-api.") }));
       }
+      return;
+    }
+
+    // Live Reload SSE para desenvolvimento local (ativo apenas com DEV_LIVE_RELOAD=1)
+    if (DEV_LIVE_RELOAD && url.pathname === "/__dev/events" && req.method === "GET") {
+      res.writeHead(200, {
+        "content-type": "text/event-stream; charset=utf-8",
+        "cache-control": "no-store",
+        connection: "keep-alive",
+        "access-control-allow-origin": "*"
+      });
+      res.write("data: connected\n\n");
+      devSseClients.add(res);
+      req.on("close", () => devSseClients.delete(res));
+      return;
+    }
+    if (DEV_LIVE_RELOAD && url.pathname === "/__dev/notify" && req.method === "POST") {
+      for (const client of devSseClients) {
+        try { client.write(`data: reload:${Date.now()}\n\n`); } catch { devSseClients.delete(client); }
+      }
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ ok: true, clients: devSseClients.size }));
       return;
     }
 
@@ -284,11 +328,19 @@ const server = http.createServer(async (req, res) => {
     const baseHeaders = {
       "content-type": contentType,
       "accept-ranges": "bytes",
-      "cache-control": "no-cache",
+      "cache-control": DEV_LIVE_RELOAD ? "no-store, no-cache, must-revalidate" : "no-cache",
       "x-content-type-options": "nosniff",
       "referrer-policy": "strict-origin-when-cross-origin",
       ...(isOverlay ? { "x-robots-tag": "noindex, nofollow" } : {})
     };
+    if (DEV_LIVE_RELOAD && ext === ".html") {
+      let html = fs.readFileSync(filePath, "utf8");
+      html = html.includes("</body>") ? html.replace("</body>", `${DEV_RELOAD_SNIPPET}</body>`) : `${html}${DEV_RELOAD_SNIPPET}`;
+      const buf = Buffer.from(html, "utf8");
+      res.writeHead(200, { ...baseHeaders, "content-length": String(buf.length) });
+      res.end(buf);
+      return;
+    }
     const rangeHeader = req.headers.range;
     if (rangeHeader && stat.size > 0) {
       const match = /^bytes=(\d*)-(\d*)$/.exec(String(rangeHeader).trim());
