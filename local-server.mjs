@@ -11,6 +11,12 @@ import {
   handleVideoDownload,
   streamDownloadedFile
 } from "./servidor/yt-video-api.mjs";
+import {
+  sendMinecraftRconCommands,
+  buildMinecraftChatCommands
+} from "./servidor/minecraft-rcon.mjs";
+
+const mcBridgeQueues = new Map();
 
 const YTDLP_BIN_DIR = path.resolve(process.cwd(), "servidor", "bin");
 const YTDLP_LOCAL_BIN = path.join(YTDLP_BIN_DIR, process.platform === "win32" ? "yt-dlp.exe" : "yt-dlp");
@@ -129,6 +135,98 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(502, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
         res.end(JSON.stringify({ ok: false, error: String(err?.message || "Erro ao instalar motor yt-video-api.") }));
       }
+      return;
+    }
+
+    // Ponte Chat -> Minecraft (RCON Direto + Fila HTTP para Mods/Plugins)
+    if (url.pathname === "/api/minecraft/rcon-test" && req.method === "POST") {
+      try {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+        const target = /^@[aeprs](?:\[[^\]]{1,48}\])?$|^[a-zA-Z0-9_]{3,16}$/.test(String(body.target || "").trim())
+          ? String(body.target).trim()
+          : "@a";
+        const helloCmd = `tellraw ${target} ${JSON.stringify(["", { text: "[StreamPix] ", color: "aqua", bold: true }, { text: "Ponte de chat conectada com sucesso!", color: "green" }])}`;
+        const result = await sendMinecraftRconCommands({
+          host: body.host || "127.0.0.1",
+          port: Number(body.port) || 25575,
+          password: String(body.password || ""),
+          commands: [helloCmd]
+        });
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+        res.end(JSON.stringify({ ok: true, latencyMs: result.latencyMs }));
+      } catch (err) {
+        res.writeHead(502, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+        res.end(JSON.stringify({ ok: false, error: String(err?.message || "Falha ao conectar via RCON.") }));
+      }
+      return;
+    }
+
+    if (url.pathname === "/api/minecraft/rcon-send" && req.method === "POST") {
+      try {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+        const rcon = body.rcon || {};
+        const opts = body.options || {};
+        const msgs = Array.isArray(body.messages) ? body.messages.slice(0, 12) : [];
+        const commands = msgs.flatMap((m) => buildMinecraftChatCommands(m, opts));
+        if (!commands.length) {
+          res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+          res.end(JSON.stringify({ ok: true, sent: 0 }));
+          return;
+        }
+        const result = await sendMinecraftRconCommands({
+          host: rcon.host || "127.0.0.1",
+          port: Number(rcon.port) || 25575,
+          password: String(rcon.password || ""),
+          commands
+        });
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+        res.end(JSON.stringify({ ok: true, sent: msgs.length, latencyMs: result.latencyMs }));
+      } catch (err) {
+        res.writeHead(502, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+        res.end(JSON.stringify({ ok: false, error: String(err?.message || "Erro ao enviar mensagem via RCON.") }));
+      }
+      return;
+    }
+
+    if (url.pathname === "/api/minecraft/queue" && req.method === "POST") {
+      try {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}");
+        const token = String(body.token || "").trim().slice(0, 80);
+        if (!token) {
+          res.writeHead(400, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+          res.end(JSON.stringify({ ok: false, error: "Token da ponte Minecraft obrigatório." }));
+          return;
+        }
+        const opts = body.options || {};
+        const msgs = Array.isArray(body.messages) ? body.messages.slice(0, 20) : [];
+        const commands = msgs.flatMap((m) => buildMinecraftChatCommands(m, opts));
+        const queue = mcBridgeQueues.get(token) || [];
+        queue.push({ ts: Date.now(), messages: msgs, commands });
+        if (queue.length > 60) queue.splice(0, queue.length - 60);
+        mcBridgeQueues.set(token, queue);
+        res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+        res.end(JSON.stringify({ ok: true, queued: msgs.length, commandsCount: commands.length }));
+      } catch (err) {
+        res.writeHead(400, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*" });
+        res.end(JSON.stringify({ ok: false, error: String(err?.message || "Erro ao enfileirar mensagem.") }));
+      }
+      return;
+    }
+
+    if (url.pathname === "/api/minecraft/poll" && req.method === "GET") {
+      const token = String(url.searchParams.get("token") || "").trim().slice(0, 80);
+      const queue = token ? (mcBridgeQueues.get(token) || []) : [];
+      if (token) mcBridgeQueues.set(token, []);
+      const messages = queue.flatMap((item) => item.messages || []);
+      const commands = queue.flatMap((item) => item.commands || []);
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", "access-control-allow-origin": "*", "cache-control": "no-store" });
+      res.end(JSON.stringify({ ok: true, messages, commands }));
       return;
     }
 

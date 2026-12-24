@@ -426,20 +426,23 @@
           if (data.nextContinuation) chatContinuation = data.nextContinuation;
           nextDelay = Math.max(2200, Math.min(6000, Number(data.pollingIntervalMs) || 3000));
           const incoming = Array.isArray(data.messages) ? data.messages : [];
-          let added = 0;
+          const newlyAdded = [];
           for (const m of incoming) {
             const id = String(m.id || `${m.author}_${m.timestamp}_${m.text}`);
             if (chatSeenIds.has(id)) continue;
             chatSeenIds.add(id);
             chatMessages.push(m);
-            added++;
+            newlyAdded.push(m);
           }
           if (chatMessages.length > 120) {
             chatMessages = chatMessages.slice(-120);
           }
           renderScrapedChat(`● Ao vivo (${chatMessages.length} msgs)`);
-          if (added > 0 && window.StreamPixCallAI?.pushLiveChatMessages) {
-            try { window.StreamPixCallAI.pushLiveChatMessages(incoming); } catch {}
+          if (newlyAdded.length > 0 && window.StreamPixCallAI?.pushLiveChatMessages) {
+            try { window.StreamPixCallAI.pushLiveChatMessages(newlyAdded); } catch {}
+          }
+          if (newlyAdded.length > 0 && window.StreamPixMinecraftBridge?.pushChatMessages) {
+            try { window.StreamPixMinecraftBridge.pushChatMessages(newlyAdded); } catch {}
           }
         }
       }

@@ -1893,6 +1893,62 @@ async function resolveYouTubeComingPlaylist() {
     if (!adWidget) return withCors(Response.json({ ok: false, error: "Anúncio Dinâmico não encontrado." }, { status: 404 }));
     return withCors(Response.json({ ok: true, ...adWidget }));
   }
+  if (url.pathname === "/api/minecraft/queue" && request.method === "POST") {
+    let body = {};
+    try { body = await request.json(); } catch {}
+    const token = String(body.token || "").trim().slice(0, 80);
+    if (!token) return withCors(Response.json({ ok: false, error: "Token da ponte Minecraft obrigatório." }, { status: 400 }));
+    const opts = body.options || {};
+    const target = /^@[aeprs](?:\[[^\]]{1,48}\])?$|^[a-zA-Z0-9_]{3,16}$/.test(String(opts.target || "").trim()) ? String(opts.target).trim() : "@a";
+    const prefix = String(opts.prefix ?? "[LIVE]").replace(/[\r\n\t]+/g, " ").trim().slice(0, 24);
+    const msgs = Array.isArray(body.messages) ? body.messages.slice(0, 20) : [];
+    const commands = msgs.flatMap((m) => {
+      const author = String(m?.author || "Espectador").replace(/[\r\n\t]+/g, " ").trim().slice(0, 40);
+      const text = String(m?.text || "").replace(/[\r\n\t]+/g, " ").trim().slice(0, Math.max(40, Math.min(240, Number(opts.maxChars) || 160)));
+      if (!text) return [];
+      const isDonation = Boolean(m?.isDonation || m?.superChat);
+      const amountLabel = String(m?.amountLabel || m?.superChat || "").slice(0, 24);
+      const roleBadge = opts.showRoles !== false ? (m?.isOwner ? "[DONO]" : m?.isModerator ? "[MOD]" : m?.isMember ? "[MEMBRO]" : "") : "";
+      if (opts.commandMode === "say") {
+        return [`say ${[prefix, isDonation && amountLabel ? `[PIX ${amountLabel}]` : "", roleBadge, `${author}:`, text].filter(Boolean).join(" ")}`];
+      }
+      const parts = [""];
+      if (prefix) parts.push({ text: `${prefix} `, color: isDonation ? "gold" : (opts.prefixColor || "aqua"), bold: true });
+      if (isDonation && amountLabel) parts.push({ text: `[PIX ${amountLabel}] `, color: "green", bold: true });
+      if (roleBadge) parts.push({ text: `${roleBadge} `, color: m?.isOwner ? "gold" : m?.isModerator ? "blue" : "green", bold: true });
+      parts.push({ text: author, color: isDonation ? "yellow" : (opts.authorColor || "light_purple"), bold: true });
+      parts.push({ text: ": ", color: "gray" });
+      parts.push({ text, color: opts.messageColor || "white" });
+      const out = [`tellraw ${target} ${JSON.stringify(parts)}`];
+      if (opts.playSound && (isDonation || opts.soundOnAllMessages)) {
+        out.push(`playsound ${isDonation ? "minecraft:ui.toast.challenge_complete" : "minecraft:entity.experience_orb.pickup"} master ${target} ~ ~ ~ 0.65 1.15`);
+      }
+      return out;
+    });
+    globalThis.__spMcQueues = globalThis.__spMcQueues || new Map();
+    const q = globalThis.__spMcQueues.get(token) || [];
+    q.push({ ts: Date.now(), messages: msgs, commands });
+    if (q.length > 60) q.splice(0, q.length - 60);
+    globalThis.__spMcQueues.set(token, q);
+    return withCors(Response.json({ ok: true, queued: msgs.length, commandsCount: commands.length }));
+  }
+  if (url.pathname === "/api/minecraft/poll" && request.method === "GET") {
+    const token = String(url.searchParams.get("token") || "").trim().slice(0, 80);
+    globalThis.__spMcQueues = globalThis.__spMcQueues || new Map();
+    const q = token ? (globalThis.__spMcQueues.get(token) || []) : [];
+    if (token) globalThis.__spMcQueues.set(token, []);
+    return withCors(Response.json({
+      ok: true,
+      messages: q.flatMap((i) => i.messages || []),
+      commands: q.flatMap((i) => i.commands || [])
+    }, { headers: { "cache-control": "no-store" } }));
+  }
+  if ((url.pathname === "/api/minecraft/rcon-test" || url.pathname === "/api/minecraft/rcon-send") && request.method === "POST") {
+    return withCors(Response.json({
+      ok: false,
+      error: "RCON direto (TCP local) funciona no servidor local StreamPix. Na versão hospedada, selecione 'Ponte API / Mod (Token)' e rode o script ponte local."
+    }, { status: 400 }));
+  }
   if (url.pathname.startsWith("/api/public/goal/")) {
     const ref = decodeURIComponent(url.pathname.slice("/api/public/goal/".length));
     const goalWidget = await getPublicGoalWidget(env?.DB, ref);
