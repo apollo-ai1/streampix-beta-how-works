@@ -1042,3 +1042,163 @@ body[data-theme="light"] .dad-btn.is-danger {
   font: 800 9.5px/1.1 var(--sp-font);
   letter-spacing: 0.05em;
 }
+
+
+/* ===================== ANÚNCIO DINÂMICO V2: PIXEL-ART + CHROMA KEY + ANIMAÇÕES ===================== */
+.dad-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dad-mode-card {
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  text-align: left;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+.dad-mode-card i {
+  font-size: 16px;
+  color: #14d3e0;
+  flex: none;
+}
+.dad-mode-card strong {
+  display: block;
+  font-size: 12px;
+  font-weight: 750;
+}
+.dad-mode-card small {
+  display: block;
+  font-size: 10.5px;
+  opacity: 0.72;
+  margin-top: 2px;
+}
+.dad-mode-card.is-active {
+  border-color: #14d3e0;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(20, 211, 224, 0.16));
+  box-shadow: 0 0 0 2px rgba(20, 211, 224, 0.16);
+}
+.dad-zone-bg-slot {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dad-zone-bg-slot > img,
+.dad-zone-bg-slot > video,
+.dad-zone-bg-slot > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.dad-swatch-row {
+  display: flex;
+  gap: 7px;
+  margin-top: 6px;
+}
+.dad-swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  cursor: pointer;
+  transition: transform 120ms ease;
+}
+.dad-swatch:hover {
+  transform: scale(1.12);
+}
+.dad-zone-chroma {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 15;
+  border: 1.5px dashed rgba(34, 211, 238, 0.72);
+  border-radius: 12px;
+  cursor: grab;
+  overflow: visible;
+  box-sizing: border-box;
+}
+.dad-stage.no-guides .dad-zone-chroma {
+  border-color: transparent;
+}
+.dad-stage.no-guides .dad-zone-chroma .dad-zone-tag,
+.dad-stage.no-guides .dad-zone-chroma .dad-resize-handle {
+  display: none !important;
+}
+.dad-chroma-media-slot {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.dad-ck-empty {
+  padding: 16px;
+  text-align: center;
+  background: rgba(9, 14, 28, 0.78);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  border-radius: 14px;
+  color: #e2e8f0;
+  display: grid;
+  gap: 5px;
+  max-width: 92%;
+}
+.dad-ck-empty i {
+  font-size: 22px;
+  color: #22d3ee;
+}
+.dad-ck-empty strong {
+  font-size: 12.5px;
+}
+.dad-ck-empty small {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+/* Animações do Comercial Chroma Key */
+.dad-ck-anim-slide-up { animation: dadCkSlideUp var(--dad-ck-dur, 0.75s) cubic-bezier(.22,1,.36,1) both; }
+.dad-ck-anim-slide-left { animation: dadCkSlideLeft var(--dad-ck-dur, 0.75s) cubic-bezier(.22,1,.36,1) both; }
+.dad-ck-anim-slide-right { animation: dadCkSlideRight var(--dad-ck-dur, 0.75s) cubic-bezier(.22,1,.36,1) both; }
+.dad-ck-anim-pop-in { animation: dadCkPopIn var(--dad-ck-dur, 0.75s) cubic-bezier(.18,.88,.32,1.25) both; }
+.dad-ck-anim-float { animation: dadCkFloat calc(var(--dad-ck-dur, 0.75s) * 4) ease-in-out infinite; }
+.dad-ck-anim-pulse { animation: dadCkPulse calc(var(--dad-ck-dur, 0.75s) * 3) ease-in-out infinite; }
+.dad-ck-anim-swing { animation: dadCkSwing calc(var(--dad-ck-dur, 0.75s) * 4) ease-in-out infinite; }
+
+@keyframes dadCkSlideUp {
+  from { opacity: 0; transform: translate(-50%, calc(-50% + 44px)) scale(0.96); }
+  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes dadCkSlideLeft {
+  from { opacity: 0; transform: translate(calc(-50% - 60px), -50%); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+@keyframes dadCkSlideRight {
+  from { opacity: 0; transform: translate(calc(-50% + 60px), -50%); }
+  to { opacity: 1; transform: translate(-50%, -50%); }
+}
+@keyframes dadCkPopIn {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55); }
+  75% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
+@keyframes dadCkFloat {
+  0%, 100% { transform: translate(-50%, -50%); }
+  50% { transform: translate(-50%, calc(-50% - 10px)); }
+}
+@keyframes dadCkPulse {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.045); }
+}
+@keyframes dadCkSwing {
+  0%, 100% { transform: translate(-50%, -50%) rotate(-1.6deg); }
+  50% { transform: translate(-50%, -50%) rotate(1.6deg); }
+}

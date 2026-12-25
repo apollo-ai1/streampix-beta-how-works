@@ -41,7 +41,44 @@
       width: 100%;
       height: 100%;
       z-index: 0;
+      overflow: hidden;
     }
+    .ad-zone-bg-img > img,
+    .ad-zone-bg-img > video,
+    .ad-zone-bg-img > canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .ad-chroma-box {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      z-index: 20;
+      overflow: hidden;
+    }
+    .ad-chroma-box[hidden] { display: none !important; }
+    .ad-chroma-slot {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+    }
+    .dad-ck-anim-slide-up { animation: adCkSlideUp var(--dad-ck-dur, 0.75s) cubic-bezier(.22,1,.36,1) both; }
+    .dad-ck-anim-slide-left { animation: adCkSlideLeft var(--dad-ck-dur, 0.75s) cubic-bezier(.22,1,.36,1) both; }
+    .dad-ck-anim-slide-right { animation: adCkSlideRight var(--dad-ck-dur, 0.75s) cubic-bezier(.22,1,.36,1) both; }
+    .dad-ck-anim-pop-in { animation: adCkPopIn var(--dad-ck-dur, 0.75s) cubic-bezier(.18,.88,.32,1.25) both; }
+    .dad-ck-anim-float { animation: adCkFloat calc(var(--dad-ck-dur, 0.75s) * 4) ease-in-out infinite; }
+    .dad-ck-anim-pulse { animation: adCkPulse calc(var(--dad-ck-dur, 0.75s) * 3) ease-in-out infinite; }
+    .dad-ck-anim-swing { animation: adCkSwing calc(var(--dad-ck-dur, 0.75s) * 4) ease-in-out infinite; }
+    @keyframes adCkSlideUp { from { opacity: 0; transform: translate(-50%, calc(-50% + 54px)) scale(0.96); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+    @keyframes adCkSlideLeft { from { opacity: 0; transform: translate(calc(-50% - 70px), -50%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+    @keyframes adCkSlideRight { from { opacity: 0; transform: translate(calc(-50% + 70px), -50%); } to { opacity: 1; transform: translate(-50%, -50%); } }
+    @keyframes adCkPopIn { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.55); } 75% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+    @keyframes adCkFloat { 0%, 100% { transform: translate(-50%, -50%); } 50% { transform: translate(-50%, calc(-50% - 12px)); } }
+    @keyframes adCkPulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.045); } }
+    @keyframes adCkSwing { 0%, 100% { transform: translate(-50%, -50%) rotate(-1.6deg); } 50% { transform: translate(-50%, -50%) rotate(1.6deg); } }
     .ad-zone-scrim {
       position: absolute;
       inset: 0;
@@ -168,19 +205,23 @@
 <body>
   <main class="ad-stage" id="ad-stage">
     <section class="ad-zone" id="zone-sidebar" hidden>
-      <img class="ad-zone-bg-img" id="sidebar-bg-img" alt="" hidden>
+      <div class="ad-zone-bg-img" id="sidebar-bg-slot"></div>
       <div class="ad-zone-scrim" id="sidebar-scrim"></div>
       <div id="sidebar-items"></div>
     </section>
     <section class="ad-zone" id="zone-footer" hidden>
-      <img class="ad-zone-bg-img" id="footer-bg-img" alt="" hidden>
+      <div class="ad-zone-bg-img" id="footer-bg-slot"></div>
       <div class="ad-zone-scrim" id="footer-scrim"></div>
       <div id="footer-items"></div>
+    </section>
+    <section class="ad-chroma-box" id="zone-chroma" hidden>
+      <div class="ad-chroma-slot" id="chroma-media-slot"></div>
     </section>
   </main>
 
   <script type="module">
     import { generateQrSvg } from "/assets/qrcode-gen.js?v=20261201s18";
+    import { resolveDynamicAdText, mountPixelArtBackground, mountChromaKeyVideo } from "/assets/ad-fx-engine.js?v=20261225w1";
 
     const STORAGE_KEY = "streampix-dynamic-ad-v1";
     const m = location.pathname.match(/\/overlay\/ad\/([^/]+)$/i);
@@ -214,15 +255,16 @@
     }
 
     function computeRects(cfg) {
-      const sideOn = Boolean(cfg.sidebar?.enabled);
-      const footOn = Boolean(cfg.footer?.enabled);
+      const sideOn = cfg.adMode !== "chromakey" && Boolean(cfg.sidebar?.enabled);
+      const footOn = cfg.adMode !== "chromakey" && Boolean(cfg.footer?.enabled);
       const side = cfg.sidebar?.side === "right" ? "right" : "left";
-      const sideW = clamp(cfg.sidebar?.widthPct ?? 22, 12, 42);
+      const sideW = clamp(cfg.sidebar?.widthPct ?? 21, 12, 42);
       const footH = clamp(cfg.footer?.heightPct ?? 16, 8, 34);
       const footFull = cfg.footer?.spanMode === "full";
+      const footPos = cfg.footer?.position === "top" ? "top" : "bottom";
       return {
-        sidebarRect: sideOn ? { top: 0, height: footOn && footFull ? 100 - footH : 100, left: side === "left" ? 0 : 100 - sideW, width: sideW, side } : null,
-        footerRect: footOn ? { bottom: 0, height: footH, left: sideOn && !footFull && side === "left" ? sideW : 0, width: sideOn && !footFull ? 100 - sideW : 100 } : null
+        sidebarRect: sideOn ? { top: footOn && footFull && footPos === "top" ? footH : 0, height: footOn && footFull ? 100 - footH : 100, left: side === "left" ? 0 : 100 - sideW, width: sideW, side } : null,
+        footerRect: footOn ? { position: footPos, height: footH, left: sideOn && !footFull && side === "left" ? sideW : 0, width: sideOn && !footFull ? 100 - sideW : 100 } : null
       };
     }
 
@@ -239,7 +281,7 @@
         return `
           <div class="ad-text-box ${marq} ${anim}"
             style="justify-content:${justify};text-align:${el.align || "center"};font-size:${clamp(el.fontSize || 1.5, 0.7, 5)}cqw;font-weight:${el.fontWeight || 700};font-family:${escapeHtml(el.fontFamily || "Inter, sans-serif")};color:${escapeHtml(el.color || "#ffffff")};${bgStyle}${shadow}">
-            <span class="ad-text-inner">${escapeHtml(el.text || "")}</span>
+            <span class="ad-text-inner">${escapeHtml(resolveDynamicAdText(el.text || "", handle))}</span>
           </div>`;
       }
       if (el.type === "image") {
@@ -278,6 +320,9 @@
     }
 
     let lastHash = "";
+    let cleanupSideBg = () => {};
+    let cleanupFootBg = () => {};
+    let cleanupChroma = () => {};
 
     function render(cfg, handle = refHandle) {
       if (!cfg) return;
@@ -288,6 +333,33 @@
       const { sidebarRect, footerRect } = computeRects(cfg);
       const sideEl = document.getElementById("zone-sidebar");
       const footEl = document.getElementById("zone-footer");
+      const chromaEl = document.getElementById("zone-chroma");
+
+      cleanupSideBg();
+      cleanupFootBg();
+      cleanupChroma();
+      cleanupSideBg = () => {};
+      cleanupFootBg = () => {};
+      cleanupChroma = () => {};
+
+      if (cfg.adMode === "chromakey" && chromaEl) {
+        sideEl.hidden = true;
+        footEl.hidden = true;
+        chromaEl.hidden = false;
+        const ck = cfg.chroma || {};
+        chromaEl.style.left = `${clamp(ck.x ?? 26, 5, 95)}%`;
+        chromaEl.style.top = `${clamp(ck.y ?? 74, 5, 95)}%`;
+        chromaEl.style.width = `${clamp(ck.w ?? 48, 12, 100)}%`;
+        chromaEl.style.height = `${clamp(ck.h ?? 48, 12, 100)}%`;
+        chromaEl.style.setProperty("--dad-ck-dur", `${Number(ck.animDuration || 0.75)}s`);
+        const prevCls = [...chromaEl.classList].filter((c) => c.startsWith("dad-ck-anim-"));
+        chromaEl.classList.remove(...prevCls);
+        if (ck.anim && ck.anim !== "none") chromaEl.classList.add(`dad-ck-anim-${ck.anim}`);
+        cleanupChroma = mountChromaKeyVideo(document.getElementById("chroma-media-slot"), ck, { mutedOverride: Boolean(ck.muted !== false) });
+        return;
+      }
+
+      if (chromaEl) chromaEl.hidden = true;
 
       if (sidebarRect) {
         sideEl.hidden = false;
@@ -298,42 +370,41 @@
         sideEl.style.background = buildZoneBg(cfg.sidebar);
         sideEl.style.borderLeft = sidebarRect.side === "right" ? `${cfg.sidebar.borderWidth || 2}px solid ${cfg.sidebar.borderColor || "#14d3e0"}` : "none";
         sideEl.style.borderRight = sidebarRect.side === "left" ? `${cfg.sidebar.borderWidth || 2}px solid ${cfg.sidebar.borderColor || "#14d3e0"}` : "none";
-        const bgImg = document.getElementById("sidebar-bg-img");
         const scrim = document.getElementById("sidebar-scrim");
-        if (cfg.sidebar.bgImage) {
-          bgImg.hidden = false;
-          bgImg.src = cfg.sidebar.bgImage;
-          bgImg.style.objectFit = cfg.sidebar.bgFit || "cover";
-          bgImg.style.objectPosition = `${cfg.sidebar.bgPosX ?? 50}% ${cfg.sidebar.bgPosY ?? 50}%`;
-          scrim.style.background = hexAlpha(cfg.sidebar.bgScrimColor || "#050914", clamp(cfg.sidebar.bgScrimOpacity ?? 35, 0, 90) / 100);
-        } else {
-          bgImg.hidden = true;
-          scrim.style.background = "transparent";
-        }
+        cleanupSideBg = mountPixelArtBackground(document.getElementById("sidebar-bg-slot"), {
+          src: cfg.sidebar.bgImage || "",
+          enabled: Boolean(cfg.sidebar.bgPixelArt),
+          pixelCount: cfg.sidebar.bgPixelSize || 48,
+          fit: cfg.sidebar.bgFit || "cover"
+        });
+        scrim.style.background = cfg.sidebar.bgImage
+          ? hexAlpha(cfg.sidebar.bgScrimColor || "#050914", clamp(cfg.sidebar.bgScrimOpacity ?? 25, 0, 90) / 100)
+          : "transparent";
       } else {
         sideEl.hidden = true;
       }
 
       if (footerRect) {
         footEl.hidden = false;
-        footEl.style.bottom = "0";
+        const isTop = footerRect.position === "top";
+        footEl.style.top = isTop ? "0" : "auto";
+        footEl.style.bottom = isTop ? "auto" : "0";
         footEl.style.height = `${footerRect.height}%`;
         footEl.style.left = `${footerRect.left}%`;
         footEl.style.width = `${footerRect.width}%`;
         footEl.style.background = buildZoneBg(cfg.footer);
-        footEl.style.borderTop = `${cfg.footer.borderWidth || 2}px solid ${cfg.footer.borderColor || "#14d3e0"}`;
-        const bgImg = document.getElementById("footer-bg-img");
+        footEl.style.borderTop = isTop ? "none" : `${cfg.footer.borderWidth || 2}px solid ${cfg.footer.borderColor || "#14d3e0"}`;
+        footEl.style.borderBottom = isTop ? `${cfg.footer.borderWidth || 2}px solid ${cfg.footer.borderColor || "#14d3e0"}` : "none";
         const scrim = document.getElementById("footer-scrim");
-        if (cfg.footer.bgImage) {
-          bgImg.hidden = false;
-          bgImg.src = cfg.footer.bgImage;
-          bgImg.style.objectFit = cfg.footer.bgFit || "cover";
-          bgImg.style.objectPosition = `${cfg.footer.bgPosX ?? 50}% ${cfg.footer.bgPosY ?? 50}%`;
-          scrim.style.background = hexAlpha(cfg.footer.bgScrimColor || "#050914", clamp(cfg.footer.bgScrimOpacity ?? 35, 0, 90) / 100);
-        } else {
-          bgImg.hidden = true;
-          scrim.style.background = "transparent";
-        }
+        cleanupFootBg = mountPixelArtBackground(document.getElementById("footer-bg-slot"), {
+          src: cfg.footer.bgImage || "",
+          enabled: Boolean(cfg.footer.bgPixelArt),
+          pixelCount: cfg.footer.bgPixelSize || 48,
+          fit: cfg.footer.bgFit || "cover"
+        });
+        scrim.style.background = cfg.footer.bgImage
+          ? hexAlpha(cfg.footer.bgScrimColor || "#050914", clamp(cfg.footer.bgScrimOpacity ?? 25, 0, 90) / 100)
+          : "transparent";
       } else {
         footEl.hidden = true;
       }

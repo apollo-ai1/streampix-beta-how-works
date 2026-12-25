@@ -2,6 +2,12 @@
 // Editor visual completo de Sidebar (Esquerda/Direita) e/ou Footer com fundo de imagem/GIF,
 // camadas arrastáveis e redimensionáveis de Texto, Imagem/GIF e QR Code StreamPix ao vivo.
 import { generateQrSvg } from "./assets/qrcode-gen.js?v=20261201s18";
+import {
+  resolveDynamicAdText,
+  isVideoSrc,
+  mountPixelArtBackground,
+  mountChromaKeyVideo
+} from "./assets/ad-fx-engine.js?v=20261225w1";
 
 const STORAGE_KEY = "streampix-dynamic-ad-v1";
 const SESSION_KEY = "streampix-auth-session-v1";
@@ -78,14 +84,15 @@ function showToast(msg) {
 export function createDefaultDynamicAdConfig() {
   return {
     widgetSubtype: "dynamic_ad",
-    name: "anuncio-dinamico-01",
-    stageBg: "white", // Preview inicia com fundo branco
+    adMode: "lbar", // "lbar" (Sidebar + Header/Footer com Pixel-Art) | "chromakey" (Vídeo comercial sem fundo)
+    name: "streampix-promo-25-off",
+    stageBg: "checker",
     sidebar: {
       enabled: true,
-      side: "left", // "left" | "right"
-      widthPct: 22,
-      bgColor: "#0b1220",
-      bgColor2: "#16213e",
+      side: "right", // "left" | "right"
+      widthPct: 21,
+      bgColor: "#091026",
+      bgColor2: "#1e1042",
       useGradient: true,
       opacity: 96,
       borderColor: "#14d3e0",
@@ -96,14 +103,17 @@ export function createDefaultDynamicAdConfig() {
       bgPosX: 50,
       bgPosY: 50,
       bgScrimColor: "#050914",
-      bgScrimOpacity: 35
+      bgScrimOpacity: 25,
+      bgPixelArt: false,
+      bgPixelSize: 48
     },
     footer: {
       enabled: true,
+      position: "bottom", // "bottom" (Footer) | "top" (Header)
       heightPct: 16,
       spanMode: "beside-sidebar", // "beside-sidebar" | "full"
-      bgColor: "#0f172a",
-      bgColor2: "#1e1b4b",
+      bgColor: "#0b1437",
+      bgColor2: "#2e1065",
       useGradient: true,
       opacity: 96,
       borderColor: "#14d3e0",
@@ -114,7 +124,27 @@ export function createDefaultDynamicAdConfig() {
       bgPosX: 50,
       bgPosY: 50,
       bgScrimColor: "#050914",
-      bgScrimOpacity: 35
+      bgScrimOpacity: 25,
+      bgPixelArt: false,
+      bgPixelSize: 48
+    },
+    chroma: {
+      videoSrc: "",
+      videoMeta: "",
+      nativeAlpha: false,
+      keyColor: "#00ff00",
+      tolerance: 38,
+      smoothness: 14,
+      despill: 45,
+      x: 26,
+      y: 74,
+      w: 48,
+      h: 48,
+      fit: "contain",
+      anim: "slide-up", // "none" | "slide-up" | "slide-left" | "slide-right" | "pop-in" | "float" | "pulse" | "swing"
+      animDuration: 0.75,
+      loop: true,
+      muted: true
     },
     elements: [
       {
@@ -124,13 +154,13 @@ export function createDefaultDynamicAdConfig() {
         visible: true,
         x: 50,
         y: 12,
-        w: 84,
-        h: 9,
+        w: 88,
+        h: 10,
         rotation: 0,
         opacity: 100,
         zIndex: 10,
-        text: "APOIE A LIVE",
-        fontSize: 1.55,
+        text: "STREAMPIX PAY",
+        fontSize: 1.5,
         fontWeight: 900,
         fontFamily: "Inter, 'Helvetica Neue', Arial, sans-serif",
         align: "center",
@@ -148,19 +178,19 @@ export function createDefaultDynamicAdConfig() {
         zone: "sidebar",
         visible: true,
         x: 50,
-        y: 48,
-        w: 80,
-        h: 44,
+        y: 50,
+        w: 82,
+        h: 46,
         rotation: 0,
         opacity: 100,
         zIndex: 12,
-        qrSource: "streampix", // "streampix" | "custom"
+        qrSource: "streampix",
         customUrl: "",
-        cardTheme: "livepix", // "livepix" | "dark" | "minimal"
+        cardTheme: "livepix",
         moduleStyle: "fluid",
         centerIcon: true,
         showUrl: true,
-        caption: "PIX NA TELA"
+        caption: "25% DE VOLTA"
       },
       {
         id: "el_side_sub",
@@ -168,15 +198,15 @@ export function createDefaultDynamicAdConfig() {
         zone: "sidebar",
         visible: true,
         x: 50,
-        y: 84,
-        w: 86,
+        y: 86,
+        w: 88,
         h: 16,
         rotation: 0,
-        opacity: 96,
+        opacity: 98,
         zIndex: 11,
-        text: "Escaneie o QR Code e envie sua mensagem com voz IA!",
-        fontSize: 1.25,
-        fontWeight: 600,
+        text: "Aponte a câmera e apoie a live com PIX!",
+        fontSize: 1.2,
+        fontWeight: 700,
         fontFamily: "Inter, 'Helvetica Neue', Arial, sans-serif",
         align: "center",
         color: "#e2e8f0",
@@ -192,50 +222,50 @@ export function createDefaultDynamicAdConfig() {
         type: "text",
         zone: "footer",
         visible: true,
-        x: 34,
-        y: 50,
-        w: 62,
-        h: 64,
+        x: 50,
+        y: 30,
+        w: 92,
+        h: 36,
         rotation: 0,
         opacity: 100,
-        zIndex: 10,
-        text: "PATROCINADOR / AVISO DA LIVE · USE O CUPOM STREAMPIX",
-        fontSize: 1.7,
-        fontWeight: 800,
+        zIndex: 11,
+        text: "NA PRIMEIRA DONATE",
+        fontSize: 1.95,
+        fontWeight: 900,
         fontFamily: "Inter, 'Helvetica Neue', Arial, sans-serif",
-        align: "left",
-        color: "#ffffff",
+        align: "center",
+        color: "#67e8f9",
         bgEnabled: false,
         bgColor: "#000000",
         bgOpacity: 35,
         radius: 8,
         shadow: true,
-        anim: "none"
+        anim: "glow"
       },
       {
         id: "el_footer_cta",
         type: "text",
         zone: "footer",
         visible: true,
-        x: 84,
-        y: 50,
-        w: 26,
-        h: 56,
+        x: 50,
+        y: 70,
+        w: 94,
+        h: 42,
         rotation: 0,
         opacity: 100,
-        zIndex: 11,
-        text: "AO VIVO AGORA",
-        fontSize: 1.25,
+        zIndex: 10,
+        text: "USE O CÓDIGO \"{NOMEDOUSUÁRIOCRIADOR}\" E GANHE 25% DE VOLTA EM STREAMPIX PAY",
+        fontSize: 1.4,
         fontWeight: 800,
         fontFamily: "Inter, 'Helvetica Neue', Arial, sans-serif",
         align: "center",
-        color: "#67e8f9",
+        color: "#ffffff",
         bgEnabled: true,
-        bgColor: "#0c4a6e",
-        bgOpacity: 85,
-        radius: 99,
-        shadow: false,
-        anim: "glow"
+        bgColor: "#7c3aed",
+        bgOpacity: 78,
+        radius: 10,
+        shadow: true,
+        anim: "none"
       }
     ]
   };
@@ -248,21 +278,44 @@ function mergeConfig(raw) {
     ...def,
     ...raw,
     widgetSubtype: "dynamic_ad",
+    adMode: raw.adMode === "chromakey" ? "chromakey" : "lbar",
     name: String(raw.name || def.name).slice(0, 60),
-    stageBg: ["white", "checker", "stream"].includes(raw.stageBg) ? raw.stageBg : "white",
+    stageBg: ["white", "checker", "stream"].includes(raw.stageBg) ? raw.stageBg : "checker",
     sidebar: { ...def.sidebar, ...(raw.sidebar || {}) },
     footer: { ...def.footer, ...(raw.footer || {}) },
+    chroma: { ...def.chroma, ...(raw.chroma || {}) },
     elements: Array.isArray(raw.elements) ? raw.elements.map((el) => ({ ...el })) : def.elements
   };
 }
 
 // ============================================================================
-// OTIMIZADOR DE IMAGEM & PRESERVAÇÃO DE GIF ANIMADO
+// OTIMIZADOR DE IMAGEM, PRESERVAÇÃO DE GIF ANIMADO & SUPORTE A VÍDEO (.WEBM/.MP4)
 // ============================================================================
 async function processMediaFile(file, { maxDim = 960, quality = 0.84 } = {}) {
   const origKb = Math.max(1, Math.round(file.size / 1024));
+  const isVideo = file.type.startsWith("video/") || /\.(?:webm|mp4|mov|m4v|ogv)$/i.test(file.name);
   const isGif = file.type === "image/gif" || /\.gif$/i.test(file.name);
   const isSvg = file.type === "image/svg+xml" || /\.svg$/i.test(file.name);
+
+  if (isVideo) {
+    if (file.size > 12 * 1024 * 1024) {
+      throw new Error("Vídeo muito grande (máx. 12 MB para sincronização rápida). Otimize para WebM/MP4 ou use uma URL externa.");
+    }
+    const dataUrl = await new Promise((resolve, reject) => {
+      const fr = new FileReader();
+      fr.onload = () => resolve(String(fr.result || ""));
+      fr.onerror = () => reject(new Error("Falha ao ler vídeo"));
+      fr.readAsDataURL(file);
+    });
+    return {
+      dataUrl,
+      isVideo: true,
+      isGif: false,
+      meta: `Vídeo ${file.name.split(".").pop().toUpperCase()} (${origKb} KB)`,
+      origKb,
+      finalKb: origKb
+    };
+  }
 
   if (isGif || isSvg) {
     const dataUrl = await new Promise((resolve, reject) => {
@@ -357,16 +410,18 @@ async function reoptimizeDataUrl(dataUrl, maxDim = 640, quality = 0.78) {
 // CÁLCULO DE GEOMETRIA DAS ZONAS (SIDEBAR ESQ/DIR + FOOTER)
 // ============================================================================
 function computeZoneRects(cfg) {
+  if (cfg.adMode === "chromakey") return { sidebarRect: null, footerRect: null };
   const sideOn = Boolean(cfg.sidebar?.enabled);
   const footOn = Boolean(cfg.footer?.enabled);
   const side = cfg.sidebar?.side === "right" ? "right" : "left";
-  const sideW = clamp(cfg.sidebar?.widthPct ?? 22, 12, 42);
+  const sideW = clamp(cfg.sidebar?.widthPct ?? 21, 12, 42);
   const footH = clamp(cfg.footer?.heightPct ?? 16, 8, 34);
   const footFull = cfg.footer?.spanMode === "full";
+  const footPos = cfg.footer?.position === "top" ? "top" : "bottom";
 
   const sidebarRect = sideOn
     ? {
-        top: 0,
+        top: footOn && footFull && footPos === "top" ? footH : 0,
         height: footOn && footFull ? 100 - footH : 100,
         left: side === "left" ? 0 : 100 - sideW,
         width: sideW,
@@ -376,7 +431,7 @@ function computeZoneRects(cfg) {
 
   const footerRect = footOn
     ? {
-        bottom: 0,
+        position: footPos,
         height: footH,
         left: sideOn && !footFull && side === "left" ? sideW : 0,
         width: sideOn && !footFull ? 100 - sideW : 100
@@ -419,7 +474,7 @@ function renderElementInnerHtml(el, handle) {
     return `
       <div class="dad-item-text-box ${marqueeClass} ${animClass}"
         style="justify-content:${justify};text-align:${el.align || "center"};font-size:${clamp(el.fontSize || 1.5, 0.7, 5)}cqw;font-weight:${el.fontWeight || 700};font-family:${escapeHtml(el.fontFamily || "Inter, sans-serif")};color:${escapeHtml(el.color || "#ffffff")};${bgStyle}${shadow}">
-        <span class="dad-item-text-inner">${escapeHtml(el.text || "Seu texto aqui")}</span>
+        <span class="dad-item-text-inner">${escapeHtml(resolveDynamicAdText(el.text || "Seu texto aqui", handle))}</span>
       </div>`;
   }
 
@@ -776,20 +831,25 @@ function initDynamicAdStudio() {
           <div class="dad-stage is-bg-white" id="dad-stage">
             <div class="dad-stage-live-watermark">Área da sua transmissão (16:9)</div>
             <div class="dad-zone" id="dad-zone-sidebar" data-zone="sidebar">
-              <img class="dad-zone-bg-img" id="dad-sidebar-bg-img" alt="" hidden>
+              <div class="dad-zone-bg-slot" id="dad-sidebar-bg-slot"></div>
               <div class="dad-zone-scrim" id="dad-sidebar-scrim"></div>
-              <span class="dad-zone-tag" id="dad-sidebar-tag">Header Lateral</span>
+              <span class="dad-zone-tag" id="dad-sidebar-tag">Sidebar</span>
               <div class="dad-snap-x"></div>
               <div class="dad-snap-y"></div>
               <div class="dad-zone-items" id="dad-sidebar-items"></div>
             </div>
             <div class="dad-zone" id="dad-zone-footer" data-zone="footer">
-              <img class="dad-zone-bg-img" id="dad-footer-bg-img" alt="" hidden>
+              <div class="dad-zone-bg-slot" id="dad-footer-bg-slot"></div>
               <div class="dad-zone-scrim" id="dad-footer-scrim"></div>
-              <span class="dad-zone-tag">Footer</span>
+              <span class="dad-zone-tag" id="dad-footer-tag">Footer</span>
               <div class="dad-snap-x"></div>
               <div class="dad-snap-y"></div>
               <div class="dad-zone-items" id="dad-footer-items"></div>
+            </div>
+            <div class="dad-zone-chroma" id="dad-zone-chroma" hidden>
+              <div class="dad-chroma-media-slot" id="dad-chroma-media-slot"></div>
+              <span class="dad-zone-tag">Comercial Sem Fundo</span>
+              <span class="dad-resize-handle" data-chroma-resize="se" title="Arraste para redimensionar a área do vídeo"></span>
             </div>
           </div>
           <div class="dad-tip-strip">
@@ -826,8 +886,15 @@ function initDynamicAdStudio() {
         </div>
       </aside>
     </div>
-    <input type="file" id="dad-hidden-file-input" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden>
+    <input type="file" id="dad-hidden-file-input" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,video/webm,video/mp4,video/quicktime" hidden>
   `;
+
+  let cleanupSideBg = () => {};
+  let cleanupFootBg = () => {};
+  let cleanupChromaVid = () => {};
+  let lastSideBgKey = "";
+  let lastFootBgKey = "";
+  let lastChromaKey = "";
 
   const fileInput = root.querySelector("#dad-hidden-file-input");
   let pendingFileCallback = null;
@@ -854,20 +921,276 @@ function initDynamicAdStudio() {
   // ---------- RENDERIZAÇÃO DAS ABAS DE CONTROLES ----------
   function renderLayoutTab() {
     const pane = root.querySelector("#dad-tab-layout");
+    const isChroma = config.adMode === "chromakey";
     const s = config.sidebar;
     const f = config.footer;
+    const ck = config.chroma;
     const presetMode = s.enabled && f.enabled ? "both" : s.enabled ? "sidebar" : f.enabled ? "footer" : "";
+
+    if (isChroma) {
+      pane.innerHTML = `
+        <div class="dad-panel-section">
+          <div class="dad-section-head">
+            <strong><i class="fa-solid fa-clapperboard"></i> Tipo de Anúncio Dinâmico</strong>
+          </div>
+          <div class="dad-mode-switch" role="group" aria-label="Modo do Anúncio Dinâmico">
+            <button type="button" class="dad-mode-card" data-dad-admode="lbar">
+              <i class="fa-solid fa-table-columns"></i>
+              <span><strong>Banner L-Bar + Pixel-Art</strong><small>Sidebar, Header/Footer, texto &amp; QR</small></span>
+            </button>
+            <button type="button" class="dad-mode-card is-active" data-dad-admode="chromakey">
+              <i class="fa-solid fa-wand-sparkles"></i>
+              <span><strong>Vídeo Chroma Key</strong><small>Comercial sem fundo em área livre</small></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="dad-panel-section">
+          <div class="dad-section-head">
+            <strong><i class="fa-solid fa-film"></i> Vídeo Comercial (Chroma Key / Sem Fundo)</strong>
+          </div>
+          <p class="dad-section-sub">Oculta a Sidebar e a Header/Footer e exibe seu comercial animado direto na tela sem fundo.</p>
+          <div class="dad-media-actions">
+            <button type="button" class="dad-btn is-primary is-sm" id="dad-ck-upload">
+              <i class="fa-solid fa-upload"></i> Enviar vídeo (.webm / .mp4)
+            </button>
+            ${ck.videoSrc ? `<button type="button" class="dad-btn is-danger is-sm" id="dad-ck-clear"><i class="fa-solid fa-trash"></i> Remover</button>` : ""}
+          </div>
+          <label class="dad-field">
+            <span>Ou URL do vídeo (.webm / .mp4)</span>
+            <input type="url" id="dad-ck-url" value="${ck.videoSrc && !ck.videoSrc.startsWith("data:") ? escapeHtml(ck.videoSrc) : ""}" placeholder="https://.../comercial.webm">
+          </label>
+          ${ck.videoMeta ? `<div class="dad-media-meta"><span><i class="fa-solid fa-film"></i> ${escapeHtml(ck.videoMeta)}</span></div>` : ""}
+
+          <label class="dad-switch">
+            <span>Vídeo já tem fundo transparente (WebM Alpha)</span>
+            <input type="checkbox" id="dad-ck-native-alpha" ${ck.nativeAlpha ? "checked" : ""}>
+          </label>
+
+          <div ${ck.nativeAlpha ? "hidden" : ""} style="display:flex;flex-direction:column;gap:10px;">
+            <div class="dad-field">
+              <span>Cor para remover (Chroma Key) · <em style="opacity:.8;">ou clique no vídeo!</em></span>
+              <div class="dad-color-wrap">
+                <input type="color" id="dad-ck-color" value="${escapeHtml(ck.keyColor || "#00ff00")}">
+                <code id="dad-ck-color-code">${escapeHtml(ck.keyColor || "#00ff00")}</code>
+              </div>
+              <div class="dad-swatch-row">
+                <button type="button" class="dad-swatch" data-ck-swatch="#00ff00" style="background:#00ff00;" title="Verde Chroma"></button>
+                <button type="button" class="dad-swatch" data-ck-swatch="#0000ff" style="background:#0000ff;" title="Azul Chroma"></button>
+                <button type="button" class="dad-swatch" data-ck-swatch="#000000" style="background:#000000;" title="Preto"></button>
+                <button type="button" class="dad-swatch" data-ck-swatch="#ffffff" style="background:#ffffff;" title="Branco"></button>
+                <button type="button" class="dad-swatch" data-ck-swatch="#ff00ff" style="background:#ff00ff;" title="Magenta"></button>
+              </div>
+            </div>
+            <div class="dad-row-2">
+              <label class="dad-field">
+                <span>Tolerância <output id="dad-ck-tol-out">${ck.tolerance ?? 38}</output></span>
+                <input type="range" id="dad-ck-tol" min="5" max="95" step="1" value="${ck.tolerance ?? 38}">
+              </label>
+              <label class="dad-field">
+                <span>Suavização borda <output id="dad-ck-smooth-out">${ck.smoothness ?? 14}</output></span>
+                <input type="range" id="dad-ck-smooth" min="1" max="50" step="1" value="${ck.smoothness ?? 14}">
+              </label>
+            </div>
+            <label class="dad-field">
+              <span>Remoção de brilho residual (Despill) <output id="dad-ck-despill-out">${ck.despill ?? 45}%</output></span>
+              <input type="range" id="dad-ck-despill" min="0" max="100" step="5" value="${ck.despill ?? 45}">
+            </label>
+          </div>
+        </div>
+
+        <div class="dad-panel-section">
+          <div class="dad-section-head">
+            <strong><i class="fa-solid fa-up-down-left-right"></i> Área Personalizada &amp; Animação</strong>
+          </div>
+          <div class="dad-seg" style="flex-wrap:wrap;">
+            <button type="button" class="dad-seg-btn" data-ck-pos="bl">Inf. Esquerdo</button>
+            <button type="button" class="dad-seg-btn" data-ck-pos="br">Inf. Direito</button>
+            <button type="button" class="dad-seg-btn" data-ck-pos="center">Centro</button>
+            <button type="button" class="dad-seg-btn" data-ck-pos="full">Tela Cheia</button>
+          </div>
+          <div class="dad-row-2">
+            <label class="dad-field">
+              <span>Posição X <output id="dad-ck-x-out">${Math.round(ck.x ?? 26)}%</output></span>
+              <input type="range" id="dad-ck-x" min="5" max="95" step="1" value="${Math.round(ck.x ?? 26)}">
+            </label>
+            <label class="dad-field">
+              <span>Posição Y <output id="dad-ck-y-out">${Math.round(ck.y ?? 74)}%</output></span>
+              <input type="range" id="dad-ck-y" min="5" max="95" step="1" value="${Math.round(ck.y ?? 74)}">
+            </label>
+          </div>
+          <div class="dad-row-2">
+            <label class="dad-field">
+              <span>Largura <output id="dad-ck-w-out">${Math.round(ck.w ?? 48)}%</output></span>
+              <input type="range" id="dad-ck-w" min="15" max="100" step="1" value="${Math.round(ck.w ?? 48)}">
+            </label>
+            <label class="dad-field">
+              <span>Altura <output id="dad-ck-h-out">${Math.round(ck.h ?? 48)}%</output></span>
+              <input type="range" id="dad-ck-h" min="15" max="100" step="1" value="${Math.round(ck.h ?? 48)}">
+            </label>
+          </div>
+          <div class="dad-row-2">
+            <label class="dad-field">
+              <span>Animação do comercial</span>
+              <select id="dad-ck-anim">
+                <option value="none" ${ck.anim === "none" ? "selected" : ""}>Sem animação</option>
+                <option value="slide-up" ${ck.anim === "slide-up" ? "selected" : ""}>Entrar subindo</option>
+                <option value="slide-left" ${ck.anim === "slide-left" ? "selected" : ""}>Entrar da esquerda</option>
+                <option value="slide-right" ${ck.anim === "slide-right" ? "selected" : ""}>Entrar da direita</option>
+                <option value="pop-in" ${ck.anim === "pop-in" ? "selected" : ""}>Zoom elástico (Pop)</option>
+                <option value="float" ${ck.anim === "float" ? "selected" : ""}>Flutuar contínuo</option>
+                <option value="pulse" ${ck.anim === "pulse" ? "selected" : ""}>Pulsar destaque</option>
+                <option value="swing" ${ck.anim === "swing" ? "selected" : ""}>Balanço suave</option>
+              </select>
+            </label>
+            <label class="dad-field">
+              <span>Duração <output id="dad-ck-dur-out">${Number(ck.animDuration || 0.75).toFixed(2)}s</output></span>
+              <input type="range" id="dad-ck-dur" min="0.3" max="4" step="0.05" value="${Number(ck.animDuration || 0.75)}">
+            </label>
+          </div>
+          <div class="dad-media-actions">
+            <button type="button" class="dad-btn is-sm" id="dad-ck-replay"><i class="fa-solid fa-play"></i> Testar animação</button>
+            <label class="dad-switch" style="flex:1;margin:0;padding:4px 8px;">
+              <span>Loop contínuo</span>
+              <input type="checkbox" id="dad-ck-loop" ${ck.loop !== false ? "checked" : ""}>
+            </label>
+          </div>
+        </div>
+      `;
+
+      pane.querySelectorAll("[data-dad-admode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          config.adMode = btn.dataset.dadAdmode === "chromakey" ? "chromakey" : "lbar";
+          persistLocalAndBroadcast();
+          renderAll();
+        });
+      });
+      pane.querySelector("#dad-ck-upload")?.addEventListener("click", () => {
+        pickMediaFile((res) => {
+          config.chroma.videoSrc = res.dataUrl;
+          config.chroma.videoMeta = res.meta;
+          if (/\.webm$/i.test(res.meta || "")) {
+            showToast("Vídeo WebM carregado! Ative 'WebM Alpha' se ele já for transparente ou escolha a cor Chroma Key.");
+          } else {
+            showToast(`Vídeo carregado! ${res.meta}`);
+          }
+          persistLocalAndBroadcast();
+          renderAll();
+        });
+      });
+      pane.querySelector("#dad-ck-clear")?.addEventListener("click", () => {
+        config.chroma.videoSrc = "";
+        config.chroma.videoMeta = "";
+        persistLocalAndBroadcast();
+        renderAll();
+      });
+      pane.querySelector("#dad-ck-url")?.addEventListener("change", (e) => {
+        const val = e.target.value.trim();
+        config.chroma.videoSrc = val;
+        config.chroma.videoMeta = val ? "Vídeo externo vinculado" : "";
+        persistLocalAndBroadcast();
+        renderAll();
+      });
+      pane.querySelector("#dad-ck-native-alpha")?.addEventListener("change", (e) => {
+        config.chroma.nativeAlpha = e.target.checked;
+        persistLocalAndBroadcast();
+        renderAll();
+      });
+      pane.querySelector("#dad-ck-color")?.addEventListener("input", (e) => {
+        config.chroma.keyColor = e.target.value;
+        const c = pane.querySelector("#dad-ck-color-code");
+        if (c) c.textContent = e.target.value;
+        persistLocalAndBroadcast();
+        renderStage();
+      });
+      pane.querySelectorAll("[data-ck-swatch]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          config.chroma.keyColor = btn.dataset.ckSwatch;
+          persistLocalAndBroadcast();
+          renderAll();
+        });
+      });
+      const bindCkRange = (id, key, suffix = "") => {
+        pane.querySelector(id)?.addEventListener("input", (e) => {
+          config.chroma[key] = Number(e.target.value);
+          const out = pane.querySelector(`${id}-out`);
+          if (out) out.textContent = `${key === "animDuration" ? Number(e.target.value).toFixed(2) : e.target.value}${suffix}`;
+          persistLocalAndBroadcast();
+          renderStage();
+        });
+      };
+      bindCkRange("#dad-ck-tol", "tolerance", "");
+      bindCkRange("#dad-ck-smooth", "smoothness", "");
+      bindCkRange("#dad-ck-despill", "despill", "%");
+      bindCkRange("#dad-ck-x", "x", "%");
+      bindCkRange("#dad-ck-y", "y", "%");
+      bindCkRange("#dad-ck-w", "w", "%");
+      bindCkRange("#dad-ck-h", "h", "%");
+      bindCkRange("#dad-ck-dur", "animDuration", "s");
+
+      pane.querySelectorAll("[data-ck-pos]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = btn.dataset.ckPos;
+          if (p === "bl") Object.assign(config.chroma, { x: 26, y: 74, w: 48, h: 48 });
+          if (p === "br") Object.assign(config.chroma, { x: 74, y: 74, w: 48, h: 48 });
+          if (p === "center") Object.assign(config.chroma, { x: 50, y: 50, w: 56, h: 56 });
+          if (p === "full") Object.assign(config.chroma, { x: 50, y: 50, w: 100, h: 100 });
+          persistLocalAndBroadcast();
+          renderAll();
+        });
+      });
+      pane.querySelector("#dad-ck-anim")?.addEventListener("change", (e) => {
+        config.chroma.anim = e.target.value;
+        persistLocalAndBroadcast();
+        renderStage();
+      });
+      pane.querySelector("#dad-ck-loop")?.addEventListener("change", (e) => {
+        config.chroma.loop = e.target.checked;
+        persistLocalAndBroadcast();
+        renderStage();
+      });
+      pane.querySelector("#dad-ck-replay")?.addEventListener("click", () => {
+        const box = root.querySelector("#dad-zone-chroma");
+        if (!box) return;
+        const cls = [...box.classList].filter((c) => c.startsWith("dad-ck-anim-"));
+        box.classList.remove(...cls);
+        void box.offsetWidth;
+        if (config.chroma.anim && config.chroma.anim !== "none") {
+          box.classList.add(`dad-ck-anim-${config.chroma.anim}`);
+        }
+      });
+      return;
+    }
 
     pane.innerHTML = `
       <div class="dad-panel-section">
         <div class="dad-section-head">
+          <strong><i class="fa-solid fa-clapperboard"></i> Tipo de Anúncio Dinâmico</strong>
+        </div>
+        <div class="dad-mode-switch" role="group" aria-label="Modo do Anúncio Dinâmico">
+          <button type="button" class="dad-mode-card is-active" data-dad-admode="lbar">
+            <i class="fa-solid fa-table-columns"></i>
+            <span><strong>Banner L-Bar + Pixel-Art</strong><small>Sidebar, Header/Footer, texto &amp; QR</small></span>
+          </button>
+          <button type="button" class="dad-mode-card" data-dad-admode="chromakey">
+            <i class="fa-solid fa-wand-sparkles"></i>
+            <span><strong>Vídeo Chroma Key</strong><small>Comercial sem fundo em área livre</small></span>
+          </button>
+        </div>
+        <button type="button" class="dad-btn is-primary is-sm" id="dad-apply-streampix-promo" style="width:100%;justify-content:center;">
+          <i class="fa-solid fa-bolt"></i> Aplicar modelo StreamPix (25% de volta na 1ª donate)
+        </button>
+      </div>
+
+      <div class="dad-panel-section">
+        <div class="dad-section-head">
           <strong><i class="fa-solid fa-wand-magic-sparkles"></i> Estrutura do Anúncio</strong>
         </div>
-        <p class="dad-section-sub">Escolha usar Sidebar + Footer juntos ou apenas uma das barras.</p>
+        <p class="dad-section-sub">Use <code>{NOMEDOUSUÁRIOCRIADOR}</code> nos textos para inserir automaticamente seu código de criador.</p>
         <div class="dad-preset-grid">
           <button type="button" class="dad-preset-btn ${presetMode === "both" ? "is-active" : ""}" data-dad-preset="both">
             <span class="dad-preset-mini"><span class="m-side"></span><span class="m-foot"></span></span>
-            <span>Sidebar + Footer</span>
+            <span>Sidebar + Barra</span>
           </button>
           <button type="button" class="dad-preset-btn ${presetMode === "sidebar" ? "is-active" : ""}" data-dad-preset="sidebar">
             <span class="dad-preset-mini"><span class="m-side"></span></span>
@@ -875,22 +1198,22 @@ function initDynamicAdStudio() {
           </button>
           <button type="button" class="dad-preset-btn ${presetMode === "footer" ? "is-active" : ""}" data-dad-preset="footer">
             <span class="dad-preset-mini"><span class="m-foot"></span></span>
-            <span>Só Footer</span>
+            <span>Só Header/Footer</span>
           </button>
         </div>
       </div>
 
       <div class="dad-panel-section">
         <div class="dad-section-head">
-          <strong><i class="fa-solid fa-table-columns"></i> Header Lateral (Sidebar)</strong>
+          <strong><i class="fa-solid fa-table-columns"></i> Sidebar Lateral</strong>
         </div>
         <label class="dad-switch">
-          <span>Exibir Header Lateral</span>
+          <span>Exibir Sidebar Lateral</span>
           <input type="checkbox" id="dad-side-enabled" ${s.enabled ? "checked" : ""}>
         </label>
         <div ${s.enabled ? "" : "hidden"} style="display:flex;flex-direction:column;gap:10px;">
           <div class="dad-field">
-            <span>Posição dinâmica da Header Lateral</span>
+            <span>Lado da Sidebar</span>
             <div class="dad-seg">
               <button type="button" class="dad-seg-btn ${s.side === "left" ? "is-active" : ""}" data-side-pos="left">
                 <i class="fa-solid fa-align-left"></i> Esquerda
@@ -928,21 +1251,29 @@ function initDynamicAdStudio() {
           </div>
           <div class="dad-bg-media-box">
             <div class="dad-section-head">
-              <strong><i class="fa-regular fa-image"></i> Imagem / GIF de fundo (Sidebar)</strong>
-              ${s.bgImage ? `<img class="dad-media-thumb" src="${escapeHtml(s.bgImage)}" alt="">` : ""}
+              <strong><i class="fa-regular fa-image"></i> Fundo Visual (Imagem, GIF ou Vídeo)</strong>
+              ${s.bgImage && !isVideoSrc(s.bgImage) ? `<img class="dad-media-thumb" src="${escapeHtml(s.bgImage)}" alt="">` : ""}
             </div>
             <div class="dad-media-actions">
               <button type="button" class="dad-btn is-primary is-sm" id="dad-side-bg-upload">
-                <i class="fa-solid fa-upload"></i> Enviar imagem / GIF
+                <i class="fa-solid fa-upload"></i> Enviar imagem / GIF / vídeo
               </button>
               ${s.bgImage ? `<button type="button" class="dad-btn is-danger is-sm" id="dad-side-bg-clear"><i class="fa-solid fa-trash"></i> Remover</button>` : ""}
             </div>
             <label class="dad-field">
-              <span>Ou URL da imagem/GIF</span>
-              <input type="url" id="dad-side-bg-url" value="${s.bgImage && !s.bgImage.startsWith("data:") ? escapeHtml(s.bgImage) : ""}" placeholder="https://.../fundo.png ou .gif">
+              <span>Ou URL da imagem / GIF / vídeo</span>
+              <input type="url" id="dad-side-bg-url" value="${s.bgImage && !s.bgImage.startsWith("data:") ? escapeHtml(s.bgImage) : ""}" placeholder="https://.../fundo.png, .gif ou .webm">
             </label>
             ${s.bgImageMeta ? `<div class="dad-media-meta"><span><i class="fa-solid fa-bolt"></i> ${escapeHtml(s.bgImageMeta)}</span></div>` : ""}
             ${s.bgImage ? `
+              <label class="dad-switch">
+                <span><i class="fa-solid fa-chess-board" style="color:#14d3e0;margin-right:5px;"></i> Transformar em Pixel-Art</span>
+                <input type="checkbox" id="dad-side-pixelart" ${s.bgPixelArt ? "checked" : ""}>
+              </label>
+              <label class="dad-field" ${s.bgPixelArt ? "" : "hidden"}>
+                <span>Quantidade de pixels (Resolução) <output id="dad-side-px-out">${s.bgPixelSize || 48} px</output></span>
+                <input type="range" id="dad-side-px" min="16" max="160" step="2" value="${s.bgPixelSize || 48}">
+              </label>
               <div class="dad-row-2">
                 <label class="dad-field">
                   <span>Ajuste</span>
@@ -962,13 +1293,20 @@ function initDynamicAdStudio() {
 
       <div class="dad-panel-section">
         <div class="dad-section-head">
-          <strong><i class="fa-solid fa-window-maximize"></i> Footer (Rodapé Inferior)</strong>
+          <strong><i class="fa-solid fa-window-maximize"></i> Header / Footer (Barra Horizontal)</strong>
         </div>
         <label class="dad-switch">
-          <span>Exibir Footer inferior</span>
+          <span>Exibir barra horizontal</span>
           <input type="checkbox" id="dad-foot-enabled" ${f.enabled ? "checked" : ""}>
         </label>
         <div ${f.enabled ? "" : "hidden"} style="display:flex;flex-direction:column;gap:10px;">
+          <div class="dad-field">
+            <span>Posição da barra</span>
+            <div class="dad-seg">
+              <button type="button" class="dad-seg-btn ${f.position !== "top" ? "is-active" : ""}" data-foot-pos="bottom">Footer (Embaixo)</button>
+              <button type="button" class="dad-seg-btn ${f.position === "top" ? "is-active" : ""}" data-foot-pos="top">Header (Topo)</button>
+            </div>
+          </div>
           ${s.enabled ? `
           <div class="dad-field">
             <span>Encaixe com a Sidebar</span>
@@ -1005,21 +1343,29 @@ function initDynamicAdStudio() {
           </div>
           <div class="dad-bg-media-box">
             <div class="dad-section-head">
-              <strong><i class="fa-regular fa-image"></i> Imagem / GIF de fundo (Footer)</strong>
-              ${f.bgImage ? `<img class="dad-media-thumb" src="${escapeHtml(f.bgImage)}" alt="">` : ""}
+              <strong><i class="fa-regular fa-image"></i> Fundo Visual (Imagem, GIF ou Vídeo)</strong>
+              ${f.bgImage && !isVideoSrc(f.bgImage) ? `<img class="dad-media-thumb" src="${escapeHtml(f.bgImage)}" alt="">` : ""}
             </div>
             <div class="dad-media-actions">
               <button type="button" class="dad-btn is-primary is-sm" id="dad-foot-bg-upload">
-                <i class="fa-solid fa-upload"></i> Enviar imagem / GIF
+                <i class="fa-solid fa-upload"></i> Enviar imagem / GIF / vídeo
               </button>
               ${f.bgImage ? `<button type="button" class="dad-btn is-danger is-sm" id="dad-foot-bg-clear"><i class="fa-solid fa-trash"></i> Remover</button>` : ""}
             </div>
             <label class="dad-field">
-              <span>Ou URL da imagem/GIF</span>
-              <input type="url" id="dad-foot-bg-url" value="${f.bgImage && !f.bgImage.startsWith("data:") ? escapeHtml(f.bgImage) : ""}" placeholder="https://.../banner-footer.png ou .gif">
+              <span>Ou URL da imagem / GIF / vídeo</span>
+              <input type="url" id="dad-foot-bg-url" value="${f.bgImage && !f.bgImage.startsWith("data:") ? escapeHtml(f.bgImage) : ""}" placeholder="https://.../fundo.png, .gif ou .webm">
             </label>
             ${f.bgImageMeta ? `<div class="dad-media-meta"><span><i class="fa-solid fa-bolt"></i> ${escapeHtml(f.bgImageMeta)}</span></div>` : ""}
             ${f.bgImage ? `
+              <label class="dad-switch">
+                <span><i class="fa-solid fa-chess-board" style="color:#14d3e0;margin-right:5px;"></i> Transformar em Pixel-Art</span>
+                <input type="checkbox" id="dad-foot-pixelart" ${f.bgPixelArt ? "checked" : ""}>
+              </label>
+              <label class="dad-field" ${f.bgPixelArt ? "" : "hidden"}>
+                <span>Quantidade de pixels (Resolução) <output id="dad-foot-px-out">${f.bgPixelSize || 48} px</output></span>
+                <input type="range" id="dad-foot-px" min="16" max="160" step="2" value="${f.bgPixelSize || 48}">
+              </label>
               <div class="dad-row-2">
                 <label class="dad-field">
                   <span>Ajuste</span>
@@ -1037,6 +1383,31 @@ function initDynamicAdStudio() {
         </div>
       </div>
     `;
+
+    // Bind modo + preset StreamPix
+    pane.querySelectorAll("[data-dad-admode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        config.adMode = btn.dataset.dadAdmode === "chromakey" ? "chromakey" : "lbar";
+        persistLocalAndBroadcast();
+        renderAll();
+      });
+    });
+    pane.querySelector("#dad-apply-streampix-promo")?.addEventListener("click", () => {
+      const fresh = createDefaultDynamicAdConfig();
+      fresh.sidebar.bgImage = config.sidebar.bgImage;
+      fresh.sidebar.bgImageMeta = config.sidebar.bgImageMeta;
+      fresh.sidebar.bgPixelArt = config.sidebar.bgPixelArt;
+      fresh.sidebar.bgPixelSize = config.sidebar.bgPixelSize;
+      fresh.footer.bgImage = config.footer.bgImage;
+      fresh.footer.bgImageMeta = config.footer.bgImageMeta;
+      fresh.footer.bgPixelArt = config.footer.bgPixelArt;
+      fresh.footer.bgPixelSize = config.footer.bgPixelSize;
+      config = fresh;
+      selectedId = config.elements[0]?.id || null;
+      persistLocalAndBroadcast();
+      renderAll();
+      showToast("Modelo StreamPix 25% de volta aplicado com seu código de criador!");
+    });
 
     // Bind eventos Layout
     pane.querySelectorAll("[data-dad-preset]").forEach((btn) => {
@@ -1099,9 +1470,21 @@ function initDynamicAdStudio() {
     pane.querySelector("#dad-side-bg-url")?.addEventListener("change", (e) => {
       const val = e.target.value.trim();
       config.sidebar.bgImage = val;
-      config.sidebar.bgImageMeta = val ? "Imagem externa vinculada" : "";
+      config.sidebar.bgImageMeta = val ? "Mídia externa vinculada" : "";
       persistLocalAndBroadcast();
       renderAll();
+    });
+    pane.querySelector("#dad-side-pixelart")?.addEventListener("change", (e) => {
+      config.sidebar.bgPixelArt = e.target.checked;
+      persistLocalAndBroadcast();
+      renderAll();
+    });
+    pane.querySelector("#dad-side-px")?.addEventListener("input", (e) => {
+      config.sidebar.bgPixelSize = Number(e.target.value);
+      const out = pane.querySelector("#dad-side-px-out");
+      if (out) out.textContent = `${config.sidebar.bgPixelSize} px`;
+      persistLocalAndBroadcast();
+      renderStage();
     });
     pane.querySelector("#dad-side-bg-fit")?.addEventListener("change", (e) => {
       config.sidebar.bgFit = e.target.value;
@@ -1115,12 +1498,19 @@ function initDynamicAdStudio() {
       renderStage();
     });
 
-    // Footer events
+    // Footer / Header events
     pane.querySelector("#dad-foot-enabled")?.addEventListener("change", (e) => {
       config.footer.enabled = e.target.checked;
       ensureActiveZoneValid();
       persistLocalAndBroadcast();
       renderAll();
+    });
+    pane.querySelectorAll("[data-foot-pos]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        config.footer.position = btn.dataset.footPos === "top" ? "top" : "bottom";
+        persistLocalAndBroadcast();
+        renderAll();
+      });
     });
     pane.querySelectorAll("[data-foot-span]").forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -1161,7 +1551,7 @@ function initDynamicAdStudio() {
         config.footer.bgImageMeta = res.meta;
         persistLocalAndBroadcast();
         renderAll();
-        showToast(`Fundo do Footer aplicado! ${res.meta}`);
+        showToast(`Fundo da barra aplicado! ${res.meta}`);
       });
     });
     pane.querySelector("#dad-foot-bg-clear")?.addEventListener("click", () => {
@@ -1173,9 +1563,21 @@ function initDynamicAdStudio() {
     pane.querySelector("#dad-foot-bg-url")?.addEventListener("change", (e) => {
       const val = e.target.value.trim();
       config.footer.bgImage = val;
-      config.footer.bgImageMeta = val ? "Imagem externa vinculada" : "";
+      config.footer.bgImageMeta = val ? "Mídia externa vinculada" : "";
       persistLocalAndBroadcast();
       renderAll();
+    });
+    pane.querySelector("#dad-foot-pixelart")?.addEventListener("change", (e) => {
+      config.footer.bgPixelArt = e.target.checked;
+      persistLocalAndBroadcast();
+      renderAll();
+    });
+    pane.querySelector("#dad-foot-px")?.addEventListener("input", (e) => {
+      config.footer.bgPixelSize = Number(e.target.value);
+      const out = pane.querySelector("#dad-foot-px-out");
+      if (out) out.textContent = `${config.footer.bgPixelSize} px`;
+      persistLocalAndBroadcast();
+      renderStage();
     });
     pane.querySelector("#dad-foot-bg-fit")?.addEventListener("change", (e) => {
       config.footer.bgFit = e.target.value;
@@ -1807,6 +2209,7 @@ function initDynamicAdStudio() {
     const stage = root.querySelector("#dad-stage");
     const sideEl = root.querySelector("#dad-zone-sidebar");
     const footEl = root.querySelector("#dad-zone-footer");
+    const chromaEl = root.querySelector("#dad-zone-chroma");
     const handle = getCreatorHandle();
 
     stage.classList.toggle("is-bg-white", config.stageBg === "white");
@@ -1814,9 +2217,67 @@ function initDynamicAdStudio() {
     stage.classList.toggle("is-bg-stream", config.stageBg === "stream");
     stage.classList.toggle("no-guides", !showGuides);
 
+    const isChroma = config.adMode === "chromakey";
     const { sidebarRect, footerRect } = computeZoneRects(config);
 
-    // Sidebar (Header Lateral: Esquerda ou Direita)
+    // Modo Comercial Chroma Key: oculta Sidebar e Header/Footer e renderiza o vídeo sem fundo em área personalizada
+    if (isChroma && chromaEl) {
+      sideEl.hidden = true;
+      footEl.hidden = true;
+      chromaEl.hidden = false;
+      const ck = config.chroma || {};
+      chromaEl.style.left = `${clamp(ck.x ?? 26, 5, 95)}%`;
+      chromaEl.style.top = `${clamp(ck.y ?? 74, 5, 95)}%`;
+      chromaEl.style.width = `${clamp(ck.w ?? 48, 12, 100)}%`;
+      chromaEl.style.height = `${clamp(ck.h ?? 48, 12, 100)}%`;
+      chromaEl.style.setProperty("--dad-ck-dur", `${Number(ck.animDuration || 0.75)}s`);
+      const prevAnimCls = [...chromaEl.classList].filter((c) => c.startsWith("dad-ck-anim-"));
+      chromaEl.classList.remove(...prevAnimCls);
+      if (ck.anim && ck.anim !== "none") chromaEl.classList.add(`dad-ck-anim-${ck.anim}`);
+
+      const ckKey = JSON.stringify({
+        src: ck.videoSrc || "",
+        na: Boolean(ck.nativeAlpha),
+        c: ck.keyColor || "#00ff00",
+        t: ck.tolerance ?? 38,
+        s: ck.smoothness ?? 14,
+        d: ck.despill ?? 45,
+        l: ck.loop !== false,
+        f: ck.fit || "contain"
+      });
+      if (ckKey !== lastChromaKey) {
+        lastChromaKey = ckKey;
+        cleanupChromaVid();
+        const slot = root.querySelector("#dad-chroma-media-slot");
+        cleanupChromaVid = mountChromaKeyVideo(slot, ck, {
+          mutedOverride: true,
+          onSampleColor: (hex) => {
+            config.chroma.keyColor = hex;
+            persistLocalAndBroadcast();
+            renderAll();
+            showToast(`Cor Chroma Key capturada: ${hex}`);
+          }
+        });
+      }
+      const obsCode = root.querySelector("#obs-ad-url-display");
+      if (obsCode) obsCode.textContent = buildObsAdUrl(handle).replace(/^https?:\/\//i, "");
+      const readout = root.querySelector("#dad-coords-readout");
+      if (readout) {
+        readout.textContent = `Área do Comercial: X ${Math.round(ck.x ?? 26)}% · Y ${Math.round(ck.y ?? 74)}% · ${Math.round(ck.w ?? 48)}% × ${Math.round(ck.h ?? 48)}%`;
+      }
+      return;
+    }
+
+    if (chromaEl) {
+      chromaEl.hidden = true;
+      if (lastChromaKey) {
+        cleanupChromaVid();
+        cleanupChromaVid = () => {};
+        lastChromaKey = "";
+      }
+    }
+
+    // Sidebar (Esquerda ou Direita)
     if (sidebarRect) {
       sideEl.hidden = false;
       sideEl.classList.toggle("is-active-zone", activeZone === "sidebar");
@@ -1829,47 +2290,71 @@ function initDynamicAdStudio() {
       sideEl.style.borderRight = sidebarRect.side === "left" ? `${config.sidebar.borderWidth || 2}px solid ${config.sidebar.borderColor || "#14d3e0"}` : "none";
 
       const tag = root.querySelector("#dad-sidebar-tag");
-      if (tag) tag.textContent = `Header · ${sidebarRect.side === "right" ? "Direita" : "Esquerda"}`;
+      if (tag) tag.textContent = `Sidebar · ${sidebarRect.side === "right" ? "Direita" : "Esquerda"}`;
 
-      const bgImg = root.querySelector("#dad-sidebar-bg-img");
       const scrim = root.querySelector("#dad-sidebar-scrim");
-      if (config.sidebar.bgImage) {
-        bgImg.hidden = false;
-        bgImg.src = config.sidebar.bgImage;
-        bgImg.style.objectFit = config.sidebar.bgFit || "cover";
-        bgImg.style.objectPosition = `${config.sidebar.bgPosX ?? 50}% ${config.sidebar.bgPosY ?? 50}%`;
-        scrim.style.background = hexAlpha(config.sidebar.bgScrimColor || "#050914", clamp(config.sidebar.bgScrimOpacity ?? 35, 0, 90) / 100);
-      } else {
-        bgImg.hidden = true;
-        scrim.style.background = "transparent";
+      const sideBgKey = JSON.stringify({
+        src: config.sidebar.bgImage || "",
+        px: Boolean(config.sidebar.bgPixelArt),
+        sz: config.sidebar.bgPixelSize || 48,
+        fit: config.sidebar.bgFit || "cover"
+      });
+      if (sideBgKey !== lastSideBgKey) {
+        lastSideBgKey = sideBgKey;
+        cleanupSideBg();
+        const slot = root.querySelector("#dad-sidebar-bg-slot");
+        cleanupSideBg = mountPixelArtBackground(slot, {
+          src: config.sidebar.bgImage,
+          enabled: Boolean(config.sidebar.bgPixelArt),
+          pixelCount: config.sidebar.bgPixelSize || 48,
+          fit: config.sidebar.bgFit || "cover"
+        });
       }
+      scrim.style.background = config.sidebar.bgImage
+        ? hexAlpha(config.sidebar.bgScrimColor || "#050914", clamp(config.sidebar.bgScrimOpacity ?? 25, 0, 90) / 100)
+        : "transparent";
     } else {
       sideEl.hidden = true;
     }
 
-    // Footer
+    // Footer ou Header
     if (footerRect) {
       footEl.hidden = false;
       footEl.classList.toggle("is-active-zone", activeZone === "footer");
-      footEl.style.bottom = "0";
+      const isTop = footerRect.position === "top";
+      footEl.style.top = isTop ? "0" : "auto";
+      footEl.style.bottom = isTop ? "auto" : "0";
       footEl.style.height = `${footerRect.height}%`;
       footEl.style.left = `${footerRect.left}%`;
       footEl.style.width = `${footerRect.width}%`;
       footEl.style.background = buildZoneBgStyle(config.footer);
-      footEl.style.borderTop = `${config.footer.borderWidth || 2}px solid ${config.footer.borderColor || "#14d3e0"}`;
+      footEl.style.borderTop = isTop ? "none" : `${config.footer.borderWidth || 2}px solid ${config.footer.borderColor || "#14d3e0"}`;
+      footEl.style.borderBottom = isTop ? `${config.footer.borderWidth || 2}px solid ${config.footer.borderColor || "#14d3e0"}` : "none";
 
-      const bgImg = root.querySelector("#dad-footer-bg-img");
+      const fTag = root.querySelector("#dad-footer-tag");
+      if (fTag) fTag.textContent = isTop ? "Header (Topo)" : "Footer (Rodapé)";
+
       const scrim = root.querySelector("#dad-footer-scrim");
-      if (config.footer.bgImage) {
-        bgImg.hidden = false;
-        bgImg.src = config.footer.bgImage;
-        bgImg.style.objectFit = config.footer.bgFit || "cover";
-        bgImg.style.objectPosition = `${config.footer.bgPosX ?? 50}% ${config.footer.bgPosY ?? 50}%`;
-        scrim.style.background = hexAlpha(config.footer.bgScrimColor || "#050914", clamp(config.footer.bgScrimOpacity ?? 35, 0, 90) / 100);
-      } else {
-        bgImg.hidden = true;
-        scrim.style.background = "transparent";
+      const footBgKey = JSON.stringify({
+        src: config.footer.bgImage || "",
+        px: Boolean(config.footer.bgPixelArt),
+        sz: config.footer.bgPixelSize || 48,
+        fit: config.footer.bgFit || "cover"
+      });
+      if (footBgKey !== lastFootBgKey) {
+        lastFootBgKey = footBgKey;
+        cleanupFootBg();
+        const slot = root.querySelector("#dad-footer-bg-slot");
+        cleanupFootBg = mountPixelArtBackground(slot, {
+          src: config.footer.bgImage,
+          enabled: Boolean(config.footer.bgPixelArt),
+          pixelCount: config.footer.bgPixelSize || 48,
+          fit: config.footer.bgFit || "cover"
+        });
       }
+      scrim.style.background = config.footer.bgImage
+        ? hexAlpha(config.footer.bgScrimColor || "#050914", clamp(config.footer.bgScrimOpacity ?? 25, 0, 90) / 100)
+        : "transparent";
     } else {
       footEl.hidden = true;
     }
@@ -1938,6 +2423,57 @@ function initDynamicAdStudio() {
   // ---------- INTERAÇÃO DIRETA (ARRASTAR & REDIMENSIONAR NA PREVIEW) ----------
   const stage = root.querySelector("#dad-stage");
   let dragCtx = null;
+
+  // Arraste e redimensionamento direto da área do Comercial Chroma Key
+  const chromaBox = root.querySelector("#dad-zone-chroma");
+  let ckDrag = null;
+  chromaBox?.addEventListener("pointerdown", (ev) => {
+    if (config.adMode !== "chromakey") return;
+    // Clique simples no canvas sem arrastar aciona o conta-gotas de cor Chroma Key
+    const isResize = Boolean(ev.target.closest("[data-chroma-resize]"));
+    const rect = stage.getBoundingClientRect();
+    ckDrag = {
+      isResize,
+      pointerId: ev.pointerId,
+      startX: ev.clientX,
+      startY: ev.clientY,
+      moved: false,
+      origX: Number(config.chroma.x ?? 26),
+      origY: Number(config.chroma.y ?? 74),
+      origW: Number(config.chroma.w ?? 48),
+      origH: Number(config.chroma.h ?? 48),
+      stageW: Math.max(1, rect.width),
+      stageH: Math.max(1, rect.height)
+    };
+    if (isResize) {
+      ev.preventDefault();
+      try { chromaBox.setPointerCapture(ev.pointerId); } catch {}
+    }
+  });
+  window.addEventListener("pointermove", (ev) => {
+    if (!ckDrag || ev.pointerId !== ckDrag.pointerId) return;
+    const dxPct = ((ev.clientX - ckDrag.startX) / ckDrag.stageW) * 100;
+    const dyPct = ((ev.clientY - ckDrag.startY) / ckDrag.stageH) * 100;
+    if (Math.abs(ev.clientX - ckDrag.startX) > 4 || Math.abs(ev.clientY - ckDrag.startY) > 4) {
+      ckDrag.moved = true;
+    }
+    if (!ckDrag.moved && !ckDrag.isResize) return;
+    if (ckDrag.isResize) {
+      config.chroma.w = clamp(Math.round(ckDrag.origW + dxPct * 2), 15, 100);
+      config.chroma.h = clamp(Math.round(ckDrag.origH + dyPct * 2), 15, 100);
+    } else {
+      config.chroma.x = clamp(Math.round(ckDrag.origX + dxPct), 5, 95);
+      config.chroma.y = clamp(Math.round(ckDrag.origY + dyPct), 5, 95);
+    }
+    persistLocalAndBroadcast();
+    renderStage();
+  });
+  window.addEventListener("pointerup", (ev) => {
+    if (!ckDrag || ev.pointerId !== ckDrag.pointerId) return;
+    const wasMoved = ckDrag.moved || ckDrag.isResize;
+    ckDrag = null;
+    if (wasMoved) renderLayoutTab();
+  });
 
   stage.addEventListener("pointerdown", (ev) => {
     const zoneEl = ev.target.closest(".dad-zone");
