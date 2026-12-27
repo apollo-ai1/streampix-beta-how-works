@@ -10034,6 +10034,7 @@ try {
 } catch { /* Keep an empty in-memory list when browser storage is unavailable. */ }
 
 function renderSavedWidgets() {
+  window.dispatchEvent(new CustomEvent("streampix:widgets-updated", { detail: { widgets: savedWidgets.slice() } }));
   widgetGrid.replaceChildren();
   if (!savedWidgets.length) {
     const empty = document.createElement("div");

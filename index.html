@@ -193,7 +193,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="alerts.css">
   <link rel="stylesheet" href="polls.css">
-  <link rel="stylesheet" href="widgets.css?v=20261201s22">
+  <link rel="stylesheet" href="widgets.css?v=20261227w1">
   <link rel="stylesheet" href="polish.css">
   <link rel="stylesheet" href="profile.css?v=20261201s26">
   <link rel="stylesheet" href="donation-screen.css?v=20261205s1">
@@ -216,6 +216,7 @@
   <script src="ai-watchdog.js?v=20261206s48"></script>
   <script src="discord-webhook.js?v=20261220w2"></script>
   <script src="dynamic-goal.js?v=20261220w1"></script>
+  <script src="widgets-hub.js?v=20261227w1"></script>
   <script src="minecraft-bridge.js?v=20261224w1"></script>
   <script src="live-monitor.js?v=20261224w1"></script>
   <!-- Gaming Charger desabilitado (v=20261210s62) -->
@@ -1897,87 +1898,26 @@
       </section>
       <section class="widgets-content" aria-label="Widgets" hidden>
         <div class="widgets-home" id="widgets-home">
-          <div class="obs-hub-grid" aria-label="Overlays OBS em tempo real">
-            <article class="obs-hub-card">
-              <div class="obs-hub-head">
-                <span class="obs-hub-icon"><i class="fa-solid fa-qrcode" aria-hidden="true"></i></span>
-                <div>
-                  <h3>QR Code Clássico (OBS sem fundo)</h3>
-                  <p>Exibe somente o QR Code no centro da tela, flutuando ou estático, com atualização em tempo real.
-                  </p>
-                </div>
-              </div>
-              <div class="obs-hub-actions">
-                <button class="studio-btn is-primary" type="button" id="hub-open-qr-editor"><i
-                    class="fa-solid fa-sliders" aria-hidden="true"></i><span>Personalizar QR</span></button>
-                <button class="studio-btn" type="button" data-obs-open="qr"><i
-                    class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Abrir tela
-                    OBS</span></button>
-                <button class="studio-btn" type="button" data-obs-copy="qr"><i class="fa-regular fa-copy"
-                    aria-hidden="true"></i><span>Copiar link</span></button>
-              </div>
-            </article>
-            <article class="obs-hub-card">
-              <div class="obs-hub-head">
-                <span class="obs-hub-icon is-alerts"><i class="fa-solid fa-bell" aria-hidden="true"></i></span>
-                <div>
-                  <h3>Notificador de Alertas (OBS + Voz IA)</h3>
-                  <p>Invisível até chegar apoio. Exibe nome, valor, mensagem e lê automaticamente com a voz escolhida.
-                  </p>
-                </div>
-              </div>
-              <div class="obs-hub-actions">
-                <button class="studio-btn is-primary" type="button" id="hub-open-voices-studio"><i
-                    class="fa-solid fa-microphone-lines" aria-hidden="true"></i><span>Configurar vozes</span></button>
-                <button class="studio-btn" type="button" data-obs-open="alerts"><i
-                    class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Abrir preview
-                    OBS</span></button>
-                <button class="studio-btn" type="button" data-obs-copy="alerts"><i class="fa-regular fa-copy"
-                    aria-hidden="true"></i><span>Copiar link</span></button>
-                <button class="studio-btn" type="button" data-obs-test="alert"><i class="fa-solid fa-volume-high"
-                    aria-hidden="true"></i><span>Testar alerta</span></button>
-              </div>
-            </article>
-            <article class="obs-hub-card is-beta-highlight beta-hidden" hidden aria-hidden="true">
-              <div class="obs-hub-head">
-                <span class="obs-hub-icon is-dynamic-ad"><i class="fa-solid fa-rectangle-ad"
-                    aria-hidden="true"></i></span>
-                <div>
-                  <h3>Anúncio Dinâmico <span class="sp-beta-pill">BETA</span></h3>
-                  <p>Monte barra lateral (esquerda ou direita) e/ou footer com fundo de imagem/GIF, textos arrastáveis e
-                    QR Code StreamPix ao vivo no OBS.</p>
-                </div>
-              </div>
-              <div class="obs-hub-actions">
-                <button class="studio-btn is-primary" type="button" id="hub-open-dynamic-ad"><i
-                    class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Criar anúncio</span></button>
-                <button class="studio-btn" type="button" data-obs-open="ad"><i
-                    class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Abrir tela
-                    OBS</span></button>
-                <button class="studio-btn" type="button" data-obs-copy="ad"><i class="fa-regular fa-copy"
-                    aria-hidden="true"></i><span>Copiar link</span></button>
-              </div>
-            </article>
+          <div class="sp-wh-shell" id="sp-widgets-hub-shell">
+            <h2 class="sp-wh-greeting" id="sp-wh-greeting">Qual widget vamos configurar hoje, <span id="sp-wh-user-name">usuário</span>?</h2>
+            <div class="sp-wh-layout">
+              <div class="sp-wh-tile-grid" id="sp-wh-tile-grid" role="group" aria-label="Categorias de widgets OBS"></div>
+              <aside class="sp-wh-inspector" id="sp-wh-inspector" aria-label="Histórico e ações do widget selecionado"></aside>
+            </div>
           </div>
-          <div class="widgets-toolbar-row">
+          <!-- Compatibilidade legada oculta para atalhos internos e sincronização -->
+          <div class="obs-hub-grid" hidden aria-hidden="true">
+            <button type="button" id="hub-open-qr-editor"></button>
+            <button type="button" id="hub-open-voices-studio"></button>
+            <button type="button" id="hub-open-dynamic-ad"></button>
+          </div>
+          <div class="widgets-toolbar-row" hidden aria-hidden="true">
             <div class="widgets-header-actions" id="widgets-header-actions" hidden>
-              <button class="widget-header-button widget-create-button" id="widget-create-button" type="button"><i
-                  class="fa-solid fa-plus" aria-hidden="true"></i> Novo widget</button>
-              <button class="widget-header-button widget-templates-button beta-hidden" type="button" disabled
-                aria-disabled="true" hidden aria-hidden="true" tabindex="-1"><i class="fa-solid fa-layer-group"
-                  aria-hidden="true"></i> Templates</button>
-            </div>
-            <div class="widgets-section-heading">
-              <h2>Seus widgets salvos</h2>
+              <button class="widget-header-button widget-create-button" id="widget-create-button" type="button"></button>
+              <button class="widget-header-button widget-templates-button beta-hidden" type="button" disabled hidden></button>
             </div>
           </div>
-          <div class="widgets-grid" id="widgets-grid" role="list" aria-label="Seus widgets">
-            <div class="widgets-empty" role="status">
-              <span class="widgets-empty-icon" aria-hidden="true"><i class="fa-solid fa-table-cells-large"></i></span>
-              <strong>Nenhum widget ainda</strong>
-              <p>Os widgets que você criar aparecerão aqui.</p>
-            </div>
-          </div>
+          <div class="widgets-grid" id="widgets-grid" hidden aria-hidden="true"></div>
         </div>
         <div class="widget-create-view" id="widget-create-view" hidden>
           <div class="widget-create-toolbar"><button class="widget-back-button" id="widget-back-button" type="button"><i
