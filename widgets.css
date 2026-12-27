@@ -500,8 +500,8 @@ body:not([data-theme="dark"]) .sp-wh-greeting {
 
 .sp-wh-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(300px, 0.82fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.02fr) minmax(320px, 0.94fr);
+  gap: 24px;
   align-items: stretch;
 }
 
@@ -514,15 +514,9 @@ body:not([data-theme="dark"]) .sp-wh-greeting {
 
 .sp-wh-tile-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
   align-content: start;
-}
-
-@media (max-width: 1120px) {
-  .sp-wh-tile-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 460px) {
@@ -533,9 +527,9 @@ body:not([data-theme="dark"]) .sp-wh-greeting {
 
 .sp-wh-tile {
   position: relative;
-  height: clamp(138px, 23vh, 174px);
+  height: clamp(148px, 25vh, 182px);
   padding: 0;
-  border-radius: 15px;
+  border-radius: 16px;
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: linear-gradient(180deg, #162432 0%, #111d2a 100%);
   color: #f8fafc;

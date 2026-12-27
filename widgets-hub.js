@@ -59,13 +59,6 @@
       desc: "Notificador ao vivo com voz de IA, efeitos sonoros e leitura de mensagens PIX."
     },
     {
-      id: "dynamic_ad",
-      label: "Anúncio Dinâmico",
-      singular: "Anúncio Dinâmico",
-      overlayKey: "ad",
-      desc: "Banner L-Bar com Pixel-Art e texto programado ou comercial em vídeo Chroma Key."
-    },
-    {
       id: "goal",
       label: "Meta Dinâmica",
       singular: "Meta Dinâmica",
@@ -77,7 +70,7 @@
       label: "Automações",
       singular: "Automação",
       overlayKey: "",
-      desc: "Conecte o chat da live ao Minecraft (RCON/Mod) e Webhooks do Discord."
+      desc: "Conecte Webhooks do Discord para divulgações e alertas automáticos."
     }
   ];
 
@@ -123,16 +116,6 @@
     // Garante que itens salvos em storages dedicados também apareçam no histórico
     const hasType = (t) => list.some((w) => w.type === t);
     try {
-      const ad = JSON.parse(localStorage.getItem("streampix-dynamic-ad-v1") || "null");
-      if (ad && !hasType("dynamic_ad")) {
-        list.push({
-          type: "dynamic_ad",
-          name: ad.name || "anuncio-dinamico-01",
-          title: ad.adMode === "chromakey" ? "Comercial Vídeo Chroma Key" : "Banner L-Bar · Pixel-Art & QR"
-        });
-      }
-    } catch {}
-    try {
       const goal = JSON.parse(localStorage.getItem("streampix-goal-widget-v1") || "null");
       if (goal && !hasType("goal")) {
         const targetBrl = (Number(goal.targetCents || 50000) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -140,17 +123,6 @@
           type: "goal",
           name: goal.name || "meta-dinamica-live",
           title: `${goal.title || "Meta da Live"} · ${targetBrl}`
-        });
-      }
-    } catch {}
-    try {
-      const mc = JSON.parse(localStorage.getItem("streampix-minecraft-bridge-v1") || "null");
-      if (mc && mc.enabled && !hasType("automations")) {
-        list.push({
-          type: "automations",
-          name: "Chat da Live → Minecraft",
-          title: mc.mode === "rcon" ? `RCON ${mc.rconHost || "127.0.0.1"}:${mc.rconPort || 25575}` : "Ponte API / Mod ativa",
-          action: "mods"
         });
       }
     } catch {}
@@ -192,15 +164,8 @@
       return;
     }
     if (catId === "automations") {
-      if (item?.action === "discord") {
-        document.querySelector("#nav-profile")?.click();
-        setTimeout(() => document.getElementById("sp-profile-discord-webhook")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
-        return;
-      }
-      document.querySelector("#nav-settings")?.click();
-      setTimeout(() => {
-        document.querySelector('#sp-settings-tabs [data-settings-tab="mods"]')?.click();
-      }, 60);
+      document.querySelector("#nav-profile")?.click();
+      setTimeout(() => document.getElementById("sp-profile-discord-webhook")?.scrollIntoView({ behavior: "smooth", block: "center" }), 180);
     }
   }
 
@@ -254,7 +219,7 @@
       : activeCat.id === "alerts"
         ? "Configurar Alertas & Vozes"
         : activeCat.id === "automations"
-          ? "Abrir Automações (Mods)"
+          ? "Configurar Webhooks do Discord"
           : "Selecione uma opção para Editar";
 
     const historyContentHtml = items.length
