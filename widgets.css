@@ -468,6 +468,12 @@ body.widgets-active .widget-config-view {
 
 
 /* ===================== NOVO HUB WIDGETS OBS (GRADE ESQUERDA + HISTÓRICO DIREITA · COMPACTO) ===================== */
+.obs-hub-grid[hidden],
+.widgets-toolbar-row[hidden],
+.widgets-grid[hidden] {
+  display: none !important;
+}
+
 .widgets-content:has(.sp-wh-shell) {
   min-height: auto;
   padding: 6px clamp(16px, 2.5vw, 34px) 18px;
