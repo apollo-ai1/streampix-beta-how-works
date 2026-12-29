@@ -504,7 +504,7 @@ body[data-theme="dark"] .goal-stage-head strong {
   border-radius: inherit;
   background: linear-gradient(90deg, var(--goal-c1) 0%, var(--goal-c2) 100%);
   box-shadow: 0 0 16px color-mix(in srgb, var(--goal-c2) 55%, transparent);
-  transition: width 680ms cubic-bezier(.22, 1, .36, 1);
+  transition: width 950ms cubic-bezier(.16, 1, .3, 1);
   overflow: hidden;
 }
 
@@ -680,10 +680,14 @@ body[data-theme="dark"] .goal-skin-card {
   color: #fdba74;
 }
 
-/* Camadas Canvas VFX da Skin Fogo */
+/* Camadas Canvas VFX da Skin Fogo (margens generosas para nunca cortar chamas) */
+.goal-stage-card {
+  overflow: visible !important;
+}
+
 .goal-stage-canvas {
   overflow: visible !important;
-  padding-top: 34px !important;
+  padding: 52px 24px 26px !important;
 }
 
 .sp-goal-widget.is-skin-fire {
@@ -742,10 +746,10 @@ body[data-theme="dark"] .goal-skin-card {
 
 .sp-goal-fx-flames {
   position: absolute;
-  left: 0;
-  top: -44px;
-  width: 100%;
-  height: calc(100% + 44px);
+  left: -36px;
+  top: -76px;
+  width: calc(100% + 72px);
+  height: calc(100% + 100px);
   pointer-events: none;
   z-index: 4;
 }

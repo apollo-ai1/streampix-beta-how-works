@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex, nofollow">
   <title>StreamPix · Meta Dinâmica OBS</title>
   <script src="/api-runtime.js?v=20261201s23"></script>
-  <script src="/assets/goal-skins-fx.js?v=20261229w1"></script>
+  <script src="/assets/goal-skins-fx.js?v=20261229w2"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&display=swap">
@@ -116,7 +116,7 @@
       border-radius: inherit;
       background: linear-gradient(90deg, var(--goal-c1) 0%, var(--goal-c2) 100%);
       box-shadow: 0 0 18px color-mix(in srgb, var(--goal-c2) 60%, transparent);
-      transition: width 760ms cubic-bezier(.22, 1, .36, 1);
+      transition: width 950ms cubic-bezier(.16, 1, .3, 1);
       overflow: hidden;
     }
     .sp-goal-widget.is-shimmer .sp-goal-bar-fill::after {
@@ -167,7 +167,7 @@
       80% { opacity: 1; transform: translateY(-16px) scale(1); }
       100% { opacity: 0; transform: translateY(-26px) scale(0.95); }
     }
-    .obs-goal-stage { padding-top: 46px; }
+    .obs-goal-stage { padding: 78px 42px 28px; overflow: visible; }
     .sp-goal-widget.is-skin-fire {
       background: linear-gradient(180deg, #1b0a07 0%, #0e0504 100%) !important;
       border-color: rgba(251, 146, 60, var(--fire-flicker, 0.65)) !important;
@@ -183,7 +183,7 @@
     .sp-goal-widget.is-skin-fire .sp-goal-bar-fill { background: transparent !important; box-shadow: 0 0 18px rgba(249, 115, 22, 0.65) !important; }
     .sp-goal-fx-bg { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; z-index: 0; }
     .sp-goal-fx-bar { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; pointer-events: none; display: block; }
-    .sp-goal-fx-flames { position: absolute; left: 0; top: -44px; width: 100%; height: calc(100% + 44px); pointer-events: none; z-index: 4; }
+    .sp-goal-fx-flames { position: absolute; left: -36px; top: -76px; width: calc(100% + 72px); height: calc(100% + 100px); pointer-events: none; z-index: 4; }
   </style>
 </head>
 
@@ -197,7 +197,7 @@
       const stage = document.getElementById("obs-goal-stage");
       let lastKnownTotal = null;
       let activeSkinEngine = null;
-      let lastRenderSig = "";
+      let lastMountedSkinId = "";
 
       const fmtBRL = (cents) => (Number(cents || 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
       const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -216,42 +216,84 @@
         const completed = rawPct >= 100;
         const skinId = cfg.skin || "default";
 
-        const sig = JSON.stringify({ cfg, total, lastDonor });
-        if (sig === lastRenderSig && activeSkinEngine) {
-          activeSkinEngine.update?.(rawPct);
-          return;
-        }
-        lastRenderSig = sig;
-
-        if (activeSkinEngine) {
-          try { activeSkinEngine.destroy(); } catch {}
-          activeSkinEngine = null;
-        }
-
-        stage.innerHTML = `
-          <div class="sp-goal-widget is-style-${esc(cfg.style || "neon")} is-skin-${esc(skinId)} ${cfg.shimmer !== false && skinId === "default" ? "is-shimmer" : ""} ${completed ? "is-completed" : ""}"
-            style="--goal-c1:${esc(cfg.primaryColor || "#a855f7")};--goal-c2:${esc(cfg.secondaryColor || "#14d3e0")};--goal-bg:${esc(cfg.bgColor || "#0b1322")};--goal-text:${esc(cfg.textColor || "#f8fafc")};">
-            ${delta > 0 ? `<span class="sp-goal-delta-pop">+${esc(fmtBRL(delta))}</span>` : ""}
-            <div class="sp-goal-top">
-              <h1 class="sp-goal-title">${esc(cfg.title || "Meta da Live")}</h1>
-              ${cfg.showPercentage !== false ? `<span class="sp-goal-pct">${displayPct}%</span>` : ""}
-            </div>
-            ${cfg.subtitle ? `<p class="sp-goal-sub">${esc(cfg.subtitle)}</p>` : ""}
-            <div class="sp-goal-bar-track">
-              <div class="sp-goal-bar-fill" style="width:${barPct.toFixed(1)}%;"></div>
-            </div>
-            ${(cfg.showAmounts !== false || (cfg.showLastDonor !== false && lastDonor?.senderName)) ? `
-              <div class="sp-goal-foot">
-                <span>${cfg.showAmounts !== false ? `${fmtBRL(total)} <span style="opacity:.65;font-weight:500;">/ ${fmtBRL(target)}</span>` : ""}</span>
-                ${cfg.showLastDonor !== false && lastDonor?.senderName ? `<span class="sp-goal-last-donor"><i class="fa-solid fa-heart" style="color:${esc(skinId === "fire" ? "#fb923c" : (cfg.secondaryColor || "#14d3e0"))};font-size:10px;" aria-hidden="true"></i> ${esc(lastDonor.senderName)}</span>` : ""}
+        let widgetEl = stage.querySelector(".sp-goal-widget");
+        if (!widgetEl || lastMountedSkinId !== skinId) {
+          if (activeSkinEngine) {
+            try { activeSkinEngine.destroy(); } catch {}
+            activeSkinEngine = null;
+          }
+          stage.innerHTML = `
+            <div class="sp-goal-widget">
+              <div class="sp-goal-top">
+                <h1 class="sp-goal-title"></h1>
+                <span class="sp-goal-pct"></span>
               </div>
-            ` : ""}
-          </div>
-        `;
+              <p class="sp-goal-sub"></p>
+              <div class="sp-goal-bar-track">
+                <div class="sp-goal-bar-fill" style="width:${barPct.toFixed(1)}%;"></div>
+              </div>
+              <div class="sp-goal-foot">
+                <span class="sp-goal-amounts"></span>
+                <span class="sp-goal-last-donor"></span>
+              </div>
+            </div>
+          `;
+          widgetEl = stage.querySelector(".sp-goal-widget");
+          lastMountedSkinId = skinId;
+        }
 
-        const widgetEl = stage.querySelector(".sp-goal-widget");
-        if (widgetEl && skinId !== "default" && window.StreamPixGoalSkins?.mount) {
-          activeSkinEngine = window.StreamPixGoalSkins.mount(widgetEl, skinId, { pct: rawPct });
+        widgetEl.className = `sp-goal-widget is-style-${cfg.style || "neon"} is-skin-${skinId} ${cfg.shimmer !== false && skinId === "default" ? "is-shimmer" : ""} ${completed ? "is-completed" : ""}`;
+        widgetEl.style.setProperty("--goal-c1", cfg.primaryColor || "#a855f7");
+        widgetEl.style.setProperty("--goal-c2", cfg.secondaryColor || "#14d3e0");
+        widgetEl.style.setProperty("--goal-bg", cfg.bgColor || "#0b1322");
+        widgetEl.style.setProperty("--goal-text", cfg.textColor || "#f8fafc");
+
+        const titleEl = widgetEl.querySelector(".sp-goal-title");
+        const pctEl = widgetEl.querySelector(".sp-goal-pct");
+        const subEl = widgetEl.querySelector(".sp-goal-sub");
+        const fillEl = widgetEl.querySelector(".sp-goal-bar-fill");
+        const footEl = widgetEl.querySelector(".sp-goal-foot");
+        const amountsEl = widgetEl.querySelector(".sp-goal-amounts");
+        const donorEl = widgetEl.querySelector(".sp-goal-last-donor");
+
+        if (titleEl) titleEl.textContent = cfg.title || "Meta da Live";
+        if (pctEl) {
+          pctEl.hidden = cfg.showPercentage === false;
+          pctEl.textContent = `${displayPct}%`;
+        }
+        if (subEl) {
+          subEl.hidden = !cfg.subtitle;
+          subEl.textContent = cfg.subtitle || "";
+        }
+        if (fillEl) {
+          fillEl.style.width = `${barPct.toFixed(1)}%`;
+        }
+        const showDonor = cfg.showLastDonor !== false && Boolean(lastDonor?.senderName);
+        if (footEl) footEl.hidden = cfg.showAmounts === false && !showDonor;
+        if (amountsEl) {
+          amountsEl.innerHTML = cfg.showAmounts !== false ? `${fmtBRL(total)} <span style="opacity:.65;font-weight:500;">/ ${fmtBRL(target)}</span>` : "";
+        }
+        if (donorEl) {
+          donorEl.hidden = !showDonor;
+          if (showDonor) {
+            donorEl.innerHTML = `<i class="fa-solid fa-heart" style="color:${esc(skinId === "fire" ? "#fb923c" : (cfg.secondaryColor || "#14d3e0"))};font-size:10px;" aria-hidden="true"></i> ${esc(lastDonor.senderName)}`;
+          }
+        }
+
+        if (delta > 0) {
+          const pop = document.createElement("span");
+          pop.className = "sp-goal-delta-pop";
+          pop.textContent = `+${fmtBRL(delta)}`;
+          widgetEl.appendChild(pop);
+          setTimeout(() => pop.remove(), 1700);
+        }
+
+        if (skinId !== "default" && window.StreamPixGoalSkins?.mount) {
+          if (!activeSkinEngine) {
+            activeSkinEngine = window.StreamPixGoalSkins.mount(widgetEl, skinId, { pct: rawPct });
+          } else {
+            activeSkinEngine.update?.(rawPct);
+          }
           if (delta > 0) activeSkinEngine.triggerBurst?.();
         }
       }

@@ -371,13 +371,11 @@
     saveLocalGoal(goalState);
   }
 
+  let lastPreviewSkinId = "";
+
   function renderPreview(deltaCents = 0) {
     const stage = document.getElementById("goal-preview-stage");
     if (!stage) return;
-    if (activeSkinEngine) {
-      try { activeSkinEngine.destroy(); } catch {}
-      activeSkinEngine = null;
-    }
     const target = Math.max(100, Number(goalState.targetCents) || 50000);
     const current = Math.max(0, (Number(goalState.initialCents) || 0) + simulatedExtraCents);
     const rawPct = (current / target) * 100;
@@ -386,30 +384,84 @@
     const completed = rawPct >= 100;
     const skinId = goalState.skin || "default";
 
-    stage.innerHTML = `
-      <div class="sp-goal-widget is-style-${escHtml(goalState.style || "neon")} is-skin-${escHtml(skinId)} ${goalState.shimmer && skinId === "default" ? "is-shimmer" : ""} ${completed ? "is-completed" : ""}"
-        style="--goal-c1:${escHtml(goalState.primaryColor)};--goal-c2:${escHtml(goalState.secondaryColor)};--goal-bg:${escHtml(goalState.bgColor)};--goal-text:${escHtml(goalState.textColor)};">
-        ${deltaCents > 0 ? `<span class="sp-goal-delta-pop">+${escHtml(fmtBRL(deltaCents))}</span>` : ""}
-        <div class="sp-goal-top">
-          <h4 class="sp-goal-title">${escHtml(goalState.title || "Meta da Live")}</h4>
-          ${goalState.showPercentage ? `<span class="sp-goal-pct">${displayPct}%</span>` : ""}
-        </div>
-        ${goalState.subtitle ? `<p class="sp-goal-sub">${escHtml(goalState.subtitle)}</p>` : ""}
-        <div class="sp-goal-bar-track">
-          <div class="sp-goal-bar-fill" style="width:${barPct.toFixed(1)}%;"></div>
-        </div>
-        ${(goalState.showAmounts || goalState.showLastDonor) ? `
-          <div class="sp-goal-foot">
-            <span>${goalState.showAmounts ? `${fmtBRL(current)} <span style="opacity:.65;font-weight:500;">/ ${fmtBRL(target)}</span>` : ""}</span>
-            ${goalState.showLastDonor ? `<span class="sp-goal-last-donor"><i class="fa-solid fa-heart" style="color:${escHtml(skinId === "fire" ? "#fb923c" : goalState.secondaryColor)};font-size:10px;" aria-hidden="true"></i> ${escHtml(lastSimulatedDonor)}</span>` : ""}
-          </div>
-        ` : ""}
-      </div>
-    `;
+    let widgetEl = stage.querySelector(".sp-goal-widget");
+    const needFullMount = !widgetEl || lastPreviewSkinId !== skinId;
 
-    const widgetEl = stage.querySelector(".sp-goal-widget");
-    if (widgetEl && skinId !== "default" && window.StreamPixGoalSkins?.mount) {
-      activeSkinEngine = window.StreamPixGoalSkins.mount(widgetEl, skinId, { pct: rawPct });
+    if (needFullMount) {
+      if (activeSkinEngine) {
+        try { activeSkinEngine.destroy(); } catch {}
+        activeSkinEngine = null;
+      }
+      stage.innerHTML = `
+        <div class="sp-goal-widget">
+          <div class="sp-goal-top">
+            <h4 class="sp-goal-title"></h4>
+            <span class="sp-goal-pct"></span>
+          </div>
+          <p class="sp-goal-sub"></p>
+          <div class="sp-goal-bar-track">
+            <div class="sp-goal-bar-fill" style="width:${barPct.toFixed(1)}%;"></div>
+          </div>
+          <div class="sp-goal-foot">
+            <span class="sp-goal-amounts"></span>
+            <span class="sp-goal-last-donor"></span>
+          </div>
+        </div>
+      `;
+      widgetEl = stage.querySelector(".sp-goal-widget");
+      lastPreviewSkinId = skinId;
+    }
+
+    // Atualiza classes, cores, textos e barra IN-PLACE (transição suave sem destruir o canvas de fogo!)
+    widgetEl.className = `sp-goal-widget is-style-${goalState.style || "neon"} is-skin-${skinId} ${goalState.shimmer && skinId === "default" ? "is-shimmer" : ""} ${completed ? "is-completed" : ""}`;
+    widgetEl.style.setProperty("--goal-c1", goalState.primaryColor || "#a855f7");
+    widgetEl.style.setProperty("--goal-c2", goalState.secondaryColor || "#14d3e0");
+    widgetEl.style.setProperty("--goal-bg", goalState.bgColor || "#0b1322");
+    widgetEl.style.setProperty("--goal-text", goalState.textColor || "#f8fafc");
+
+    const titleEl = widgetEl.querySelector(".sp-goal-title");
+    const pctEl = widgetEl.querySelector(".sp-goal-pct");
+    const subEl = widgetEl.querySelector(".sp-goal-sub");
+    const fillEl = widgetEl.querySelector(".sp-goal-bar-fill");
+    const footEl = widgetEl.querySelector(".sp-goal-foot");
+    const amountsEl = widgetEl.querySelector(".sp-goal-amounts");
+    const donorEl = widgetEl.querySelector(".sp-goal-last-donor");
+
+    if (titleEl) titleEl.textContent = goalState.title || "Meta da Live";
+    if (pctEl) {
+      pctEl.hidden = !goalState.showPercentage;
+      pctEl.textContent = `${displayPct}%`;
+    }
+    if (subEl) {
+      subEl.hidden = !goalState.subtitle;
+      subEl.textContent = goalState.subtitle || "";
+    }
+    if (fillEl) {
+      fillEl.style.width = `${barPct.toFixed(1)}%`;
+    }
+    if (footEl) footEl.hidden = !goalState.showAmounts && !goalState.showLastDonor;
+    if (amountsEl) {
+      amountsEl.innerHTML = goalState.showAmounts ? `${fmtBRL(current)} <span style="opacity:.65;font-weight:500;">/ ${fmtBRL(target)}</span>` : "";
+    }
+    if (donorEl) {
+      donorEl.hidden = !goalState.showLastDonor;
+      donorEl.innerHTML = `<i class="fa-solid fa-heart" style="color:${escHtml(skinId === "fire" ? "#fb923c" : goalState.secondaryColor)};font-size:10px;" aria-hidden="true"></i> ${escHtml(lastSimulatedDonor)}`;
+    }
+
+    if (deltaCents > 0) {
+      const pop = document.createElement("span");
+      pop.className = "sp-goal-delta-pop";
+      pop.textContent = `+${fmtBRL(deltaCents)}`;
+      widgetEl.appendChild(pop);
+      setTimeout(() => pop.remove(), 1500);
+    }
+
+    if (skinId !== "default" && window.StreamPixGoalSkins?.mount) {
+      if (!activeSkinEngine) {
+        activeSkinEngine = window.StreamPixGoalSkins.mount(widgetEl, skinId, { pct: rawPct });
+      } else {
+        activeSkinEngine.update?.(rawPct);
+      }
       if (deltaCents > 0) activeSkinEngine.triggerBurst?.();
     }
   }
