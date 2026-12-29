@@ -6309,7 +6309,19 @@ function closeMobileChatTools() {
 
 restoreMobileChatState();
 mobileSparkButton.addEventListener("click", () => openMobileChat(mobileSparkButton));
-desktopSearchOpenButton.addEventListener("click", () => openMobileChat(desktopSearchOpenButton));
+desktopSearchOpenButton.addEventListener("click", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  openMobileChat(desktopSearchOpenButton);
+});
+desktopSearchInput.addEventListener("click", (e) => {
+  e.preventDefault();
+  openMobileChat(desktopSearchInput);
+});
+desktopSearch.addEventListener("click", (e) => {
+  if (e.target.closest("button[type='submit']")) return;
+  openMobileChat(desktopSearchOpenButton);
+});
 mobileChatClose.addEventListener("click", closeMobileChat);
 mobileChatHistoryButton.addEventListener("click", () => setMobileChatHistoryView(!mobileChatHistoryViewOpen));
 mobileChatHistoryBack.addEventListener("click", () => setMobileChatHistoryView(false));

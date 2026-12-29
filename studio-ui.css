@@ -2646,31 +2646,43 @@ body[data-theme="light"] .profile-platform-card {
 }
 
 .desktop-search {
-  width: 268px !important;
-  min-height: 44px !important;
+  width: 340px !important;
+  min-height: 46px !important;
+  align-items: center !important;
   border-radius: var(--sp-r-pill) !important;
   border: 1px solid var(--sp-border-strong) !important;
   background: rgba(20, 26, 36, 0.94) !important;
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: var(--sp-shadow-lg) !important;
-  padding: 5px 6px 5px 10px !important;
-  transition: width 220ms cubic-bezier(.2, .8, .2, 1), border-color 160ms ease, box-shadow 160ms ease !important;
+  padding: 5px 7px 5px 10px !important;
+  cursor: pointer !important;
+  transition: width 240ms cubic-bezier(.22, 1, .36, 1), transform 200ms ease, border-color 160ms ease, box-shadow 180ms ease !important;
 }
 
 body[data-theme="light"] .desktop-search {
   background: rgba(255, 255, 255, 0.96) !important;
 }
 
-.desktop-search:focus-within,
-.desktop-search.has-text {
-  width: min(390px, calc(100vw - var(--sp-sidebar-width) - 48px)) !important;
+.desktop-search:hover {
+  width: min(440px, calc(100vw - var(--sp-sidebar-width) - 48px)) !important;
   border-color: var(--sp-brand) !important;
   box-shadow: 0 0 0 3px var(--sp-brand-soft), var(--sp-shadow-lg) !important;
+  transform: translateY(-2px);
 }
 
 .desktop-search textarea {
-  font-size: 13px !important;
+  font-size: 13.5px !important;
+  line-height: 22px !important;
+  height: 22px !important;
+  min-height: 22px !important;
+  max-height: 22px !important;
+  padding: 0 4px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  resize: none !important;
+  cursor: pointer !important;
   color: var(--sp-text) !important;
 }
 
