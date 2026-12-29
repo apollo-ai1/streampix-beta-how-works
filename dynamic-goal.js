@@ -14,6 +14,7 @@
     showLastDonor: true,
     shimmer: true,
     celebrateOnComplete: true,
+    skin: "default",
     style: "neon",
     primaryColor: "#a855f7",
     secondaryColor: "#14d3e0",
@@ -26,6 +27,18 @@
   let simulatedExtraCents = 0;
   let lastSimulatedDonor = "Apoiador da Live";
   let mounted = false;
+  let activeSkinEngine = null;
+
+  const GOAL_SKINS = [
+    { id: "fire", label: "Fogo", icon: "fa-solid fa-fire-flame-curved", color: "#fb923c", ready: true, badge: "Novo" },
+    { id: "winter", label: "Inverno", icon: "fa-regular fa-snowflake", color: "#7dd3fc", ready: false, badge: "Em breve" },
+    { id: "water", label: "Água", icon: "fa-solid fa-droplet", color: "#38bdf8", ready: false, badge: "Em breve" },
+    { id: "nature", label: "Natureza", icon: "fa-solid fa-leaf", color: "#4ade80", ready: false, badge: "Em breve" },
+    { id: "air", label: "Ar", icon: "fa-solid fa-wind", color: "#e2e8f0", ready: false, badge: "Em breve" },
+    { id: "volcano", label: "Vulcões", icon: "fa-solid fa-volcano", color: "#f87171", ready: false, badge: "Em breve" },
+    { id: "universe", label: "Universo", icon: "fa-solid fa-meteor", color: "#c084fc", ready: false, badge: "Em breve" },
+    { id: "default", label: "Padrão", icon: "fa-solid fa-sparkles", color: "#22d3ee", ready: true, badge: "Ativo" }
+  ];
 
   function getAuthToken() {
     try { return localStorage.getItem("streampix-auth-token-v1") || sessionStorage.getItem("streampix-auth-token-v1") || ""; } catch { return ""; }
@@ -214,6 +227,25 @@
             </div>
           </div>
 
+          <div class="goal-section-card">
+            <header class="goal-section-head">
+              <span class="goal-step-badge">04</span>
+              <div>
+                <strong>Skins e Personalizações</strong>
+                <small>Aplique efeitos elementais ao vivo. Na skin Fogo, a barra vira plasma, acende chamas reativas acima de 80% e incendeia por completo aos 100%.</small>
+              </div>
+            </header>
+            <div class="goal-skins-grid" id="goal-skins-grid" role="group" aria-label="Skins e Personalizações">
+              ${GOAL_SKINS.map((sk) => `
+                <button type="button" class="goal-skin-card ${sk.id === "fire" ? "is-fire-card" : ""}" data-goal-skin="${sk.id}" ${sk.ready ? "" : "disabled"}>
+                  <span class="goal-skin-icon" style="color:${sk.color};"><i class="${sk.icon}" aria-hidden="true"></i></span>
+                  <strong>${sk.label}</strong>
+                  <span class="goal-skin-badge ${sk.id === "fire" ? "is-live" : ""}">${sk.badge}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
           <div class="goal-actions-bar">
             <button type="submit" class="goal-btn-primary" id="goal-save-btn">
               <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i> Salvar &amp; Sincronizar OBS
@@ -226,11 +258,14 @@
           <div class="goal-stage-card">
             <div class="goal-stage-head">
               <strong><i class="fa-solid fa-bullseye" style="color:#14d3e0;" aria-hidden="true"></i> Prévia ao vivo no OBS</strong>
-              <div style="display:flex;gap:6px;">
-                <button type="button" class="goal-btn-ghost" id="goal-sim-donate-btn" style="height:30px;padding:0 10px;font-size:11px;">
-                  <i class="fa-solid fa-bolt" style="color:#14d3e0;" aria-hidden="true"></i> + Simular R$ 25
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="goal-btn-ghost" id="goal-sim-donate-btn" style="height:28px;padding:0 9px;font-size:11px;">
+                  <i class="fa-solid fa-bolt" style="color:#14d3e0;" aria-hidden="true"></i> +R$ 25
                 </button>
-                <button type="button" class="goal-btn-ghost" id="goal-sim-reset-btn" style="height:30px;padding:0 9px;font-size:11px;" title="Resetar simulação">
+                <button type="button" class="goal-btn-ghost" data-goal-sim-pct="50" style="height:28px;padding:0 8px;font-size:11px;">50%</button>
+                <button type="button" class="goal-btn-ghost" data-goal-sim-pct="85" style="height:28px;padding:0 8px;font-size:11px;">85% 🔥</button>
+                <button type="button" class="goal-btn-ghost" data-goal-sim-pct="100" style="height:28px;padding:0 8px;font-size:11px;">100% 🔥</button>
+                <button type="button" class="goal-btn-ghost" id="goal-sim-reset-btn" style="height:28px;padding:0 8px;font-size:11px;" title="Resetar simulação">
                   <i class="fa-solid fa-rotate-left" aria-hidden="true"></i>
                 </button>
               </div>
@@ -290,6 +325,12 @@
       b.setAttribute("aria-pressed", String(active));
     });
 
+    document.querySelectorAll("#goal-skins-grid .goal-skin-card").forEach((b) => {
+      const active = b.dataset.goalSkin === (goalState.skin || "default");
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-pressed", String(active));
+    });
+
     const startedLabel = q("goal-started-label");
     if (startedLabel && goalState.startedAt) {
       const dt = new Date(goalState.startedAt);
@@ -326,15 +367,20 @@
   function renderPreview(deltaCents = 0) {
     const stage = document.getElementById("goal-preview-stage");
     if (!stage) return;
+    if (activeSkinEngine) {
+      try { activeSkinEngine.destroy(); } catch {}
+      activeSkinEngine = null;
+    }
     const target = Math.max(100, Number(goalState.targetCents) || 50000);
     const current = Math.max(0, (Number(goalState.initialCents) || 0) + simulatedExtraCents);
     const rawPct = (current / target) * 100;
     const displayPct = goalState.allowOverflow ? Math.round(rawPct) : Math.min(100, Math.round(rawPct));
     const barPct = Math.min(100, Math.max(0, rawPct));
     const completed = rawPct >= 100;
+    const skinId = goalState.skin || "default";
 
     stage.innerHTML = `
-      <div class="sp-goal-widget is-style-${escHtml(goalState.style || "neon")} ${goalState.shimmer ? "is-shimmer" : ""} ${completed ? "is-completed" : ""}"
+      <div class="sp-goal-widget is-style-${escHtml(goalState.style || "neon")} is-skin-${escHtml(skinId)} ${goalState.shimmer && skinId === "default" ? "is-shimmer" : ""} ${completed ? "is-completed" : ""}"
         style="--goal-c1:${escHtml(goalState.primaryColor)};--goal-c2:${escHtml(goalState.secondaryColor)};--goal-bg:${escHtml(goalState.bgColor)};--goal-text:${escHtml(goalState.textColor)};">
         ${deltaCents > 0 ? `<span class="sp-goal-delta-pop">+${escHtml(fmtBRL(deltaCents))}</span>` : ""}
         <div class="sp-goal-top">
@@ -348,11 +394,17 @@
         ${(goalState.showAmounts || goalState.showLastDonor) ? `
           <div class="sp-goal-foot">
             <span>${goalState.showAmounts ? `${fmtBRL(current)} <span style="opacity:.65;font-weight:500;">/ ${fmtBRL(target)}</span>` : ""}</span>
-            ${goalState.showLastDonor ? `<span class="sp-goal-last-donor"><i class="fa-solid fa-heart" style="color:${escHtml(goalState.secondaryColor)};font-size:10px;" aria-hidden="true"></i> ${escHtml(lastSimulatedDonor)}</span>` : ""}
+            ${goalState.showLastDonor ? `<span class="sp-goal-last-donor"><i class="fa-solid fa-heart" style="color:${escHtml(skinId === "fire" ? "#fb923c" : goalState.secondaryColor)};font-size:10px;" aria-hidden="true"></i> ${escHtml(lastSimulatedDonor)}</span>` : ""}
           </div>
         ` : ""}
       </div>
     `;
+
+    const widgetEl = stage.querySelector(".sp-goal-widget");
+    if (widgetEl && skinId !== "default" && window.StreamPixGoalSkins?.mount) {
+      activeSkinEngine = window.StreamPixGoalSkins.mount(widgetEl, skinId, { pct: rawPct });
+      if (deltaCents > 0) activeSkinEngine.triggerBurst?.();
+    }
   }
 
   function bindGoalEvents(root) {
@@ -374,6 +426,26 @@
         saveLocalGoal(goalState);
         syncFormFromState();
         renderPreview();
+      });
+    });
+
+    root.querySelectorAll("#goal-skins-grid .goal-skin-card").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (btn.disabled) return;
+        goalState.skin = btn.dataset.goalSkin || "default";
+        saveLocalGoal(goalState);
+        syncFormFromState();
+        renderPreview();
+      });
+    });
+
+    root.querySelectorAll("[data-goal-sim-pct]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pctTarget = Number(btn.dataset.goalSimPct || 50);
+        const target = Math.max(100, Number(goalState.targetCents) || 50000);
+        const initial = Math.max(0, Number(goalState.initialCents) || 0);
+        simulatedExtraCents = Math.max(0, Math.round((target * pctTarget) / 100) - initial);
+        renderPreview(1000);
       });
     });
 
