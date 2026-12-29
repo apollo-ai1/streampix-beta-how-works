@@ -62,8 +62,15 @@
     return { ...DEFAULT_GOAL };
   }
 
-  function saveLocalGoal(cfg) {
+  function saveLocalGoal(cfg, { broadcast = true } = {}) {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg)); } catch {}
+    if (broadcast) {
+      try {
+        const bc = new BroadcastChannel("streampix-goal-sync");
+        bc.postMessage({ handle: getCurrentHandle(), config: { ...cfg }, ts: Date.now() });
+        bc.close();
+      } catch {}
+    }
   }
 
   function fmtBRL(cents) {
@@ -497,6 +504,7 @@
             method: "POST",
             headers: { "content-type": "application/json", authorization: `Bearer ${tok}` },
             body: JSON.stringify({
+              widgetType: "goal",
               type: "goal",
               name: goalState.name,
               config: { ...goalState }
@@ -505,6 +513,7 @@
           const data = await res.json().catch(() => ({}));
           if (!res.ok || !data?.ok) throw new Error(data?.error || "Falha ao salvar Meta Dinâmica.");
         }
+        saveLocalGoal(goalState, { broadcast: true });
         window.StreamPixUpsertLocalWidgetCard?.({
           type: "goal",
           name: goalState.name,

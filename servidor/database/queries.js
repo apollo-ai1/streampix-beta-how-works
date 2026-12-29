@@ -1191,9 +1191,9 @@ export async function executeStreamPixPayDonation(db, {
 // ============================================================================
 // WIDGETS OBS (TEMPO REAL) & FILA DE ALERTAS
 // ============================================================================
-export async function upsertCreatorWidget(db, userId, { id, widgetType = "qrcode", name = "qrcode-01", config = {} }) {
+export async function upsertCreatorWidget(db, userId, { id, widgetType, type, name = "qrcode-01", config = {} }) {
   await ensureDatabaseReady(db);
-  const rawType = String(widgetType || "qrcode").trim().slice(0, 30);
+  const rawType = String(widgetType || type || "qrcode").trim().slice(0, 30);
   const isVoicePrefs = rawType === "alerts_voice" || rawType === "alert";
   const isDynamicAd = rawType === "dynamic_ad" || config?.widgetSubtype === "dynamic_ad";
   const isDonationScreen = rawType === "donation_screen";
@@ -1350,13 +1350,38 @@ export async function upsertCreatorWidget(db, userId, { id, widgetType = "qrcode
       promoDurationSec: Math.max(6, Math.min(20, Math.round(Number(config.promoDurationSec) || 10)))
     };
   }
+  if (typeClean === "goal") {
+    const validSkins = ["default", "fire", "winter", "water", "nature", "air", "volcano", "universe"];
+    const validStyles = ["neon", "glass", "pill", "classic"];
+    safeConfigObj = {
+      name: safeName,
+      title: String(config.title || "Meta da Live").slice(0, 90),
+      subtitle: String(config.subtitle || "").slice(0, 140),
+      targetCents: Math.max(100, Math.min(100000000, Math.round(Number(config.targetCents) || 50000))),
+      initialCents: Math.max(0, Math.min(100000000, Math.round(Number(config.initialCents) || 0))),
+      autoSyncDonations: config.autoSyncDonations !== false,
+      allowOverflow: config.allowOverflow !== false,
+      showPercentage: config.showPercentage !== false,
+      showAmounts: config.showAmounts !== false,
+      showLastDonor: config.showLastDonor !== false,
+      shimmer: config.shimmer !== false,
+      celebrateOnComplete: config.celebrateOnComplete !== false,
+      skin: validSkins.includes(config.skin) ? config.skin : "default",
+      style: validStyles.includes(config.style) ? config.style : "neon",
+      primaryColor: /^#[0-9a-f]{3,8}$/i.test(String(config.primaryColor || "")) ? String(config.primaryColor) : "#a855f7",
+      secondaryColor: /^#[0-9a-f]{3,8}$/i.test(String(config.secondaryColor || "")) ? String(config.secondaryColor) : "#14d3e0",
+      bgColor: /^#[0-9a-f]{3,8}$/i.test(String(config.bgColor || "")) ? String(config.bgColor) : "#0b1322",
+      textColor: /^#[0-9a-f]{3,8}$/i.test(String(config.textColor || "")) ? String(config.textColor) : "#f8fafc",
+      startedAt: typeof config.startedAt === "string" && config.startedAt ? config.startedAt.slice(0, 40) : new Date().toISOString()
+    };
+  }
   const safeConfig = JSON.stringify(safeConfigObj);
   if (safeConfig.length > (isDonationScreen ? 7500000 : 1900000)) {
     throw new Error("Payload do widget excede o limite de 1,8 MB. Otimize suas imagens ou use URL externa.");
   }
 
   let targetId = id || null;
-  if (!targetId && (isVoicePrefs || isDynamicAd || isDonationScreen || typeClean === "qrcode")) {
+  if (!targetId && (isVoicePrefs || isDynamicAd || isDonationScreen || typeClean === "qrcode" || typeClean === "goal")) {
     const existingSingle = await db
       .prepare(`SELECT id FROM widgets WHERE user_id = ? AND widget_type = ? ORDER BY updated_at DESC LIMIT 1`)
       .bind(userId, typeClean)

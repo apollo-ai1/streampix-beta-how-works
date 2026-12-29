@@ -4353,8 +4353,33 @@ try {
                     'promoDurationSec'   => max(6, min(20, (int) ($c['promoDurationSec'] ?? 10))),
                 ];
             }
+            if ($wType === 'goal') {
+                $validSkins = ['default', 'fire', 'winter', 'water', 'nature', 'air', 'volcano', 'universe'];
+                $validStyles = ['neon', 'glass', 'pill', 'classic'];
+                $safeCfg = [
+                    'name'                => $wName,
+                    'title'               => mb_substr((string) ($c['title'] ?? 'Meta da Live'), 0, 90, 'UTF-8'),
+                    'subtitle'            => mb_substr((string) ($c['subtitle'] ?? ''), 0, 140, 'UTF-8'),
+                    'targetCents'         => max(100, min(100000000, (int) ($c['targetCents'] ?? 50000))),
+                    'initialCents'        => max(0, min(100000000, (int) ($c['initialCents'] ?? 0))),
+                    'autoSyncDonations'   => ($c['autoSyncDonations'] ?? true) !== false,
+                    'allowOverflow'       => ($c['allowOverflow'] ?? true) !== false,
+                    'showPercentage'      => ($c['showPercentage'] ?? true) !== false,
+                    'showAmounts'         => ($c['showAmounts'] ?? true) !== false,
+                    'showLastDonor'       => ($c['showLastDonor'] ?? true) !== false,
+                    'shimmer'             => ($c['shimmer'] ?? true) !== false,
+                    'celebrateOnComplete' => ($c['celebrateOnComplete'] ?? true) !== false,
+                    'skin'                => in_array($c['skin'] ?? '', $validSkins, true) ? $c['skin'] : 'default',
+                    'style'               => in_array($c['style'] ?? '', $validStyles, true) ? $c['style'] : 'neon',
+                    'primaryColor'        => preg_match('/^#[0-9a-f]{3,8}$/i', (string) ($c['primaryColor'] ?? '')) ? (string) $c['primaryColor'] : '#a855f7',
+                    'secondaryColor'      => preg_match('/^#[0-9a-f]{3,8}$/i', (string) ($c['secondaryColor'] ?? '')) ? (string) $c['secondaryColor'] : '#14d3e0',
+                    'bgColor'             => preg_match('/^#[0-9a-f]{3,8}$/i', (string) ($c['bgColor'] ?? '')) ? (string) $c['bgColor'] : '#0b1322',
+                    'textColor'           => preg_match('/^#[0-9a-f]{3,8}$/i', (string) ($c['textColor'] ?? '')) ? (string) $c['textColor'] : '#f8fafc',
+                    'startedAt'           => !empty($c['startedAt']) ? substr((string) $c['startedAt'], 0, 40) : gmdate('Y-m-d\TH:i:s.000\Z'),
+                ];
+            }
             $wid = !empty($body['id']) ? (string) $body['id'] : '';
-            if ($wid === '' && ($isVoicePrefs || $isDynamicAd || $isDonationScreen || $wType === 'qrcode')) {
+            if ($wid === '' && ($isVoicePrefs || $isDynamicAd || $isDonationScreen || $wType === 'qrcode' || $wType === 'goal')) {
                 $ev = $pdo->prepare("SELECT id FROM widgets WHERE user_id = ? AND widget_type = ? ORDER BY updated_at DESC LIMIT 1");
                 $ev->execute([$user['id'], $wType]);
                 $evRow = $ev->fetch();

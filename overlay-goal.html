@@ -256,24 +256,50 @@
         }
       }
 
+      let lastRaisedCents = 0;
+      let lastDonorObj = null;
+
       async function poll() {
         if (!ref) return;
         try {
           const res = await fetch(`/api/public/goal/${encodeURIComponent(ref)}?t=${Date.now()}`, { cache: "no-store" });
           const data = await res.json().catch(() => null);
           if (res.ok && data?.ok && data?.config) {
-            renderGoal(data.config, data.raisedCents || 0, data.lastDonor || null);
+            lastRaisedCents = data.raisedCents || 0;
+            lastDonorObj = data.lastDonor || null;
+            renderGoal(data.config, lastRaisedCents, lastDonorObj);
             return;
           }
         } catch {}
         try {
           const local = JSON.parse(localStorage.getItem("streampix-goal-widget-v1") || "null");
-          if (local) renderGoal(local, 0, null);
+          if (local) renderGoal(local, lastRaisedCents, lastDonorObj);
         } catch {}
       }
 
+      // Sincronização instantânea em abas externas do navegador (BroadcastChannel + storage)
+      try {
+        const bc = new BroadcastChannel("streampix-goal-sync");
+        bc.onmessage = (ev) => {
+          if (ev?.data?.config) {
+            renderGoal(ev.data.config, lastRaisedCents, lastDonorObj);
+          }
+          void poll();
+        };
+      } catch {}
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === "streampix-goal-widget-v1" && ev.newValue) {
+          try {
+            const nextCfg = JSON.parse(ev.newValue);
+            if (nextCfg) renderGoal(nextCfg, lastRaisedCents, lastDonorObj);
+          } catch {}
+          void poll();
+        }
+      });
+
       poll();
-      setInterval(poll, 4000);
+      setInterval(poll, 1500);
     })();
   </script>
 </body>
