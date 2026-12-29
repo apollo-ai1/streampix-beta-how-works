@@ -2155,20 +2155,44 @@
       return "image";
     }
 
-    function renderCreatorAvatar(url) {
+    function resolveCreatorChannelUrl(data) {
+      const priority = ["youtube", "twitch", "kick", "tiktok", "kwai"];
+      const plat = data?.platforms || data?.socialLinks || {};
+      for (const key of priority) {
+        const entry = plat?.[key];
+        const url = typeof entry === "string" ? entry : entry?.url;
+        if (/^https?:\/\//i.test(String(url || "").trim())) {
+          return { url: String(url).trim(), label: key === "youtube" ? "YouTube" : key };
+        }
+      }
+      if (/^https?:\/\//i.test(String(data?.channelUrl || "").trim())) {
+        return { url: String(data.channelUrl).trim(), label: "canal" };
+      }
+      if (Array.isArray(plat?.customLinks)) {
+        const first = plat.customLinks.find((l) => /^https?:\/\//i.test(String(l?.url || "")));
+        if (first) return { url: first.url, label: first.label || "canal" };
+      }
+      return null;
+    }
+
+    function renderCreatorAvatar(url, channelInfo = null) {
       const wrap = $("#creator-avatar-wrap");
       if (!wrap) return;
       const clean = String(url || "").trim();
       if (!clean) {
         wrap.innerHTML = `<img id="creator-avatar" src="/assets/profile-avatar.svg" alt="Foto do canal">`;
-        return;
-      }
-      const kind = detectMediaKind(clean);
-      if (kind === "video") {
-        wrap.innerHTML = `<video id="creator-avatar" src="${clean.replace(/"/g, "&quot;")}" autoplay loop muted playsinline></video>`;
       } else {
-        wrap.innerHTML = `<img id="creator-avatar" src="${clean.replace(/"/g, "&quot;")}" alt="Foto do canal">`;
+        const kind = detectMediaKind(clean);
+        if (kind === "video") {
+          wrap.innerHTML = `<video id="creator-avatar" src="${clean.replace(/"/g, "&quot;")}" autoplay loop muted playsinline></video>`;
+        } else {
+          wrap.innerHTML = `<img id="creator-avatar" src="${clean.replace(/"/g, "&quot;")}" alt="Foto do canal">`;
+        }
       }
+      const ch = channelInfo || resolveCreatorChannelUrl(creatorData);
+      wrap.style.cursor = ch?.url ? "pointer" : "";
+      wrap.title = ch?.url ? `Abrir canal no ${ch.label}` : "";
+      wrap.onclick = ch?.url ? () => window.open(ch.url, "_blank", "noopener,noreferrer") : null;
     }
 
     function applyCreatorBackground(url, typeHint = "") {

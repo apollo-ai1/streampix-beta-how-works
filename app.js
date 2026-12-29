@@ -7953,7 +7953,7 @@ function spDetectMediaType(url) {
   const raw = String(url || "").trim();
   if (!raw) return "";
   if (/(?:youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i.test(raw)) return "youtube";
-  if (/^data:video\//i.test(raw) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(raw)) return "video";
+  if (/^data:video\//i.test(raw) || /^blob:/i.test(raw) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(raw)) return "video";
   return "image";
 }
 
@@ -8055,20 +8055,25 @@ function spRenderProfileBanner(url) {
   if (kind === "youtube") {
     const id = (clean.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/i) || [])[1] || "";
     if (!id) return;
-    const img = document.createElement("img");
-    img.className = "sp-profile-banner-media";
-    img.crossOrigin = "anonymous";
-    img.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
-    img.alt = "Banner do perfil";
-    bannerEl.prepend(img);
+    const iframe = document.createElement("iframe");
+    iframe.className = "sp-profile-banner-media sp-profile-banner-yt";
+    iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1&mute=1&loop=1&playlist=${id}&controls=0&showinfo=0&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3`;
+    iframe.allow = "autoplay; encrypted-media";
+    iframe.setAttribute("tabindex", "-1");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.title = "Vídeo do YouTube no banner";
+    bannerEl.prepend(iframe);
     bannerEl.classList.add("has-custom-banner");
-    spApplyProfileAmbientGlow(img, false);
+    const thumb = new Image();
+    thumb.crossOrigin = "anonymous";
+    thumb.src = `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+    spApplyProfileAmbientGlow(thumb, false);
     return;
   }
   if (kind === "video") {
     const vid = document.createElement("video");
     vid.className = "sp-profile-banner-media";
-    vid.crossOrigin = "anonymous";
+    if (/^https?:\/\//i.test(clean)) vid.crossOrigin = "anonymous";
     vid.src = clean;
     vid.autoplay = true;
     vid.loop = true;
@@ -8199,13 +8204,23 @@ function spBindInteractiveDropzone({ dropzone, fileInput, urlInput, previewEl, l
   if (!dropzone) return;
   const handleFile = async (file) => {
     if (!file) return;
-    if (!/^(image|video)\//i.test(file.type)) return;
-    if (file.size > 12 * 1024 * 1024) {
-      if (labelEl) labelEl.textContent = "Arquivo acima de 12MB — cole um link direto ou YouTube.";
+    const isMediaByType = /^(image|video)\//i.test(file.type || "");
+    const isMediaByExt = /\.(png|jpe?g|webp|gif|mp4|webm|mov|ogg)$/i.test(file.name || "");
+    if (!isMediaByType && !isMediaByExt) return;
+    const isVid = /^video\//i.test(file.type || "") || /\.(mp4|webm|mov|ogg)$/i.test(file.name || "");
+    const isGif = /^image\/gif$/i.test(file.type || "") || /\.gif$/i.test(file.name || "");
+    if (file.size > (isVid ? 25 : 12) * 1024 * 1024) {
+      if (labelEl) labelEl.textContent = isVid ? "Vídeo acima de 25MB — cole um link direto ou do YouTube." : "Arquivo acima de 12MB — cole um link direto ou do YouTube.";
       return;
     }
-    if (labelEl) labelEl.textContent = "Otimizando imagem...";
-    const dataUrl = await spCompressImageFile(file, maxW, maxH, 0.84);
+    if (labelEl) labelEl.textContent = isVid ? "Carregando vídeo..." : isGif ? "Carregando GIF animado..." : "Otimizando imagem...";
+    let dataUrl = "";
+    if (isVid && file.size > 4.5 * 1024 * 1024) {
+      // Para vídeos maiores (4.5MB–25MB), usa ObjectURL para rodar instantaneamente no canvas sem travar
+      dataUrl = URL.createObjectURL(file);
+    } else {
+      dataUrl = await spCompressImageFile(file, maxW, maxH, 0.84);
+    }
     if (!dataUrl) {
       if (labelEl) labelEl.textContent = "Não foi possível ler este arquivo.";
       return;
@@ -9395,12 +9410,45 @@ ${AI_CSS_TEMPLATE}`;
     requestAnimationFrame(() => backdrop.classList.add("is-open"));
   };
 
+  const spResolveCreatorChannelUrl = () => {
+    const priority = ["youtube", "twitch", "kick", "tiktok", "kwai"];
+    for (const key of priority) {
+      const a = document.querySelector(`[data-platform-card="${key}"] .profile-platform-link`);
+      const href = a && !a.hidden ? String(a.getAttribute("href") || "").trim() : "";
+      if (/^https?:\/\//i.test(href)) return { url: href, label: key === "youtube" ? "YouTube" : key };
+    }
+    try {
+      const stored = JSON.parse(localStorage.getItem(profilePlatformStorageKey) || "{}");
+      for (const key of priority) {
+        const raw = typeof stored?.[key] === "string" ? stored[key] : stored?.[key]?.url;
+        if (/^https?:\/\//i.test(String(raw || "").trim())) {
+          return { url: String(raw).trim(), label: key === "youtube" ? "YouTube" : key };
+        }
+      }
+      if (Array.isArray(stored?.customLinks)) {
+        const firstCustom = stored.customLinks.find((l) => /^https?:\/\//i.test(String(l?.url || "")));
+        if (firstCustom) return { url: firstCustom.url, label: firstCustom.label || "canal" };
+      }
+    } catch {}
+    return null;
+  };
+
   const avatarFrame = document.querySelector("#profile-settings-content .profile-photo-frame");
   const coverEl = document.querySelector("#profile-settings-content .profile-cover");
   if (avatarFrame) {
     avatarFrame.classList.add("is-interactive-media");
-    avatarFrame.title = "Clique para visualizar, editar ou remover a foto";
+    avatarFrame.title = "Clique para abrir o canal do criador (YouTube) · Clique direito para editar foto";
     avatarFrame.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const ch = spResolveCreatorChannelUrl();
+      if (ch?.url) {
+        window.open(ch.url, "_blank", "noopener,noreferrer");
+        return;
+      }
+      openProfileIosContextMenu("avatar", avatarFrame);
+    });
+    avatarFrame.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
       e.stopPropagation();
       openProfileIosContextMenu("avatar", avatarFrame);
     });
