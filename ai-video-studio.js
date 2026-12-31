@@ -642,6 +642,13 @@
 
         <section class="sp-vstudio-workspace">
           <div class="sp-vstudio-preview-area">
+            <div class="sp-vstudio-viewport-meta">
+              <span>${escapeHtml(s.item.aspectRatio || "16:9")}</span>
+              <span>·</span>
+              <span>${escapeHtml(activeVer.modelName || "Kie.AI")}</span>
+              <span>·</span>
+              <span>${s.selectMode ? "Modo Seleção de Área IA" : "Modo Visualização"}</span>
+            </div>
             <div class="sp-vstudio-stage" id="sp-vs-stage">
               <video class="sp-vstudio-video" id="sp-vs-video" src="${escapeHtml(activeVer.url)}" playsinline loop style="filter:${computedFilter}"></video>
               <div class="sp-vstudio-overlay-layer ${s.selectMode && !s.remaking ? "" : "is-disabled"}" id="sp-vs-overlay-layer">
@@ -700,14 +707,16 @@
 
             <div class="sp-vstudio-tracks" id="sp-vs-tracks">
               <div class="sp-vstudio-track-row">
-                <div class="sp-vstudio-clip-bar" id="sp-vs-clip-bar" style="left:${s.trimStart}%;width:${Math.max(5, s.trimEnd - s.trimStart)}%;">
+                <span class="sp-vstudio-track-tag">V1</span>
+                <div class="sp-vstudio-clip-bar" id="sp-vs-clip-bar" style="left:calc(54px + ${s.trimStart * 0.92}%);width:calc(${Math.max(5, s.trimEnd - s.trimStart) * 0.92}%);">
                   <i class="fa-solid fa-film" style="margin-right:6px"></i> ${escapeHtml(activeVer.label)}
                 </div>
               </div>
               <div class="sp-vstudio-track-row">
+                <span class="sp-vstudio-track-tag" style="color:#f472b6">IA</span>
                 ${s.versions.length > 1
-                  ? s.versions.slice(1).map((v, i) => `<div class="sp-vstudio-ai-bar" style="left:${Math.min(72, i * 24)}%;width:26%;">✨ ${escapeHtml(v.label)}</div>`).join("")
-                  : `<span>Trilha de Cenas Refeitas IA · Selecione uma área no vídeo acima para refazer</span>`}
+                  ? s.versions.slice(1).map((v, i) => `<div class="sp-vstudio-ai-bar" style="left:calc(54px + ${Math.min(68, i * 22)}%);width:24%;">✨ ${escapeHtml(v.label)}</div>`).join("")
+                  : `<span>Selecione uma área no vídeo acima para gerar nova cena IA</span>`}
               </div>
               <div class="sp-vstudio-playhead" id="sp-vs-playhead" style="left:0%"></div>
             </div>
@@ -1111,6 +1120,7 @@
       imageUrl: options.imageUrl || "",
       category: "Todos",
       search: "",
+      pickerExpanded: !(options.matchedModel && !options.matchedModel.soon),
       status: options.matchedModel && !options.matchedModel.soon ? "awaiting_auth" : "choosing",
       jobs: [],
       lastSavedLibraryItem: null
@@ -1146,27 +1156,39 @@
           <span class="sp-vid-badge">${VIDEO_MODELS.length} modelos · Kie.AI</span>
         </div>
 
-        <div class="sp-vid-filter-bar">
-          <input type="text" class="sp-vid-search" id="sp-vid-search" placeholder="Filtrar modelo (Kling, Veo 3.1, Wan, Grok, PixVerse, Hailuo...)" value="${escapeHtml(state.search)}" />
-          <div class="sp-vid-cats">
-            ${CATEGORIES.map((c) => `<button type="button" class="sp-vid-cat-btn ${state.category === c ? "is-active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
+        ${state.selectedModel && !state.pickerExpanded ? `
+          <div class="sp-vid-selected-bar">
+            <div>
+              <strong>${escapeHtml(state.selectedModel.name)}</strong>
+              <small>${escapeHtml(state.selectedModel.price)}</small>
+            </div>
+            <button type="button" class="sp-vid-btn" id="sp-vid-change-model" style="height:28px;font-size:11px;padding:0 10px;">
+              <i class="fa-solid fa-sliders"></i><span>Trocar modelo</span>
+            </button>
           </div>
-        </div>
+        ` : `
+          <div class="sp-vid-filter-bar">
+            <input type="text" class="sp-vid-search" id="sp-vid-search" placeholder="Filtrar modelo (Kling, Veo 3.1, Wan, Grok, PixVerse, Hailuo...)" value="${escapeHtml(state.search)}" />
+            <div class="sp-vid-cats">
+              ${CATEGORIES.map((c) => `<button type="button" class="sp-vid-cat-btn ${state.category === c ? "is-active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
+            </div>
+          </div>
 
-        <div class="sp-vid-models-grid">
-          ${filteredModels.map((m) => {
-            const selected = state.selectedModel?.id === m.id;
-            return `
-              <button type="button" class="sp-vid-model-item ${selected ? "is-selected" : ""} ${m.soon ? "is-soon" : ""}" data-model-id="${escapeHtml(m.id)}" ${m.soon ? "disabled" : ""}>
-                <div class="sp-vid-model-top">
-                  <span class="sp-vid-model-name">${escapeHtml(m.name)}</span>
-                  ${m.recommended ? `<span class="sp-vid-model-rec">Sugerido</span>` : ""}
-                </div>
-                <span class="sp-vid-model-price">${escapeHtml(m.price)}</span>
-              </button>
-            `;
-          }).join("")}
-        </div>
+          <div class="sp-vid-models-grid">
+            ${filteredModels.map((m) => {
+              const selected = state.selectedModel?.id === m.id;
+              return `
+                <button type="button" class="sp-vid-model-item ${selected ? "is-selected" : ""} ${m.soon ? "is-soon" : ""}" data-model-id="${escapeHtml(m.id)}" ${m.soon ? "disabled" : ""}>
+                  <div class="sp-vid-model-top">
+                    <span class="sp-vid-model-name">${escapeHtml(m.name)}</span>
+                    ${m.recommended ? `<span class="sp-vid-model-rec">Sugerido</span>` : ""}
+                  </div>
+                  <span class="sp-vid-model-price">${escapeHtml(m.price)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        `}
 
         <div class="sp-vid-ai-plan">
           <div class="sp-vid-ai-plan-head">
@@ -1229,11 +1251,17 @@
         });
       });
 
+      card.querySelector("#sp-vid-change-model")?.addEventListener("click", () => {
+        state.pickerExpanded = true;
+        render();
+      });
+
       card.querySelectorAll(".sp-vid-model-item").forEach((btn) => {
         btn.addEventListener("click", () => {
           const found = VIDEO_MODELS.find((m) => m.id === btn.dataset.modelId);
           if (!found || found.soon) return;
           state.selectedModel = found;
+          state.pickerExpanded = false;
           normalizeConfigForModel(state, found);
           state.prompt = craftOptimizedPrompt(state.rawIdea, state);
           state.status = "awaiting_auth";
