@@ -1407,8 +1407,9 @@ function spAiOpenPasswordGate({
   }
 
   function openAiActionPage() {
-    // AI Action / Perssona AI desativado nesta versão
-    return;
+    // Botão migrado de AI Action -> Biblioteca (pastas por chat + Studio)
+    const activeChat = typeof getActiveMobileChat === "function" ? getActiveMobileChat() : null;
+    window.StreamPixLibrary?.open?.(activeChat?.id || null);
   }
 
   document.querySelector("#mobile-chat-ai-action-btn")?.addEventListener("click", () => openAiActionPage());
@@ -5438,8 +5439,8 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
       resizeMobileChatInput();
 
       const introMsg = videoIntent.matchedModel
-        ? `Criei o molde de geração de vídeo abaixo já pré-configurado com **${videoIntent.matchedModel.name}** (${videoIntent.aspectRatio}, ${videoIntent.duration}s). Você pode ajustar qualquer detalhe ou confirmar sua autorização para eu gerar:`
-        : `Perfeito! Criei o molde de geração de vídeo abaixo com as melhores configurações iniciais (${videoIntent.aspectRatio}, ${videoIntent.duration}s). **Primeiro, escolha qual modelo de IA você quer usar** na lista abaixo — depois eu peço sua autorização final para iniciar:`;
+        ? `Perfeito! Já defini automaticamente as melhores configurações para **${videoIntent.matchedModel.name}** (${videoIntent.aspectRatio}, ${videoIntent.duration}s) e escrevi o prompt cinematográfico otimizado abaixo. É só autorizar quando estiver pronto — ou me diga aqui no chat se quiser mudar algo:`
+        : `Perfeito! Já preparei as melhores configurações automáticas (${videoIntent.aspectRatio}, ${videoIntent.duration}s) e o prompt cinematográfico para o modelo. **Primeiro, escolha qual modelo de IA você prefere** na lista abaixo — depois eu peço sua autorização final:`;
 
       const row = appendMobileChatMessage("assistant", introMsg);
       const body = row.querySelector(".mobile-chat-message-body");
@@ -5448,6 +5449,7 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
         const holder = document.createElement("div");
         window.StreamPixAiVideo.mountCard(holder, {
           chatId: activeChatId,
+          chatTitle: curChat?.title || text.slice(0, 42) || "Chat de Vídeo",
           ...videoIntent,
           imageUrl: attachedImg,
           onAssistantMessage: (msg) => {

@@ -1,10 +1,12 @@
 // ============================================================================
-// StreamPix — AI Video Studio no Chat (34 Modelos Kie.AI + Autorização + Fallback)
+// StreamPix — AI Video Conversational Flow + Biblioteca (Pastas/Chat) + Video Studio
 // ============================================================================
 (function () {
   "use strict";
 
-  // Catálogo oficial com todos os 34 modelos e preços exatos
+  const LIBRARY_KEY = "streampix-ai-library-v1";
+
+  // Catálogo completo (34 modelos Kie.AI com preços exatos)
   const VIDEO_MODELS = [
     { id: "kling-4-5-preview", name: "Kling 4.5 Preview", price: "US$ 0,059/s", category: "Kling", provider: "market", slugs: ["kling-4.5/text-to-video", "kling/v4-5-text-to-video", "kling-3.0/video"] },
     { id: "happywan", name: "HappyWan", price: "US$ 0,31 / 1M tokens*", category: "Wan", provider: "market", slugs: ["happywan/text-to-video", "wan/2-6-text-to-video"] },
@@ -43,10 +45,7 @@
   ];
 
   const CATEGORIES = ["Todos", "Kling", "Wan", "Veo & Gemini", "PixVerse", "Hailuo", "Outros"];
-
-  // Auto-autorização por chatId ("Sim e não perguntar neste chat novamente")
   const autoApprovedChats = new Set();
-  // Último molde ativo por chatId para a IA poder ajustar via conversa ou tratar recusa
   const activeDraftByChat = new Map();
 
   function escapeHtml(str) {
@@ -57,11 +56,660 @@
       .replace(/"/g, "&quot;");
   }
 
+  // ==========================================================================
+  // 1. BIBLIOTECA PERSISTENTE (Cada Chat tem sua Pasta)
+  // ==========================================================================
+  function loadLibrary() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(LIBRARY_KEY) || "null");
+      if (raw && Array.isArray(raw.items)) return raw;
+    } catch {}
+    return { folders: {}, items: [] };
+  }
+
+  function saveLibrary(lib) {
+    try {
+      localStorage.setItem(LIBRARY_KEY, JSON.stringify(lib));
+    } catch {}
+  }
+
+  function addLibraryItem({
+    id,
+    chatId = "geral",
+    chatTitle = "Chat Principal",
+    type = "video", // video | image
+    title = "Mídia gerada por IA",
+    url = "",
+    modelName = "",
+    prompt = "",
+    aspectRatio = "16:9",
+    duration = 5,
+    studioState = null
+  }) {
+    if (!url) return null;
+    const lib = loadLibrary();
+    const fid = String(chatId || "geral");
+    if (!lib.folders[fid]) {
+      lib.folders[fid] = {
+        id: fid,
+        title: String(chatTitle || "Chat sem título").slice(0, 48),
+        createdAt: new Date().toISOString()
+      };
+    } else if (chatTitle && chatTitle !== "Chat Principal") {
+      lib.folders[fid].title = String(chatTitle).slice(0, 48);
+    }
+
+    const itemId = id || `lib_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+    const existingIdx = lib.items.findIndex((x) => x.id === itemId);
+    const entry = {
+      id: itemId,
+      chatId: fid,
+      chatTitle: lib.folders[fid].title,
+      type,
+      title: String(title || "Mídia IA").slice(0, 90),
+      url,
+      modelName,
+      prompt,
+      aspectRatio,
+      duration,
+      studioState: studioState || (existingIdx >= 0 ? lib.items[existingIdx].studioState : null),
+      updatedAt: new Date().toISOString()
+    };
+
+    if (existingIdx >= 0) lib.items[existingIdx] = entry;
+    else lib.items.unshift(entry);
+    saveLibrary(lib);
+    return entry;
+  }
+
+  function updateLibraryStudioState(itemId, studioState) {
+    const lib = loadLibrary();
+    const item = lib.items.find((x) => x.id === itemId);
+    if (!item) return null;
+    item.studioState = studioState;
+    item.updatedAt = new Date().toISOString();
+    saveLibrary(lib);
+    return item;
+  }
+
+  function deleteLibraryItem(itemId) {
+    const lib = loadLibrary();
+    lib.items = lib.items.filter((x) => x.id !== itemId);
+    saveLibrary(lib);
+  }
+
+  // UI da Biblioteca (Modal com Pastas por Chat)
+  let libraryOverlay = null;
+  let selectedFolderId = "__all__";
+
+  function openLibraryModal(focusChatId = null) {
+    if (!libraryOverlay) {
+      libraryOverlay = document.createElement("div");
+      libraryOverlay.id = "sp-lib-overlay";
+      libraryOverlay.className = "sp-lib-overlay";
+      libraryOverlay.setAttribute("role", "dialog");
+      libraryOverlay.setAttribute("aria-modal", "true");
+      libraryOverlay.setAttribute("aria-label", "Biblioteca StreamPix");
+      libraryOverlay.hidden = true;
+      document.body.appendChild(libraryOverlay);
+      libraryOverlay.addEventListener("click", (ev) => {
+        if (ev.target === libraryOverlay) closeLibraryModal();
+      });
+    }
+    if (focusChatId) selectedFolderId = String(focusChatId);
+    renderLibraryModal();
+    libraryOverlay.hidden = false;
+  }
+
+  function closeLibraryModal() {
+    if (libraryOverlay) libraryOverlay.hidden = true;
+  }
+
+  function renderLibraryModal() {
+    if (!libraryOverlay) return;
+    const lib = loadLibrary();
+    const folderList = Object.values(lib.folders || {});
+    const filtered = selectedFolderId === "__all__"
+      ? lib.items
+      : lib.items.filter((it) => it.chatId === selectedFolderId);
+
+    libraryOverlay.innerHTML = `
+      <div class="sp-lib-modal">
+        <header class="sp-lib-header">
+          <div class="sp-lib-header-left">
+            <span class="sp-vid-icon"><i class="fa-solid fa-photo-film" aria-hidden="true"></i></span>
+            <div>
+              <h3>Biblioteca</h3>
+              <small>Tudo que a IA gera fica salvo aqui automaticamente — organizado por pasta de cada chat.</small>
+            </div>
+          </div>
+          <button type="button" class="sp-vid-btn" id="sp-lib-close">
+            <i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Fechar</span>
+          </button>
+        </header>
+
+        <div class="sp-lib-body">
+          <aside class="sp-lib-folders">
+            <span class="sp-lib-folder-label">Pastas dos Chats</span>
+            <button type="button" class="sp-lib-folder-btn ${selectedFolderId === "__all__" ? "is-active" : ""}" data-folder="__all__">
+              <span class="sp-lib-folder-name"><i class="fa-solid fa-layer-group"></i> Todas as mídias</span>
+              <span class="sp-lib-folder-count">${lib.items.length}</span>
+            </button>
+            ${folderList.map((f) => {
+              const count = lib.items.filter((x) => x.chatId === f.id).length;
+              return `
+                <button type="button" class="sp-lib-folder-btn ${selectedFolderId === f.id ? "is-active" : ""}" data-folder="${escapeHtml(f.id)}">
+                  <span class="sp-lib-folder-name"><i class="fa-solid fa-folder"></i> ${escapeHtml(f.title)}</span>
+                  <span class="sp-lib-folder-count">${count}</span>
+                </button>
+              `;
+            }).join("")}
+          </aside>
+
+          <section class="sp-lib-content">
+            ${filtered.length ? `
+              <div class="sp-lib-grid">
+                ${filtered.map((it) => `
+                  <article class="sp-lib-item">
+                    <div class="sp-lib-thumb">
+                      ${it.type === "video"
+                        ? `<video src="${escapeHtml(it.url)}" muted playsinline preload="metadata"></video>`
+                        : `<img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.title)}" loading="lazy" />`}
+                      <span class="sp-lib-type-pill">${it.type === "video" ? (it.studioState ? "Studio Vídeo" : "Vídeo") : "Imagem"}</span>
+                    </div>
+                    <div class="sp-lib-item-info">
+                      <strong>${escapeHtml(it.title)}</strong>
+                      <small>${escapeHtml(it.modelName || "StreamPix IA")} · ${escapeHtml(it.chatTitle || "Chat")}</small>
+                      <div class="sp-lib-item-actions">
+                        ${it.type === "video" ? `
+                          <button type="button" class="sp-vid-btn is-magic" data-open-studio="${escapeHtml(it.id)}">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Studio</span>
+                          </button>
+                        ` : ""}
+                        <a class="sp-vid-btn" href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer" download>
+                          <i class="fa-solid fa-download"></i>
+                        </a>
+                        <button type="button" class="sp-vid-btn is-deny" data-del-lib="${escapeHtml(it.id)}" title="Excluir">
+                          <i class="fa-solid fa-trash"></i>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
+                `).join("")}
+              </div>
+            ` : `
+              <div class="sp-lib-empty">
+                <i class="fa-solid fa-folder-open"></i>
+                <strong>Esta pasta ainda está vazia</strong>
+                <span>Peça à IA no chat para gerar um vídeo ou imagem — tudo aparecerá organizado aqui automaticamente.</span>
+              </div>
+            `}
+          </section>
+        </div>
+      </div>
+    `;
+
+    libraryOverlay.querySelector("#sp-lib-close")?.addEventListener("click", closeLibraryModal);
+    libraryOverlay.querySelectorAll("[data-folder]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedFolderId = btn.dataset.folder || "__all__";
+        renderLibraryModal();
+      });
+    });
+    libraryOverlay.querySelectorAll("[data-open-studio]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = loadLibrary().items.find((x) => x.id === btn.dataset.openStudio);
+        if (item) {
+          closeLibraryModal();
+          openVideoStudio(item);
+        }
+      });
+    });
+    libraryOverlay.querySelectorAll("[data-del-lib]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        deleteLibraryItem(btn.dataset.delLib);
+        renderLibraryModal();
+      });
+    });
+  }
+
+  // ==========================================================================
+  // 2. MODO STUDIO DE VÍDEO (Aurora Premium + Seleção de Área IA + Timeline)
+  // ==========================================================================
+  const STUDIO_FILTERS = [
+    { id: "none", label: "Original", css: "none" },
+    { id: "cinema", label: "Cinema Pro", css: "contrast(1.14) saturate(1.22) hue-rotate(-6deg)" },
+    { id: "aurora", label: "Aurora Neon", css: "contrast(1.16) saturate(1.42) brightness(1.04)" },
+    { id: "warm", label: "Golden Hour", css: "sepia(0.24) saturate(1.32) contrast(1.08)" },
+    { id: "cyber", label: "Cyberpunk", css: "contrast(1.24) saturate(1.55) hue-rotate(14deg)" },
+    { id: "noir", label: "Noir", css: "grayscale(1) contrast(1.35)" }
+  ];
+
+  let studioOverlay = null;
+  let studioSession = null;
+
+  function openVideoStudio(item) {
+    if (!item || !item.url) return;
+    const saved = item.studioState || {};
+    studioSession = {
+      item,
+      filter: saved.filter || "none",
+      brightness: saved.brightness ?? 100,
+      contrast: saved.contrast ?? 100,
+      speed: saved.speed ?? 1,
+      trimStart: saved.trimStart ?? 0,
+      trimEnd: saved.trimEnd ?? 100,
+      overlayText: saved.overlayText || "",
+      aiRegions: Array.isArray(saved.aiRegions) ? [...saved.aiRegions] : [],
+      selectMode: true,
+      pendingRect: null,
+      isPlaying: false,
+      duration: item.duration || 5,
+      currentTime: 0
+    };
+
+    if (!studioOverlay) {
+      studioOverlay = document.createElement("div");
+      studioOverlay.id = "sp-vstudio-overlay";
+      studioOverlay.className = "sp-vstudio-overlay";
+      studioOverlay.setAttribute("role", "dialog");
+      studioOverlay.setAttribute("aria-modal", "true");
+      studioOverlay.setAttribute("aria-label", "StreamPix Video Studio");
+      document.body.appendChild(studioOverlay);
+    }
+
+    studioOverlay.hidden = false;
+    renderStudioDom();
+  }
+
+  function persistStudioNow() {
+    if (!studioSession) return;
+    const payload = {
+      filter: studioSession.filter,
+      brightness: studioSession.brightness,
+      contrast: studioSession.contrast,
+      speed: studioSession.speed,
+      trimStart: studioSession.trimStart,
+      trimEnd: studioSession.trimEnd,
+      overlayText: studioSession.overlayText,
+      aiRegions: studioSession.aiRegions
+    };
+    updateLibraryStudioState(studioSession.item.id, payload);
+    const pill = studioOverlay?.querySelector("#sp-vs-save-pill");
+    if (pill) {
+      pill.textContent = "Salvo na Biblioteca ✓";
+    }
+  }
+
+  function closeVideoStudio() {
+    persistStudioNow();
+    const v = studioOverlay?.querySelector("#sp-vs-video");
+    try { v?.pause?.(); } catch {}
+    if (studioOverlay) studioOverlay.hidden = true;
+  }
+
+  function formatSec(s) {
+    const n = Math.max(0, Number(s) || 0);
+    const mm = String(Math.floor(n / 60)).padStart(2, "0");
+    const ss = String(Math.floor(n % 60)).padStart(2, "0");
+    const ds = Math.floor((n % 1) * 10);
+    return `${mm}:${ss}.${ds}`;
+  }
+
+  function renderStudioDom() {
+    if (!studioOverlay || !studioSession) return;
+    const s = studioSession;
+    const fObj = STUDIO_FILTERS.find((f) => f.id === s.filter) || STUDIO_FILTERS[0];
+    const computedFilter = `${fObj.css === "none" ? "" : fObj.css} brightness(${s.brightness}%) contrast(${s.contrast}%)`.trim();
+
+    studioOverlay.innerHTML = `
+      <header class="sp-vstudio-topbar">
+        <div class="sp-vstudio-brand">
+          <span class="sp-vstudio-brand-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+          <div>
+            <strong>StreamPix Studio · ${escapeHtml(s.item.title)}</strong>
+          </div>
+          <span class="sp-vstudio-save-pill" id="sp-vs-save-pill">Auto-save ativo</span>
+        </div>
+        <div class="sp-vstudio-top-actions">
+          <button type="button" class="sp-vid-btn" id="sp-vs-open-lib">
+            <i class="fa-solid fa-folder-open"></i><span>Biblioteca</span>
+          </button>
+          <a class="sp-vid-btn is-magic" href="${escapeHtml(s.item.url)}" target="_blank" rel="noopener noreferrer" download>
+            <i class="fa-solid fa-download"></i><span>Exportar Vídeo</span>
+          </a>
+          <button type="button" class="sp-vid-btn is-deny" id="sp-vs-close">
+            <i class="fa-solid fa-xmark"></i><span>Fechar Studio</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="sp-vstudio-main">
+        <aside class="sp-vstudio-sidebar">
+          <div class="sp-vstudio-section">
+            <h5><i class="fa-solid fa-object-group"></i> Selecionar Área + IA</h5>
+            <p>Clique e arraste sobre qualquer parte do vídeo ao lado para marcar uma região e pedir à IA para adicionar algo ali.</p>
+            <button type="button" class="sp-vid-btn ${s.selectMode ? "is-magic" : ""}" id="sp-vs-toggle-select">
+              <i class="fa-solid fa-crosshairs"></i><span>${s.selectMode ? "Seleção de área ativa" : "Ativar seleção de área"}</span>
+            </button>
+            <div class="sp-vstudio-layers-list" id="sp-vs-regions-list">
+              ${s.aiRegions.map((rg, idx) => `
+                <div class="sp-vstudio-layer-pill">
+                  <span><i class="fa-solid fa-sparkles" style="color:#7ef9ff"></i> ${escapeHtml(rg.prompt)}</span>
+                  <button type="button" data-del-region="${idx}" title="Remover"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="sp-vstudio-section">
+            <h5><i class="fa-solid fa-palette"></i> Cor & Atmosfera</h5>
+            <div class="sp-vstudio-filter-grid">
+              ${STUDIO_FILTERS.map((f) => `<button type="button" class="sp-vstudio-chip ${s.filter === f.id ? "is-active" : ""}" data-vs-filter="${f.id}">${f.label}</button>`).join("")}
+            </div>
+            <div class="sp-vstudio-range-row">
+              <span>Brilho <b id="sp-vs-bri-val">${s.brightness}%</b></span>
+              <input type="range" id="sp-vs-bri" min="60" max="150" value="${s.brightness}" />
+            </div>
+            <div class="sp-vstudio-range-row">
+              <span>Contraste <b id="sp-vs-con-val">${s.contrast}%</b></span>
+              <input type="range" id="sp-vs-con" min="60" max="160" value="${s.contrast}" />
+            </div>
+          </div>
+
+          <div class="sp-vstudio-section">
+            <h5><i class="fa-solid fa-font"></i> Texto & Legenda</h5>
+            <input type="text" class="sp-vstudio-input" id="sp-vs-text" placeholder="Digite um título ou legenda no vídeo..." value="${escapeHtml(s.overlayText)}" />
+          </div>
+
+          <div class="sp-vstudio-section">
+            <h5><i class="fa-solid fa-scissors"></i> Corte & Velocidade</h5>
+            <div class="sp-vstudio-range-row">
+              <span>Velocidade <b id="sp-vs-spd-val">${s.speed}x</b></span>
+              <input type="range" id="sp-vs-spd" min="0.5" max="2" step="0.25" value="${s.speed}" />
+            </div>
+            <div class="sp-vstudio-range-row">
+              <span>Início do corte <b id="sp-vs-in-val">${s.trimStart}%</b></span>
+              <input type="range" id="sp-vs-in" min="0" max="85" value="${s.trimStart}" />
+            </div>
+            <div class="sp-vstudio-range-row">
+              <span>Fim do corte <b id="sp-vs-out-val">${s.trimEnd}%</b></span>
+              <input type="range" id="sp-vs-out" min="15" max="100" value="${s.trimEnd}" />
+            </div>
+          </div>
+        </aside>
+
+        <section class="sp-vstudio-workspace">
+          <div class="sp-vstudio-preview-area">
+            <div class="sp-vstudio-stage" id="sp-vs-stage">
+              <video class="sp-vstudio-video" id="sp-vs-video" src="${escapeHtml(s.item.url)}" playsinline loop style="filter:${computedFilter}"></video>
+              <div class="sp-vstudio-overlay-layer ${s.selectMode ? "" : "is-disabled"}" id="sp-vs-overlay-layer">
+                ${s.aiRegions.map((rg) => `
+                  <div class="sp-vstudio-ai-region-item" style="left:${rg.x}%;top:${rg.y}%;width:${rg.w}%;height:${rg.h}%">
+                    <span>✨ ${escapeHtml(rg.prompt)}</span>
+                  </div>
+                `).join("")}
+                <div class="sp-vstudio-region-box" id="sp-vs-drag-box" hidden></div>
+              </div>
+              <div class="sp-vstudio-text-overlay" id="sp-vs-text-preview" ${s.overlayText ? "" : "hidden"}>${escapeHtml(s.overlayText)}</div>
+            </div>
+
+            <div class="sp-vstudio-area-prompt" id="sp-vs-area-prompt" hidden>
+              <input type="text" class="sp-vstudio-input" id="sp-vs-area-input" placeholder="O que a IA deve adicionar nesta área? (ex: brilho neon, dragão, logo 3D...)" />
+              <button type="button" class="sp-vid-btn is-magic" id="sp-vs-area-apply">
+                <i class="fa-solid fa-sparkles"></i><span>Aplicar IA</span>
+              </button>
+              <button type="button" class="sp-vid-btn" id="sp-vs-area-cancel">Cancelar</button>
+            </div>
+          </div>
+
+          <footer class="sp-vstudio-timeline">
+            <div class="sp-vstudio-tl-controls">
+              <div class="sp-vstudio-tl-left">
+                <button type="button" class="sp-vid-btn is-yes" id="sp-vs-play">
+                  <i class="fa-solid fa-play"></i><span>Reproduzir</span>
+                </button>
+                <span class="sp-vstudio-timecode" id="sp-vs-timecode">00:00.0 / ${formatSec(s.duration)}</span>
+              </div>
+              <small style="color:rgba(206,222,248,0.65);font-size:11.5px;">Clique na timeline para navegar · Tudo é salvo ao fechar o Studio</small>
+            </div>
+
+            <div class="sp-vstudio-tracks" id="sp-vs-tracks">
+              <div class="sp-vstudio-track-row">
+                <div class="sp-vstudio-clip-bar" id="sp-vs-clip-bar" style="left:${s.trimStart}%;width:${Math.max(5, s.trimEnd - s.trimStart)}%;">
+                  <i class="fa-solid fa-film" style="margin-right:6px"></i> ${escapeHtml(s.item.title)}
+                </div>
+              </div>
+              <div class="sp-vstudio-track-row">
+                ${s.aiRegions.length ? s.aiRegions.map((rg, i) => `
+                  <div class="sp-vstudio-ai-bar" style="left:${Math.min(75, i * 18)}%;width:24%;">✨ ${escapeHtml(rg.prompt)}</div>
+                `).join("") : `<span>Trilha de Adições IA · Selecione uma área no vídeo acima</span>`}
+              </div>
+              <div class="sp-vstudio-playhead" id="sp-vs-playhead" style="left:0%"></div>
+            </div>
+          </footer>
+        </section>
+      </div>
+    `;
+
+    wireStudioEvents();
+  }
+
+  function wireStudioEvents() {
+    const s = studioSession;
+    const video = studioOverlay.querySelector("#sp-vs-video");
+    const playBtn = studioOverlay.querySelector("#sp-vs-play");
+    const timecode = studioOverlay.querySelector("#sp-vs-timecode");
+    const playhead = studioOverlay.querySelector("#sp-vs-playhead");
+    const tracks = studioOverlay.querySelector("#sp-vs-tracks");
+    const layer = studioOverlay.querySelector("#sp-vs-overlay-layer");
+    const dragBox = studioOverlay.querySelector("#sp-vs-drag-box");
+    const areaPromptBox = studioOverlay.querySelector("#sp-vs-area-prompt");
+    const areaInput = studioOverlay.querySelector("#sp-vs-area-input");
+
+    if (video) {
+      video.playbackRate = s.speed;
+      video.addEventListener("loadedmetadata", () => {
+        if (video.duration && isFinite(video.duration)) s.duration = video.duration;
+        if (timecode) timecode.textContent = `${formatSec(video.currentTime)} / ${formatSec(s.duration)}`;
+      });
+      video.addEventListener("timeupdate", () => {
+        const dur = Math.max(0.1, s.duration || video.duration || 5);
+        const startSec = (s.trimStart / 100) * dur;
+        const endSec = (s.trimEnd / 100) * dur;
+        if (video.currentTime < startSec) video.currentTime = startSec;
+        if (video.currentTime > endSec) video.currentTime = startSec;
+        const pct = Math.min(100, Math.max(0, (video.currentTime / dur) * 100));
+        if (playhead) playhead.style.left = `${pct}%`;
+        if (timecode) timecode.textContent = `${formatSec(video.currentTime)} / ${formatSec(dur)}`;
+      });
+    }
+
+    studioOverlay.querySelector("#sp-vs-close")?.addEventListener("click", closeVideoStudio);
+    studioOverlay.querySelector("#sp-vs-open-lib")?.addEventListener("click", () => {
+      closeVideoStudio();
+      openLibraryModal(s.item.chatId);
+    });
+
+    playBtn?.addEventListener("click", () => {
+      if (!video) return;
+      if (video.paused) {
+        video.play().catch(() => {});
+        playBtn.innerHTML = `<i class="fa-solid fa-pause"></i><span>Pausar</span>`;
+      } else {
+        video.pause();
+        playBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>Reproduzir</span>`;
+      }
+    });
+
+    tracks?.addEventListener("click", (ev) => {
+      if (!video) return;
+      const rect = tracks.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+      const dur = Math.max(0.1, s.duration || video.duration || 5);
+      video.currentTime = pct * dur;
+    });
+
+    const applyVisuals = () => {
+      const fObj = STUDIO_FILTERS.find((f) => f.id === s.filter) || STUDIO_FILTERS[0];
+      const css = `${fObj.css === "none" ? "" : fObj.css} brightness(${s.brightness}%) contrast(${s.contrast}%)`.trim();
+      if (video) video.style.filter = css;
+      persistStudioNow();
+    };
+
+    studioOverlay.querySelectorAll("[data-vs-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        s.filter = btn.dataset.vsFilter || "none";
+        studioOverlay.querySelectorAll("[data-vs-filter]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        applyVisuals();
+      });
+    });
+
+    studioOverlay.querySelector("#sp-vs-bri")?.addEventListener("input", (ev) => {
+      s.brightness = Number(ev.target.value) || 100;
+      const el = studioOverlay.querySelector("#sp-vs-bri-val");
+      if (el) el.textContent = `${s.brightness}%`;
+      applyVisuals();
+    });
+    studioOverlay.querySelector("#sp-vs-con")?.addEventListener("input", (ev) => {
+      s.contrast = Number(ev.target.value) || 100;
+      const el = studioOverlay.querySelector("#sp-vs-con-val");
+      if (el) el.textContent = `${s.contrast}%`;
+      applyVisuals();
+    });
+    studioOverlay.querySelector("#sp-vs-spd")?.addEventListener("input", (ev) => {
+      s.speed = Number(ev.target.value) || 1;
+      if (video) video.playbackRate = s.speed;
+      const el = studioOverlay.querySelector("#sp-vs-spd-val");
+      if (el) el.textContent = `${s.speed}x`;
+      persistStudioNow();
+    });
+    studioOverlay.querySelector("#sp-vs-in")?.addEventListener("input", (ev) => {
+      s.trimStart = Math.min(s.trimEnd - 10, Number(ev.target.value) || 0);
+      const el = studioOverlay.querySelector("#sp-vs-in-val");
+      if (el) el.textContent = `${s.trimStart}%`;
+      const bar = studioOverlay.querySelector("#sp-vs-clip-bar");
+      if (bar) { bar.style.left = `${s.trimStart}%`; bar.style.width = `${Math.max(5, s.trimEnd - s.trimStart)}%`; }
+      persistStudioNow();
+    });
+    studioOverlay.querySelector("#sp-vs-out")?.addEventListener("input", (ev) => {
+      s.trimEnd = Math.max(s.trimStart + 10, Number(ev.target.value) || 100);
+      const el = studioOverlay.querySelector("#sp-vs-out-val");
+      if (el) el.textContent = `${s.trimEnd}%`;
+      const bar = studioOverlay.querySelector("#sp-vs-clip-bar");
+      if (bar) { bar.style.left = `${s.trimStart}%`; bar.style.width = `${Math.max(5, s.trimEnd - s.trimStart)}%`; }
+      persistStudioNow();
+    });
+    studioOverlay.querySelector("#sp-vs-text")?.addEventListener("input", (ev) => {
+      s.overlayText = ev.target.value || "";
+      const preview = studioOverlay.querySelector("#sp-vs-text-preview");
+      if (preview) {
+        preview.textContent = s.overlayText;
+        preview.hidden = !s.overlayText.trim();
+      }
+      persistStudioNow();
+    });
+
+    studioOverlay.querySelector("#sp-vs-toggle-select")?.addEventListener("click", () => {
+      s.selectMode = !s.selectMode;
+      renderStudioDom();
+    });
+
+    studioOverlay.querySelectorAll("[data-del-region]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.delRegion);
+        if (!Number.isNaN(idx)) {
+          s.aiRegions.splice(idx, 1);
+          persistStudioNow();
+          renderStudioDom();
+        }
+      });
+    });
+
+    // Arrastar para selecionar área do vídeo e pedir à IA para adicionar algo
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    layer?.addEventListener("pointerdown", (ev) => {
+      if (!s.selectMode) return;
+      const rect = layer.getBoundingClientRect();
+      dragging = true;
+      startX = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100;
+      startY = ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 100;
+      s.pendingRect = { x: startX, y: startY, w: 0, h: 0 };
+      if (dragBox) {
+        dragBox.hidden = false;
+        dragBox.style.left = `${startX}%`;
+        dragBox.style.top = `${startY}%`;
+        dragBox.style.width = "0%";
+        dragBox.style.height = "0%";
+      }
+    });
+
+    layer?.addEventListener("pointermove", (ev) => {
+      if (!dragging || !dragBox) return;
+      const rect = layer.getBoundingClientRect();
+      const curX = Math.max(0, Math.min(100, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100));
+      const curY = Math.max(0, Math.min(100, ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 100));
+      const x = Math.min(startX, curX);
+      const y = Math.min(startY, curY);
+      const w = Math.abs(curX - startX);
+      const h = Math.abs(curY - startY);
+      s.pendingRect = { x, y, w, h };
+      dragBox.style.left = `${x}%`;
+      dragBox.style.top = `${y}%`;
+      dragBox.style.width = `${w}%`;
+      dragBox.style.height = `${h}%`;
+    });
+
+    const finishDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (s.pendingRect && s.pendingRect.w > 4 && s.pendingRect.h > 4) {
+        if (areaPromptBox) areaPromptBox.hidden = false;
+        areaInput?.focus();
+      } else if (dragBox) {
+        dragBox.hidden = true;
+      }
+    };
+    window.addEventListener("pointerup", finishDrag, { once: false });
+
+    studioOverlay.querySelector("#sp-vs-area-cancel")?.addEventListener("click", () => {
+      s.pendingRect = null;
+      if (dragBox) dragBox.hidden = true;
+      if (areaPromptBox) areaPromptBox.hidden = true;
+    });
+
+    const applyAreaAi = () => {
+      const txt = String(areaInput?.value || "").trim();
+      if (!txt || !s.pendingRect) return;
+      s.aiRegions.push({ ...s.pendingRect, prompt: txt });
+      s.pendingRect = null;
+      if (areaInput) areaInput.value = "";
+      if (areaPromptBox) areaPromptBox.hidden = true;
+      persistStudioNow();
+      renderStudioDom();
+    };
+    studioOverlay.querySelector("#sp-vs-area-apply")?.addEventListener("click", applyAreaAi);
+    areaInput?.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); applyAreaAi(); }
+    });
+  }
+
+  // ==========================================================================
+  // 3. FLUXO 100% CONVERSACIONAL DE VÍDEO NO CHAT (IA configura tudo + gera prompt final)
+  // ==========================================================================
+  function craftOptimizedPrompt(rawIdea, { aspectRatio, duration, styleHint = "" }) {
+    const clean = String(rawIdea || "").trim();
+    const orientation = aspectRatio === "9:16" ? "vertical 9:16 cinematic framing" : aspectRatio === "1:1" ? "balanced 1:1 framing" : "widescreen 16:9 cinematic framing";
+    const style = styleHint || "ultra-detailed photorealistic cinematography, smooth camera motion, volumetric lighting, rich color grading, crisp textures";
+    return `${clean}. Shot in ${orientation}, ${duration}s fluid sequence, ${style}.`;
+  }
+
   function detectVideoIntent(text) {
     const raw = String(text || "").trim();
     if (!raw) return null;
     const t = raw.toLowerCase();
-    // Evita conflito com downloader de YouTube
     if (/youtube\.com|youtu\.be|baixar\s+v[ií]deo|download\s+de\s+v[ií]deo/i.test(t)) return null;
 
     const wantsVideo =
@@ -70,7 +718,6 @@
 
     if (!wantsVideo) return null;
 
-    // Extrai configurações inteligentes automaticamente da fala do usuário
     let count = 1;
     const countMatch = t.match(/\b([1-4])\s*(?:v[ií]deos?|varia[çc][õo]es|op[çc][õo]es|vers[õo]es)\b/i);
     if (countMatch) count = Math.max(1, Math.min(4, Number(countMatch[1]) || 1));
@@ -83,25 +730,23 @@
     if (/\b(9:16|vertical|shorts|reels|tiktok|em\s*p[ée])\b/i.test(t)) aspectRatio = "9:16";
     else if (/\b(1:1|quadrado)\b/i.test(t)) aspectRatio = "1:1";
 
-    let resolution = /\b(1080p|full\s*hd|4k|alta\s*qualidade)\b/i.test(t) ? "1080p" : "720p";
+    const resolution = /\b(1080p|full\s*hd|4k|alta\s*qualidade)\b/i.test(t) ? "1080p" : "720p";
 
-    // Detecta se o usuário já mencionou um modelo específico
     let matchedModel = null;
     for (const m of VIDEO_MODELS) {
-      const normName = m.name.toLowerCase();
-      if (t.includes(normName)) {
+      if (t.includes(m.name.toLowerCase())) {
         matchedModel = m;
         break;
       }
     }
 
-    // Limpa o prompt mantendo a essência criativa
-    const cleanPrompt = raw
+    const rawIdea = raw
       .replace(/^(?:por\s+favor,?\s*)?(?:gera|gere|gerar|cria|crie|criar|faz|fa[çc]a|fazer)\s+(?:pra\s+mim\s+)?(?:um|uma|[1-4])?\s*(?:v[ií]deos?|clipe|cena)\s*(?:de|sobre|mostrando|com)?\s*/i, "")
       .trim() || raw;
 
     return {
-      prompt: cleanPrompt,
+      rawIdea,
+      prompt: craftOptimizedPrompt(rawIdea, { aspectRatio, duration }),
       count,
       duration,
       aspectRatio,
@@ -123,7 +768,8 @@
   }
 
   function mountVideoStudioCard(container, options = {}) {
-    const chatId = String(options.chatId || "default");
+    const chatId = String(options.chatId || "geral");
+    const chatTitle = String(options.chatTitle || "Chat de Vídeo IA");
     const callbacks = {
       onAssistantMessage: typeof options.onAssistantMessage === "function" ? options.onAssistantMessage : () => {},
       onScrollBottom: typeof options.onScrollBottom === "function" ? options.onScrollBottom : () => {}
@@ -131,7 +777,9 @@
 
     const state = {
       chatId,
+      chatTitle,
       selectedModel: options.matchedModel && !options.matchedModel.soon ? options.matchedModel : null,
+      rawIdea: options.rawIdea || options.prompt || "",
       prompt: options.prompt || "",
       count: options.count || 1,
       duration: options.duration || 5,
@@ -140,9 +788,9 @@
       imageUrl: options.imageUrl || "",
       category: "Todos",
       search: "",
-      status: "choosing", // choosing | awaiting_auth | running | done | denied
-      deniedCount: 0,
-      jobs: []
+      status: options.matchedModel && !options.matchedModel.soon ? "awaiting_auth" : "choosing",
+      jobs: [],
+      lastSavedLibraryItem: null
     };
 
     const card = document.createElement("div");
@@ -156,37 +804,36 @@
         return true;
       });
 
-      const modelLabel = state.selectedModel ? state.selectedModel.name : "Escolha um modelo acima";
-      const canShowAuth = Boolean(state.selectedModel) && state.status !== "running" && state.status !== "done";
-      const isAutoApproved = autoApprovedChats.has(state.chatId);
+      const modelLabel = state.selectedModel ? state.selectedModel.name : "Selecione o modelo acima";
+      const showAuth = Boolean(state.selectedModel) && state.status !== "running" && state.status !== "done";
 
       card.innerHTML = `
         <div class="sp-vid-head">
           <div class="sp-vid-title-wrap">
             <span class="sp-vid-icon"><i class="fa-solid fa-clapperboard" aria-hidden="true"></i></span>
             <div>
-              <h4>Molde de Geração de Vídeo IA</h4>
-              <small>${state.selectedModel ? `Modelo selecionado: ${escapeHtml(state.selectedModel.name)} (${escapeHtml(state.selectedModel.price)})` : "1º passo: selecione o modelo de vídeo desejado"}</small>
+              <h4>Molde IA · Geração de Vídeo</h4>
+              <small>${state.selectedModel ? `Modelo escolhido: ${escapeHtml(state.selectedModel.name)} (${escapeHtml(state.selectedModel.price)})` : "Escolha o modelo abaixo — a IA configura todos os parâmetros e o prompt por você"}</small>
             </div>
           </div>
           <span class="sp-vid-badge">${VIDEO_MODELS.length} modelos · Kie.AI</span>
         </div>
 
         <div class="sp-vid-filter-bar">
-          <input type="text" class="sp-vid-search" id="sp-vid-search" placeholder="Buscar modelo (ex: Kling, Veo 3.1, Wan, Grok, PixVerse, Hailuo...)" value="${escapeHtml(state.search)}" />
+          <input type="text" class="sp-vid-search" id="sp-vid-search" placeholder="Filtrar modelo (Kling, Veo 3.1, Wan, Grok, PixVerse, Hailuo...)" value="${escapeHtml(state.search)}" />
           <div class="sp-vid-cats">
             ${CATEGORIES.map((c) => `<button type="button" class="sp-vid-cat-btn ${state.category === c ? "is-active" : ""}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
           </div>
         </div>
 
-        <div class="sp-vid-models-grid" id="sp-vid-models-grid">
+        <div class="sp-vid-models-grid">
           ${filteredModels.map((m) => {
             const selected = state.selectedModel?.id === m.id;
             return `
               <button type="button" class="sp-vid-model-item ${selected ? "is-selected" : ""} ${m.soon ? "is-soon" : ""}" data-model-id="${escapeHtml(m.id)}" ${m.soon ? "disabled" : ""}>
                 <div class="sp-vid-model-top">
                   <span class="sp-vid-model-name">${escapeHtml(m.name)}</span>
-                  ${m.recommended ? `<span class="sp-vid-model-rec">Top</span>` : ""}
+                  ${m.recommended ? `<span class="sp-vid-model-rec">Sugerido</span>` : ""}
                 </div>
                 <span class="sp-vid-model-price">${escapeHtml(m.price)}</span>
               </button>
@@ -194,71 +841,38 @@
           }).join("")}
         </div>
 
-        <div class="sp-vid-config-box">
-          <div class="sp-vid-field">
-            <label>Descrição / Prompt do vídeo (a IA já otimizou com base na conversa)</label>
-            <textarea class="sp-vid-textarea" id="sp-vid-prompt" placeholder="Descreva a cena, movimento de câmera, iluminação e estilo...">${escapeHtml(state.prompt)}</textarea>
+        <div class="sp-vid-ai-plan">
+          <div class="sp-vid-ai-plan-head">
+            <span><i class="fa-solid fa-wand-magic-sparkles"></i> Configuração automática pela IA</span>
+            <span>Ajuste conversando no chat</span>
           </div>
-          <div class="sp-vid-row-grid">
-            <div class="sp-vid-field">
-              <label>Quantidade</label>
-              <select class="sp-vid-select" id="sp-vid-count">
-                ${[1, 2, 3, 4].map((n) => `<option value="${n}" ${state.count === n ? "selected" : ""}>${n} ${n === 1 ? "vídeo" : "vídeos"}</option>`).join("")}
-              </select>
-            </div>
-            <div class="sp-vid-field">
-              <label>Proporção</label>
-              <select class="sp-vid-select" id="sp-vid-aspect">
-                <option value="16:9" ${state.aspectRatio === "16:9" ? "selected" : ""}>16:9 (Horizontal)</option>
-                <option value="9:16" ${state.aspectRatio === "9:16" ? "selected" : ""}>9:16 (Vertical)</option>
-                <option value="1:1" ${state.aspectRatio === "1:1" ? "selected" : ""}>1:1 (Quadrado)</option>
-              </select>
-            </div>
-            <div class="sp-vid-field">
-              <label>Duração</label>
-              <select class="sp-vid-select" id="sp-vid-duration">
-                ${[5, 8, 10].map((d) => `<option value="${d}" ${state.duration === d ? "selected" : ""}>${d} segundos</option>`).join("")}
-              </select>
-            </div>
-            <div class="sp-vid-field">
-              <label>Resolução</label>
-              <select class="sp-vid-select" id="sp-vid-res">
-                <option value="720p" ${state.resolution === "720p" ? "selected" : ""}>720p HD</option>
-                <option value="1080p" ${state.resolution === "1080p" ? "selected" : ""}>1080p Full HD</option>
-              </select>
-            </div>
+          <div class="sp-vid-ai-pills">
+            <span class="sp-vid-ai-pill">${state.count} ${state.count === 1 ? "vídeo" : "vídeos"}</span>
+            <span class="sp-vid-ai-pill">${escapeHtml(state.aspectRatio)}</span>
+            <span class="sp-vid-ai-pill">${state.duration}s</span>
+            <span class="sp-vid-ai-pill">${escapeHtml(state.resolution)}</span>
+          </div>
+          <div class="sp-vid-ai-prompt-box">
+            <small>Prompt otimizado gerado pela IA para o modelo</small>
+            ${escapeHtml(state.prompt)}
           </div>
         </div>
 
-        ${canShowAuth ? `
-          <div class="sp-vid-auth-card" id="sp-vid-auth-card">
+        ${showAuth ? `
+          <div class="sp-vid-auth-card">
             <div class="sp-vid-auth-text">
               <strong>O modelo pode gerar "${state.count}" ${state.count === 1 ? "vídeo" : "vídeos"} usando "${escapeHtml(modelLabel)}" para você?</strong>
               <small>${escapeHtml(state.aspectRatio)} · ${state.duration}s · ${escapeHtml(state.resolution)} · ${escapeHtml(state.selectedModel.price)}</small>
             </div>
             <div class="sp-vid-auth-actions">
               <button type="button" class="sp-vid-btn is-yes" id="sp-vid-auth-yes">
-                <i class="fa-solid fa-check" aria-hidden="true"></i><span>Sim</span>
+                <i class="fa-solid fa-check"></i><span>Sim</span>
               </button>
               <button type="button" class="sp-vid-btn is-always" id="sp-vid-auth-always">
-                <i class="fa-solid fa-check-double" aria-hidden="true"></i><span>Sim e não perguntar neste chat novamente</span>
+                <i class="fa-solid fa-check-double"></i><span>Sim e não perguntar neste chat novamente</span>
               </button>
               <button type="button" class="sp-vid-btn is-deny" id="sp-vid-auth-deny">
-                <i class="fa-solid fa-xmark" aria-hidden="true"></i><span>Recusar</span>
-              </button>
-            </div>
-          </div>
-        ` : ""}
-
-        ${isAutoApproved && state.selectedModel && state.status === "choosing" ? `
-          <div class="sp-vid-auth-card">
-            <div class="sp-vid-auth-text">
-              <strong>Auto-autorização ativa neste chat</strong>
-              <small>Pronto para gerar ${state.count} vídeo(s) com ${escapeHtml(state.selectedModel.name)}.</small>
-            </div>
-            <div class="sp-vid-auth-actions">
-              <button type="button" class="sp-vid-btn is-yes" id="sp-vid-auth-yes">
-                <i class="fa-solid fa-play" aria-hidden="true"></i><span>Gerar agora</span>
+                <i class="fa-solid fa-xmark"></i><span>Recusar</span>
               </button>
             </div>
           </div>
@@ -273,16 +887,12 @@
     }
 
     function wireEvents() {
-      const searchEl = card.querySelector("#sp-vid-search");
-      searchEl?.addEventListener("input", (ev) => {
+      card.querySelector("#sp-vid-search")?.addEventListener("input", (ev) => {
         state.search = ev.target.value || "";
         const pos = ev.target.selectionStart || state.search.length;
         render();
         const nextSearch = card.querySelector("#sp-vid-search");
-        if (nextSearch) {
-          nextSearch.focus();
-          nextSearch.setSelectionRange(pos, pos);
-        }
+        if (nextSearch) { nextSearch.focus(); nextSearch.setSelectionRange(pos, pos); }
       });
 
       card.querySelectorAll(".sp-vid-cat-btn").forEach((btn) => {
@@ -294,10 +904,10 @@
 
       card.querySelectorAll(".sp-vid-model-item").forEach((btn) => {
         btn.addEventListener("click", () => {
-          const id = btn.dataset.modelId;
-          const found = VIDEO_MODELS.find((m) => m.id === id);
+          const found = VIDEO_MODELS.find((m) => m.id === btn.dataset.modelId);
           if (!found || found.soon) return;
           state.selectedModel = found;
+          state.prompt = craftOptimizedPrompt(state.rawIdea, { aspectRatio: state.aspectRatio, duration: state.duration });
           state.status = "awaiting_auth";
           render();
           if (autoApprovedChats.has(state.chatId)) {
@@ -306,65 +916,40 @@
         });
       });
 
-      card.querySelector("#sp-vid-prompt")?.addEventListener("input", (ev) => {
-        state.prompt = ev.target.value || "";
-      });
-      card.querySelector("#sp-vid-count")?.addEventListener("change", (ev) => {
-        state.count = Number(ev.target.value) || 1;
-        render();
-      });
-      card.querySelector("#sp-vid-aspect")?.addEventListener("change", (ev) => {
-        state.aspectRatio = ev.target.value || "16:9";
-        render();
-      });
-      card.querySelector("#sp-vid-duration")?.addEventListener("change", (ev) => {
-        state.duration = Number(ev.target.value) || 5;
-        render();
-      });
-      card.querySelector("#sp-vid-res")?.addEventListener("change", (ev) => {
-        state.resolution = ev.target.value || "720p";
-        render();
-      });
-
-      card.querySelector("#sp-vid-auth-yes")?.addEventListener("click", () => {
-        void startGeneration();
-      });
+      card.querySelector("#sp-vid-auth-yes")?.addEventListener("click", () => void startGeneration());
       card.querySelector("#sp-vid-auth-always")?.addEventListener("click", () => {
         autoApprovedChats.add(state.chatId);
         void startGeneration();
       });
       card.querySelector("#sp-vid-auth-deny")?.addEventListener("click", () => {
-        handleUserDenial();
+        state.status = "denied";
+        const chosen = state.selectedModel?.name || "o modelo selecionado";
+        render();
+        callbacks.onAssistantMessage(
+          `Entendido, geração com **${chosen}** recusada! 👍\n\nPode me contar o motivo da recusa? Se quiser, eu troco o modelo, mudo o estilo do prompt, ajusto para vertical/horizontal ou altero a duração — é só me falar aqui no chat.`
+        );
       });
-    }
-
-    function handleUserDenial() {
-      state.status = "denied";
-      state.deniedCount += 1;
-      const chosen = state.selectedModel?.name || "o modelo selecionado";
-      render();
-      callbacks.onAssistantMessage(
-        `Entendido, geração com **${chosen}** cancelada! 👍\n\nQual foi o motivo da recusa? Você gostaria de **trocar o modelo**, **alterar o prompt**, mudar a **duração/proporção** ou reduzir a quantidade de vídeos? Pode me dizer aqui que eu já ajusto o molde automaticamente para você.`
-      );
     }
 
     function renderJobs() {
       const list = card.querySelector("#sp-vid-jobs-list");
       if (!list) return;
-      if (!state.jobs.length) {
-        list.innerHTML = "";
-        return;
-      }
+      if (!state.jobs.length) { list.innerHTML = ""; return; }
 
       list.innerHTML = state.jobs.map((job, idx) => {
         if (job.state === "success" && job.videoUrl) {
           return `
             <div class="sp-vid-job-item">
               <div class="sp-vid-job-top">
-                <span><i class="fa-solid fa-circle-check" style="color:#34d399"></i> Vídeo #${idx + 1} · ${escapeHtml(job.modelName)}</span>
-                <a class="sp-vid-btn" href="${escapeHtml(job.videoUrl)}" target="_blank" rel="noopener noreferrer" download>
-                  <i class="fa-solid fa-download"></i><span>Baixar</span>
-                </a>
+                <span><i class="fa-solid fa-circle-check" style="color:#34d399"></i> Vídeo #${idx + 1} · ${escapeHtml(job.modelName)} · Salvo na Biblioteca</span>
+                <div class="sp-vid-job-actions">
+                  <button type="button" class="sp-vid-btn is-magic" data-open-studio-job="${idx}">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i><span>Abrir no Studio</span>
+                  </button>
+                  <a class="sp-vid-btn" href="${escapeHtml(job.videoUrl)}" target="_blank" rel="noopener noreferrer" download>
+                    <i class="fa-solid fa-download"></i><span>Baixar</span>
+                  </a>
+                </div>
               </div>
               <video class="sp-vid-player" src="${escapeHtml(job.videoUrl)}" controls playsinline preload="metadata"></video>
             </div>
@@ -374,8 +959,8 @@
           const alts = getSuggestedFallbacks(job.modelId, 4);
           return `
             <div class="sp-vid-error-box">
-              <div><strong><i class="fa-solid fa-triangle-exclamation"></i> Falha no Vídeo #${idx + 1} (${escapeHtml(job.modelName)}):</strong> ${escapeHtml(job.error || "Erro inesperado na API.")}</div>
-              <div>Sugestões da IA para tentar agora com 1 clique:</div>
+              <div><strong><i class="fa-solid fa-triangle-exclamation"></i> Falha no Vídeo #${idx + 1} (${escapeHtml(job.modelName)}):</strong> ${escapeHtml(job.error || "Erro na API.")}</div>
+              <div>Sugestões da IA para tentar agora:</div>
               <div class="sp-vid-fallback-chips">
                 ${alts.map((alt) => `<button type="button" class="sp-vid-fallback-chip" data-fallback-id="${escapeHtml(alt.id)}">${escapeHtml(alt.name)} · ${escapeHtml(alt.price)}</button>`).join("")}
               </div>
@@ -395,6 +980,13 @@
         `;
       }).join("");
 
+      list.querySelectorAll("[data-open-studio-job]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const j = state.jobs[Number(btn.dataset.openStudioJob)];
+          if (j?.libraryItem) openVideoStudio(j.libraryItem);
+        });
+      });
+
       list.querySelectorAll(".sp-vid-fallback-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
           const alt = VIDEO_MODELS.find((m) => m.id === btn.dataset.fallbackId);
@@ -403,9 +995,7 @@
           state.status = "awaiting_auth";
           state.jobs = [];
           render();
-          if (autoApprovedChats.has(state.chatId)) {
-            void startGeneration();
-          }
+          if (autoApprovedChats.has(state.chatId)) void startGeneration();
         });
       });
     }
@@ -413,12 +1003,6 @@
     async function startGeneration() {
       const model = state.selectedModel;
       if (!model || model.soon) return;
-      const prompt = String(state.prompt || "").trim();
-      if (!prompt) {
-        callbacks.onAssistantMessage("Escreva uma descrição (prompt) no molde antes de iniciar a geração do vídeo!");
-        return;
-      }
-
       state.status = "running";
       state.jobs = Array.from({ length: state.count }, (_, i) => ({
         index: i,
@@ -429,6 +1013,7 @@
         progress: 14,
         taskId: "",
         videoUrl: "",
+        libraryItem: null,
         error: ""
       }));
       render();
@@ -448,7 +1033,7 @@
                 modelName: model.name,
                 modelSlugs: model.slugs,
                 provider: model.provider,
-                prompt,
+                prompt: state.prompt,
                 aspectRatio: state.aspectRatio,
                 duration: state.duration,
                 resolution: state.resolution,
@@ -472,7 +1057,6 @@
             job.progress = 32;
             renderJobs();
 
-            // Polling até finalizar (máx ~3 minutos)
             for (let attempt = 0; attempt < 45; attempt++) {
               await new Promise((r) => setTimeout(r, 4000));
               const stRes = await fetch(
@@ -483,6 +1067,18 @@
                 job.state = "success";
                 job.videoUrl = stData.videoUrl;
                 job.progress = 100;
+                job.libraryItem = addLibraryItem({
+                  chatId: state.chatId,
+                  chatTitle: state.chatTitle,
+                  type: "video",
+                  title: state.rawIdea.slice(0, 64) || `Vídeo ${model.name}`,
+                  url: job.videoUrl,
+                  modelName: model.name,
+                  prompt: state.prompt,
+                  aspectRatio: state.aspectRatio,
+                  duration: state.duration
+                });
+                state.lastSavedLibraryItem = job.libraryItem;
                 renderJobs();
                 return;
               }
@@ -500,7 +1096,7 @@
             }
 
             job.state = "fail";
-            job.error = "Tempo limite excedido ao aguardar o vídeo. Tente novamente ou escolha um modelo mais rápido.";
+            job.error = "Tempo limite excedido ao aguardar o vídeo.";
             anyFailed = true;
             if (!firstError) firstError = job.error;
             renderJobs();
@@ -518,17 +1114,29 @@
       if (anyFailed) {
         const alts = getSuggestedFallbacks(model.id, 3).map((m) => `**${m.name}** (${m.price})`).join(", ");
         callbacks.onAssistantMessage(
-          `⚠️ O modelo **${model.name}** retornou um erro (\`${firstError}\`).\n\nVocê pode clicar diretamente em uma das sugestões no card acima — recomendo tentar com ${alts}!`
+          `⚠️ O modelo **${model.name}** retornou um erro (\`${firstError}\`).\n\nRecomendo tentar com ${alts} — você pode clicar direto nas sugestões do card acima!`
+        );
+      } else {
+        callbacks.onAssistantMessage(
+          `✨ Vídeo pronto e salvo automaticamente na pasta **${state.chatTitle}** da sua **Biblioteca**! Você pode clicar em **Abrir no Studio** ou me pedir *"abre no studio"* para editar e selecionar áreas com IA.`
         );
       }
       callbacks.onScrollBottom();
     }
 
-    // Permite que a IA atualize o molde a partir de novas mensagens do usuário no chat
     const controller = {
       state,
       applyFollowup(text) {
         const t = String(text || "").toLowerCase();
+        // Pedido para abrir o Studio direto pelo chat
+        if (/\b(abre|abra|abrir|editar|edita|entrar)\b[\s\S]{0,25}\b(studio|est[úu]dio)\b/i.test(t)) {
+          const item = state.lastSavedLibraryItem || loadLibrary().items.find((x) => x.chatId === state.chatId && x.type === "video") || loadLibrary().items.find((x) => x.type === "video");
+          if (item) {
+            openVideoStudio(item);
+            return `Abri o **Modo Studio** com o vídeo **${item.title}**! Você pode selecionar qualquer área na preview para pedir adições à IA e tudo será salvo automaticamente ao fechar.`;
+          }
+        }
+
         let changed = [];
         for (const m of VIDEO_MODELS) {
           if (!m.soon && t.includes(m.name.toLowerCase())) {
@@ -538,37 +1146,24 @@
           }
         }
         const countM = t.match(/\b([1-4])\s*(?:v[ií]deos?|varia[çc][õo]es)\b/i);
-        if (countM) {
-          state.count = Number(countM[1]);
-          changed.push(`quantidade para **${state.count}**`);
-        }
+        if (countM) { state.count = Number(countM[1]); changed.push(`quantidade para **${state.count}**`); }
         const durM = t.match(/\b(5|8|10)\s*(?:s|seg|segundos?)\b/i);
-        if (durM) {
-          state.duration = Number(durM[1]);
-          changed.push(`duração para **${state.duration}s**`);
-        }
-        if (/\b(9:16|vertical|shorts|reels)\b/i.test(t)) {
-          state.aspectRatio = "9:16";
-          changed.push("proporção para **9:16 (Vertical)**");
-        } else if (/\b(16:9|horizontal|youtube)\b/i.test(t)) {
-          state.aspectRatio = "16:9";
-          changed.push("proporção para **16:9 (Horizontal)**");
-        } else if (/\b(1:1|quadrado)\b/i.test(t)) {
-          state.aspectRatio = "1:1";
-          changed.push("proporção para **1:1 (Quadrado)**");
-        }
-        if (/\b(1080p|full\s*hd)\b/i.test(t)) {
-          state.resolution = "1080p";
-          changed.push("resolução para **1080p**");
-        }
-        if (state.status === "denied" && !changed.length && text.trim().length > 6) {
-          state.prompt = text.trim();
-          changed.push("prompt atualizado");
+        if (durM) { state.duration = Number(durM[1]); changed.push(`duração para **${state.duration}s**`); }
+        if (/\b(9:16|vertical|shorts|reels)\b/i.test(t)) { state.aspectRatio = "9:16"; changed.push("proporção **9:16**"); }
+        else if (/\b(16:9|horizontal|youtube)\b/i.test(t)) { state.aspectRatio = "16:9"; changed.push("proporção **16:9**"); }
+        else if (/\b(1:1|quadrado)\b/i.test(t)) { state.aspectRatio = "1:1"; changed.push("proporção **1:1**"); }
+        if (/\b(1080p|full\s*hd)\b/i.test(t)) { state.resolution = "1080p"; changed.push("resolução **1080p**"); }
+
+        if ((state.status === "denied" || !changed.length) && text.trim().length > 5 && !/\b(oi|ol[áa]|obrigado)\b/i.test(t)) {
+          state.rawIdea = `${state.rawIdea}. ${text.trim()}`.slice(0, 420);
+          changed.push("direção criativa e prompt atualizados");
         }
         if (!changed.length) return null;
+
+        state.prompt = craftOptimizedPrompt(state.rawIdea, { aspectRatio: state.aspectRatio, duration: state.duration });
         state.status = state.selectedModel ? "awaiting_auth" : "choosing";
         render();
-        return `Ajustei automaticamente o seu molde de vídeo (${changed.join(", ")}). Confira a autorização no card acima para iniciar!`;
+        return `Perfeito! Atualizei automaticamente o plano e gerei um novo prompt otimizado (${changed.join(", ")}). Confira o card acima para autorizar a geração!`;
       }
     };
 
@@ -578,17 +1173,42 @@
   }
 
   function handleFollowupInChat(chatId, text) {
-    const draft = activeDraftByChat.get(String(chatId || "default"));
-    if (!draft) return null;
-    if (draft.state.status === "done" || draft.state.status === "running") return null;
     const t = String(text || "").toLowerCase();
+    // Abrir Biblioteca ou Studio por comando de chat mesmo sem draft ativo
+    if (/\b(abre|abra|abrir|ver|mostrar)\b[\s\S]{0,20}\b(biblioteca)\b/i.test(t)) {
+      openLibraryModal(chatId);
+      return "Abri sua **Biblioteca** com todas as pastas organizadas por chat!";
+    }
+    if (/\b(abre|abra|abrir|editar|edita|entrar)\b[\s\S]{0,25}\b(studio|est[úu]dio)\b/i.test(t)) {
+      const item = loadLibrary().items.find((x) => x.chatId === String(chatId) && x.type === "video") || loadLibrary().items.find((x) => x.type === "video");
+      if (item) {
+        openVideoStudio(item);
+        return `Abri o **Modo Studio** com o vídeo **${item.title}**!`;
+      }
+    }
+
+    const draft = activeDraftByChat.get(String(chatId || "geral"));
+    if (!draft) return null;
+    if (draft.state.status === "running") return null;
     const isAdjusting =
       draft.state.status === "denied" ||
-      /\b(muda|mudar|troca|trocar|altera|alterar|usa|usar|coloca|colocar|quero\s+com|prefiro)\b/i.test(t) ||
+      /\b(muda|mudar|troca|trocar|altera|alterar|usa|usar|coloca|colocar|quero\s+com|prefiro|deixa|mais\s+curto|mais\s+longo|vertical|horizontal)\b/i.test(t) ||
       VIDEO_MODELS.some((m) => t.includes(m.name.toLowerCase()));
     if (!isAdjusting) return null;
     return draft.applyFollowup(text);
   }
+
+  window.StreamPixLibrary = {
+    open: openLibraryModal,
+    close: closeLibraryModal,
+    addItem: addLibraryItem,
+    getAll: loadLibrary
+  };
+
+  window.StreamPixVideoStudio = {
+    open: openVideoStudio,
+    close: closeVideoStudio
+  };
 
   window.StreamPixAiVideo = {
     models: VIDEO_MODELS,
