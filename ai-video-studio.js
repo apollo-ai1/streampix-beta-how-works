@@ -274,7 +274,7 @@
   }
 
   // ==========================================================================
-  // 2. MODO STUDIO DE VÍDEO (Aurora Premium + Seleção de Área IA + Timeline)
+  // 2. MODO STUDIO DE VÍDEO (Cinema Pro + Tabs + Refazer Cena com Área IA + Versões)
   // ==========================================================================
   const STUDIO_FILTERS = [
     { id: "none", label: "Original", css: "none" },
@@ -288,11 +288,40 @@
   let studioOverlay = null;
   let studioSession = null;
 
+  function describeSpatialRegion(rect) {
+    const cx = rect.x + rect.w * 0.5;
+    const cy = rect.y + rect.h * 0.5;
+    const horizPt = cx < 34 ? "esquerda" : cx > 66 ? "direita" : "centro";
+    const vertPt = cy < 34 ? "superior" : cy > 66 ? "inferior" : "central";
+    const horizEn = cx < 34 ? "left side" : cx > 66 ? "right side" : "center";
+    const vertEn = cy < 34 ? "upper" : cy > 66 ? "lower" : "middle";
+    return {
+      labelPt: `${vertPt === "central" && horizPt === "centro" ? "Centro" : `${vertPt} ${horizPt}`} · ${Math.round(rect.w)}% × ${Math.round(rect.h)}%`,
+      locationEn: `${vertEn} ${horizEn} region of the frame (around x:${Math.round(cx)}%, y:${Math.round(cy)}%, size ${Math.round(rect.w)}%x${Math.round(rect.h)}%)`
+    };
+  }
+
   function openVideoStudio(item) {
     if (!item || !item.url) return;
     const saved = item.studioState || {};
+    const baseVersions = Array.isArray(saved.versions) && saved.versions.length
+      ? saved.versions
+      : [{
+          id: "v1",
+          label: "v1 · Cena Original",
+          url: item.url,
+          prompt: item.prompt || item.title,
+          modelName: item.modelName || "Kie.AI",
+          createdAt: item.updatedAt || new Date().toISOString()
+        }];
+
+    const defaultModel = VIDEO_MODELS.find((m) => m.name === item.modelName && !m.soon)
+      || VIDEO_MODELS.find((m) => m.id === "grok-imagine")
+      || VIDEO_MODELS[0];
+
     studioSession = {
       item,
+      activeTab: "area", // area | color | text | trim | versions
       filter: saved.filter || "none",
       brightness: saved.brightness ?? 100,
       contrast: saved.contrast ?? 100,
@@ -300,12 +329,15 @@
       trimStart: saved.trimStart ?? 0,
       trimEnd: saved.trimEnd ?? 100,
       overlayText: saved.overlayText || "",
-      aiRegions: Array.isArray(saved.aiRegions) ? [...saved.aiRegions] : [],
+      versions: baseVersions,
+      activeVersionIdx: typeof saved.activeVersionIdx === "number" ? Math.min(saved.activeVersionIdx, baseVersions.length - 1) : baseVersions.length - 1,
+      remakeModelId: defaultModel.id,
       selectMode: true,
       pendingRect: null,
-      isPlaying: false,
-      duration: item.duration || 5,
-      currentTime: 0
+      remaking: false,
+      remakeStatus: "",
+      remakePct: 0,
+      duration: item.duration || 6
     };
 
     if (!studioOverlay) {
@@ -324,6 +356,7 @@
 
   function persistStudioNow() {
     if (!studioSession) return;
+    const activeVer = studioSession.versions[studioSession.activeVersionIdx] || studioSession.versions[0];
     const payload = {
       filter: studioSession.filter,
       brightness: studioSession.brightness,
@@ -332,13 +365,19 @@
       trimStart: studioSession.trimStart,
       trimEnd: studioSession.trimEnd,
       overlayText: studioSession.overlayText,
-      aiRegions: studioSession.aiRegions
+      versions: studioSession.versions,
+      activeVersionIdx: studioSession.activeVersionIdx
     };
-    updateLibraryStudioState(studioSession.item.id, payload);
-    const pill = studioOverlay?.querySelector("#sp-vs-save-pill");
-    if (pill) {
-      pill.textContent = "Salvo na Biblioteca ✓";
+    const lib = loadLibrary();
+    const entry = lib.items.find((x) => x.id === studioSession.item.id);
+    if (entry) {
+      if (activeVer?.url) entry.url = activeVer.url;
+      entry.studioState = payload;
+      entry.updatedAt = new Date().toISOString();
+      saveLibrary(lib);
     }
+    const pill = studioOverlay?.querySelector("#sp-vs-save-pill");
+    if (pill) pill.textContent = "Salvo ✓";
   }
 
   function closeVideoStudio() {
@@ -356,27 +395,230 @@
     return `${mm}:${ss}.${ds}`;
   }
 
+  async function runSceneRemakeWithArea(editInstruction, rect) {
+    const s = studioSession;
+    if (!s || s.remaking) return;
+    const model = VIDEO_MODELS.find((m) => m.id === s.remakeModelId && !m.soon)
+      || VIDEO_MODELS.find((m) => m.id === "grok-imagine");
+    const activeVer = s.versions[s.activeVersionIdx] || s.versions[0];
+    const spatial = describeSpatialRegion(rect);
+
+    // Prompt estruturado para a IA refazer a cena mantendo consistência + mudança na área selecionada
+    const remakePrompt =
+      `Recreate and continue the exact same scene, characters, lighting, art style and camera aesthetic: "${activeVer.prompt || s.item.title}". ` +
+      `Specifically in the ${spatial.locationEn}, seamlessly apply this change: ${editInstruction}. ` +
+      `Keep all other areas coherent with natural shadows, reflections and smooth motion.`;
+
+    const cfg = {
+      aspectRatio: s.item.aspectRatio || "16:9",
+      duration: s.item.duration || 6,
+      resolution: "1080p",
+      wantMaxRes: true,
+      mode: "normal"
+    };
+    normalizeConfigForModel(cfg, model);
+
+    s.remaking = true;
+    s.remakePct = 14;
+    s.remakeStatus = `Enviando cena + área (${spatial.labelPt}) para ${model.name}...`;
+    renderStudioDom();
+
+    const apiUrl = (p) => (typeof window.streamPixApiUrl === "function" ? window.streamPixApiUrl(p) : p);
+    const updateOverlay = (pct, msg) => {
+      s.remakePct = pct;
+      s.remakeStatus = msg;
+      const stEl = studioOverlay?.querySelector("#sp-vs-remake-status");
+      const fillEl = studioOverlay?.querySelector("#sp-vs-remake-fill");
+      if (stEl) stEl.textContent = msg;
+      if (fillEl) fillEl.style.width = `${pct}%`;
+    };
+
+    try {
+      const res = await fetch(apiUrl("/api/ai/video/create"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          modelId: model.id,
+          modelName: model.name,
+          modelSlugs: model.slugs,
+          provider: model.provider,
+          prompt: remakePrompt,
+          aspectRatio: cfg.aspectRatio,
+          duration: cfg.duration,
+          resolution: cfg.resolution,
+          mode: cfg.mode
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!data?.ok || !data?.taskId) {
+        throw new Error(data?.error || `O modelo ${model.name} não aceitou a solicitação.`);
+      }
+
+      updateOverlay(30, `Refazendo a cena com ${model.name}...`);
+      const provider = data.provider || model.provider;
+      for (let attempt = 0; attempt < 48; attempt++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        const stRes = await fetch(apiUrl(`/api/ai/video/status?taskId=${encodeURIComponent(data.taskId)}&provider=${encodeURIComponent(provider)}`));
+        const stData = await stRes.json().catch(() => ({}));
+        if (stData?.state === "success" && stData?.videoUrl) {
+          const nextNum = s.versions.length + 1;
+          const newVer = {
+            id: `v${nextNum}`,
+            label: `v${nextNum} · ${editInstruction.slice(0, 34)}`,
+            url: stData.videoUrl,
+            prompt: remakePrompt,
+            regionLabel: spatial.labelPt,
+            editInstruction,
+            modelName: model.name,
+            createdAt: new Date().toISOString()
+          };
+          s.versions.push(newVer);
+          s.activeVersionIdx = s.versions.length - 1;
+          s.pendingRect = null;
+          s.remaking = false;
+          // Também salva como entrada na pasta do chat na Biblioteca
+          addLibraryItem({
+            chatId: s.item.chatId,
+            chatTitle: s.item.chatTitle,
+            type: "video",
+            title: `${s.item.title} (${newVer.label})`,
+            url: stData.videoUrl,
+            modelName: model.name,
+            prompt: remakePrompt,
+            aspectRatio: cfg.aspectRatio,
+            duration: cfg.duration
+          });
+          persistStudioNow();
+          renderStudioDom();
+          return;
+        }
+        if (stData?.state === "fail") {
+          throw new Error(stData?.error || "Falha ao renderizar a nova cena.");
+        }
+        updateOverlay(Math.min(94, 32 + attempt * 2), `Renderizando nova cena (${model.name})... ${Math.min(94, 32 + attempt * 2)}%`);
+      }
+      throw new Error("Tempo limite excedido ao aguardar a nova cena.");
+    } catch (err) {
+      s.remaking = false;
+      renderStudioDom();
+      alert(`Não foi possível refazer a cena com ${model.name}: ${err?.message || "Erro na API"}. Tente selecionar outro modelo (ex: Grok Imagine ou Kling 2.6) na barra da área.`);
+    }
+  }
+
+  function renderStudioSidebarTab(s) {
+    const remakeModels = VIDEO_MODELS.filter((m) => !m.soon && ["grok-imagine", "google-veo-3-1", "kling-2-6", "wan-2-6", "hailuo-2-3", "pixverse-v6", "kling-3-0"].includes(m.id));
+    if (s.activeTab === "area") {
+      return `
+        <div class="sp-vstudio-section">
+          <h5><i class="fa-solid fa-wand-magic-sparkles"></i> Refazer Cena por Área</h5>
+          <p>Arraste um retângulo diretamente sobre o vídeo. A IA pausa no frame exato, mapeia a região escolhida e <strong>refaz a cena inteira</strong> aplicando o seu pedido.</p>
+          <button type="button" class="sp-vid-btn ${s.selectMode ? "is-magic" : ""}" id="sp-vs-toggle-select">
+            <i class="fa-solid fa-crosshairs"></i><span>${s.selectMode ? "Seleção de área ativa" : "Ativar seleção de área"}</span>
+          </button>
+          <div>
+            <label style="display:block;font-size:11px;color:rgba(206,222,248,0.68);margin-bottom:5px;">Modelo IA para refazer cena</label>
+            <select class="sp-vstudio-select" id="sp-vs-remake-model">
+              ${remakeModels.map((m) => `<option value="${m.id}" ${s.remakeModelId === m.id ? "selected" : ""}>${escapeHtml(m.name)} (${escapeHtml(m.price)})</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="sp-vstudio-section">
+          <h5><i class="fa-solid fa-lightbulb"></i> Dicas rápidas</h5>
+          <p>• Marque o céu e peça <em>"adicionar aurora boreal roxa e estrelas"</em>.<br>• Marque o chão e peça <em>"colocar poças refletindo neon"</em>.<br>• Marque um objeto para trocar ou adicionar elementos.</p>
+        </div>
+      `;
+    }
+    if (s.activeTab === "color") {
+      return `
+        <div class="sp-vstudio-section">
+          <h5><i class="fa-solid fa-palette"></i> Cor & Atmosfera</h5>
+          <div class="sp-vstudio-filter-grid">
+            ${STUDIO_FILTERS.map((f) => `<button type="button" class="sp-vstudio-chip ${s.filter === f.id ? "is-active" : ""}" data-vs-filter="${f.id}">${f.label}</button>`).join("")}
+          </div>
+          <div class="sp-vstudio-range-row">
+            <span>Brilho <b id="sp-vs-bri-val">${s.brightness}%</b></span>
+            <input type="range" id="sp-vs-bri" min="60" max="150" value="${s.brightness}" />
+          </div>
+          <div class="sp-vstudio-range-row">
+            <span>Contraste <b id="sp-vs-con-val">${s.contrast}%</b></span>
+            <input type="range" id="sp-vs-con" min="60" max="160" value="${s.contrast}" />
+          </div>
+        </div>
+      `;
+    }
+    if (s.activeTab === "text") {
+      return `
+        <div class="sp-vstudio-section">
+          <h5><i class="fa-solid fa-font"></i> Texto & Legenda</h5>
+          <p>Adicione um título ou legenda estilizada sobre o vídeo em tempo real.</p>
+          <input type="text" class="sp-vstudio-input" id="sp-vs-text" placeholder="Digite o texto na tela..." value="${escapeHtml(s.overlayText)}" />
+        </div>
+      `;
+    }
+    if (s.activeTab === "trim") {
+      return `
+        <div class="sp-vstudio-section">
+          <h5><i class="fa-solid fa-scissors"></i> Corte & Velocidade</h5>
+          <div class="sp-vstudio-range-row">
+            <span>Velocidade <b id="sp-vs-spd-val">${s.speed}x</b></span>
+            <input type="range" id="sp-vs-spd" min="0.5" max="2" step="0.25" value="${s.speed}" />
+          </div>
+          <div class="sp-vstudio-range-row">
+            <span>Início do corte <b id="sp-vs-in-val">${s.trimStart}%</b></span>
+            <input type="range" id="sp-vs-in" min="0" max="85" value="${s.trimStart}" />
+          </div>
+          <div class="sp-vstudio-range-row">
+            <span>Fim do corte <b id="sp-vs-out-val">${s.trimEnd}%</b></span>
+            <input type="range" id="sp-vs-out" min="15" max="100" value="${s.trimEnd}" />
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="sp-vstudio-section">
+        <h5><i class="fa-solid fa-layer-group"></i> Versões da Cena (${s.versions.length})</h5>
+        <p>Alterne entre a cena original e todas as cenas refeitas pela IA.</p>
+        <div class="sp-vstudio-layers-list">
+          ${s.versions.map((ver, idx) => `
+            <button type="button" class="sp-vstudio-version-card ${idx === s.activeVersionIdx ? "is-active" : ""}" data-vs-ver="${idx}">
+              <strong>${escapeHtml(ver.label)}</strong>
+              <small>${escapeHtml(ver.modelName || "Kie.AI")}${ver.regionLabel ? ` · Área: ${escapeHtml(ver.regionLabel)}` : ""}</small>
+            </button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+  }
+
   function renderStudioDom() {
     if (!studioOverlay || !studioSession) return;
     const s = studioSession;
+    const activeVer = s.versions[s.activeVersionIdx] || s.versions[0];
     const fObj = STUDIO_FILTERS.find((f) => f.id === s.filter) || STUDIO_FILTERS[0];
     const computedFilter = `${fObj.css === "none" ? "" : fObj.css} brightness(${s.brightness}%) contrast(${s.contrast}%)`.trim();
+    const spatialLabel = s.pendingRect ? describeSpatialRegion(s.pendingRect).labelPt : "";
 
     studioOverlay.innerHTML = `
       <header class="sp-vstudio-topbar">
         <div class="sp-vstudio-brand">
           <span class="sp-vstudio-brand-orb"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
-          <div>
-            <strong>StreamPix Studio · ${escapeHtml(s.item.title)}</strong>
+          <div class="sp-vstudio-title-block">
+            <strong title="${escapeHtml(s.item.title)}">${escapeHtml(s.item.title)}</strong>
+            <span class="sp-vstudio-ver-pill">${escapeHtml(activeVer.id.toUpperCase())}</span>
+            <span class="sp-vstudio-save-pill" id="sp-vs-save-pill">Auto-save</span>
           </div>
-          <span class="sp-vstudio-save-pill" id="sp-vs-save-pill">Auto-save ativo</span>
         </div>
         <div class="sp-vstudio-top-actions">
+          ${s.versions.length > 1 ? `
+            <button type="button" class="sp-vid-btn" id="sp-vs-toggle-ab" title="Comparar com cena original">
+              <i class="fa-solid fa-code-compare"></i><span>${s.activeVersionIdx === 0 ? "Ver Cena Refeita" : "Ver Original"}</span>
+            </button>
+          ` : ""}
           <button type="button" class="sp-vid-btn" id="sp-vs-open-lib">
             <i class="fa-solid fa-folder-open"></i><span>Biblioteca</span>
           </button>
-          <a class="sp-vid-btn is-magic" href="${escapeHtml(s.item.url)}" target="_blank" rel="noopener noreferrer" download>
-            <i class="fa-solid fa-download"></i><span>Exportar Vídeo</span>
+          <a class="sp-vid-btn is-magic" href="${escapeHtml(activeVer.url)}" target="_blank" rel="noopener noreferrer" download>
+            <i class="fa-solid fa-download"></i><span>Exportar</span>
           </a>
           <button type="button" class="sp-vid-btn is-deny" id="sp-vs-close">
             <i class="fa-solid fa-xmark"></i><span>Fechar Studio</span>
@@ -386,80 +628,51 @@
 
       <div class="sp-vstudio-main">
         <aside class="sp-vstudio-sidebar">
-          <div class="sp-vstudio-section">
-            <h5><i class="fa-solid fa-object-group"></i> Selecionar Área + IA</h5>
-            <p>Clique e arraste sobre qualquer parte do vídeo ao lado para marcar uma região e pedir à IA para adicionar algo ali.</p>
-            <button type="button" class="sp-vid-btn ${s.selectMode ? "is-magic" : ""}" id="sp-vs-toggle-select">
-              <i class="fa-solid fa-crosshairs"></i><span>${s.selectMode ? "Seleção de área ativa" : "Ativar seleção de área"}</span>
-            </button>
-            <div class="sp-vstudio-layers-list" id="sp-vs-regions-list">
-              ${s.aiRegions.map((rg, idx) => `
-                <div class="sp-vstudio-layer-pill">
-                  <span><i class="fa-solid fa-sparkles" style="color:#7ef9ff"></i> ${escapeHtml(rg.prompt)}</span>
-                  <button type="button" data-del-region="${idx}" title="Remover"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-              `).join("")}
-            </div>
-          </div>
-
-          <div class="sp-vstudio-section">
-            <h5><i class="fa-solid fa-palette"></i> Cor & Atmosfera</h5>
-            <div class="sp-vstudio-filter-grid">
-              ${STUDIO_FILTERS.map((f) => `<button type="button" class="sp-vstudio-chip ${s.filter === f.id ? "is-active" : ""}" data-vs-filter="${f.id}">${f.label}</button>`).join("")}
-            </div>
-            <div class="sp-vstudio-range-row">
-              <span>Brilho <b id="sp-vs-bri-val">${s.brightness}%</b></span>
-              <input type="range" id="sp-vs-bri" min="60" max="150" value="${s.brightness}" />
-            </div>
-            <div class="sp-vstudio-range-row">
-              <span>Contraste <b id="sp-vs-con-val">${s.contrast}%</b></span>
-              <input type="range" id="sp-vs-con" min="60" max="160" value="${s.contrast}" />
-            </div>
-          </div>
-
-          <div class="sp-vstudio-section">
-            <h5><i class="fa-solid fa-font"></i> Texto & Legenda</h5>
-            <input type="text" class="sp-vstudio-input" id="sp-vs-text" placeholder="Digite um título ou legenda no vídeo..." value="${escapeHtml(s.overlayText)}" />
-          </div>
-
-          <div class="sp-vstudio-section">
-            <h5><i class="fa-solid fa-scissors"></i> Corte & Velocidade</h5>
-            <div class="sp-vstudio-range-row">
-              <span>Velocidade <b id="sp-vs-spd-val">${s.speed}x</b></span>
-              <input type="range" id="sp-vs-spd" min="0.5" max="2" step="0.25" value="${s.speed}" />
-            </div>
-            <div class="sp-vstudio-range-row">
-              <span>Início do corte <b id="sp-vs-in-val">${s.trimStart}%</b></span>
-              <input type="range" id="sp-vs-in" min="0" max="85" value="${s.trimStart}" />
-            </div>
-            <div class="sp-vstudio-range-row">
-              <span>Fim do corte <b id="sp-vs-out-val">${s.trimEnd}%</b></span>
-              <input type="range" id="sp-vs-out" min="15" max="100" value="${s.trimEnd}" />
-            </div>
+          <nav class="sp-vstudio-tabs" aria-label="Ferramentas do Studio">
+            <button type="button" class="sp-vstudio-tab ${s.activeTab === "area" ? "is-active" : ""}" data-vs-tab="area"><i class="fa-solid fa-object-group"></i><span>IA Área</span></button>
+            <button type="button" class="sp-vstudio-tab ${s.activeTab === "color" ? "is-active" : ""}" data-vs-tab="color"><i class="fa-solid fa-palette"></i><span>Cor</span></button>
+            <button type="button" class="sp-vstudio-tab ${s.activeTab === "text" ? "is-active" : ""}" data-vs-tab="text"><i class="fa-solid fa-font"></i><span>Texto</span></button>
+            <button type="button" class="sp-vstudio-tab ${s.activeTab === "trim" ? "is-active" : ""}" data-vs-tab="trim"><i class="fa-solid fa-scissors"></i><span>Corte</span></button>
+            <button type="button" class="sp-vstudio-tab ${s.activeTab === "versions" ? "is-active" : ""}" data-vs-tab="versions"><i class="fa-solid fa-layer-group"></i><span>Versões</span></button>
+          </nav>
+          <div class="sp-vstudio-tab-body">
+            ${renderStudioSidebarTab(s)}
           </div>
         </aside>
 
         <section class="sp-vstudio-workspace">
           <div class="sp-vstudio-preview-area">
             <div class="sp-vstudio-stage" id="sp-vs-stage">
-              <video class="sp-vstudio-video" id="sp-vs-video" src="${escapeHtml(s.item.url)}" playsinline loop style="filter:${computedFilter}"></video>
-              <div class="sp-vstudio-overlay-layer ${s.selectMode ? "" : "is-disabled"}" id="sp-vs-overlay-layer">
-                ${s.aiRegions.map((rg) => `
-                  <div class="sp-vstudio-ai-region-item" style="left:${rg.x}%;top:${rg.y}%;width:${rg.w}%;height:${rg.h}%">
-                    <span>✨ ${escapeHtml(rg.prompt)}</span>
-                  </div>
-                `).join("")}
-                <div class="sp-vstudio-region-box" id="sp-vs-drag-box" hidden></div>
+              <video class="sp-vstudio-video" id="sp-vs-video" src="${escapeHtml(activeVer.url)}" playsinline loop style="filter:${computedFilter}"></video>
+              <div class="sp-vstudio-overlay-layer ${s.selectMode && !s.remaking ? "" : "is-disabled"}" id="sp-vs-overlay-layer">
+                <div class="sp-vstudio-region-box" id="sp-vs-drag-box" ${s.pendingRect ? `style="left:${s.pendingRect.x}%;top:${s.pendingRect.y}%;width:${s.pendingRect.w}%;height:${s.pendingRect.h}%;"` : "hidden"}>
+                  <span class="sp-vstudio-region-tag" id="sp-vs-region-tag">${escapeHtml(spatialLabel)}</span>
+                </div>
               </div>
               <div class="sp-vstudio-text-overlay" id="sp-vs-text-preview" ${s.overlayText ? "" : "hidden"}>${escapeHtml(s.overlayText)}</div>
+
+              <div class="sp-vstudio-remake-overlay" id="sp-vs-remake-overlay" ${s.remaking ? "" : "hidden"}>
+                <i class="fa-solid fa-wand-magic-sparkles fa-spin" style="font-size:28px;color:#7ef9ff"></i>
+                <strong>A IA está refazendo a cena com a área selecionada...</strong>
+                <small id="sp-vs-remake-status">${escapeHtml(s.remakeStatus || "Preparando...")}</small>
+                <div class="sp-vid-progress-bar" style="width:min(340px,80%)">
+                  <div class="sp-vid-progress-fill" id="sp-vs-remake-fill" style="width:${s.remakePct || 15}%"></div>
+                </div>
+              </div>
             </div>
 
-            <div class="sp-vstudio-area-prompt" id="sp-vs-area-prompt" hidden>
-              <input type="text" class="sp-vstudio-input" id="sp-vs-area-input" placeholder="O que a IA deve adicionar nesta área? (ex: brilho neon, dragão, logo 3D...)" />
-              <button type="button" class="sp-vid-btn is-magic" id="sp-vs-area-apply">
-                <i class="fa-solid fa-sparkles"></i><span>Aplicar IA</span>
-              </button>
-              <button type="button" class="sp-vid-btn" id="sp-vs-area-cancel">Cancelar</button>
+            <div class="sp-vstudio-area-prompt" id="sp-vs-area-prompt" ${s.pendingRect && !s.remaking ? "" : "hidden"}>
+              <div class="sp-vstudio-area-prompt-head">
+                <span><i class="fa-solid fa-sparkles"></i> Área marcada: <b id="sp-vs-prompt-region-lbl">${escapeHtml(spatialLabel)}</b></span>
+                <span>A IA vai refazer a cena preservando o restante</span>
+              </div>
+              <div class="sp-vstudio-area-prompt-row">
+                <input type="text" class="sp-vstudio-input" id="sp-vs-area-input" placeholder="Ex: adicionar um dragão voando no céu, colocar brilho neon azul..." />
+                <button type="button" class="sp-vid-btn is-magic" id="sp-vs-area-apply">
+                  <i class="fa-solid fa-wand-magic-sparkles"></i><span>Refazer cena</span>
+                </button>
+                <button type="button" class="sp-vid-btn" id="sp-vs-area-cancel">Limpar</button>
+              </div>
             </div>
           </div>
 
@@ -469,21 +682,32 @@
                 <button type="button" class="sp-vid-btn is-yes" id="sp-vs-play">
                   <i class="fa-solid fa-play"></i><span>Reproduzir</span>
                 </button>
+                <button type="button" class="sp-vid-btn" id="sp-vs-restart" title="Voltar ao início">
+                  <i class="fa-solid fa-backward-step"></i>
+                </button>
                 <span class="sp-vstudio-timecode" id="sp-vs-timecode">00:00.0 / ${formatSec(s.duration)}</span>
               </div>
-              <small style="color:rgba(206,222,248,0.65);font-size:11.5px;">Clique na timeline para navegar · Tudo é salvo ao fechar o Studio</small>
+              <small style="color:rgba(206,222,248,0.62);font-size:11px;">Arraste sobre o vídeo para selecionar uma área · Salvo automaticamente</small>
+            </div>
+
+            <div class="sp-vstudio-ruler">
+              <span>0.0s</span>
+              <span>${(s.duration * 0.25).toFixed(1)}s</span>
+              <span>${(s.duration * 0.5).toFixed(1)}s</span>
+              <span>${(s.duration * 0.75).toFixed(1)}s</span>
+              <span>${s.duration.toFixed(1)}s</span>
             </div>
 
             <div class="sp-vstudio-tracks" id="sp-vs-tracks">
               <div class="sp-vstudio-track-row">
                 <div class="sp-vstudio-clip-bar" id="sp-vs-clip-bar" style="left:${s.trimStart}%;width:${Math.max(5, s.trimEnd - s.trimStart)}%;">
-                  <i class="fa-solid fa-film" style="margin-right:6px"></i> ${escapeHtml(s.item.title)}
+                  <i class="fa-solid fa-film" style="margin-right:6px"></i> ${escapeHtml(activeVer.label)}
                 </div>
               </div>
               <div class="sp-vstudio-track-row">
-                ${s.aiRegions.length ? s.aiRegions.map((rg, i) => `
-                  <div class="sp-vstudio-ai-bar" style="left:${Math.min(75, i * 18)}%;width:24%;">✨ ${escapeHtml(rg.prompt)}</div>
-                `).join("") : `<span>Trilha de Adições IA · Selecione uma área no vídeo acima</span>`}
+                ${s.versions.length > 1
+                  ? s.versions.slice(1).map((v, i) => `<div class="sp-vstudio-ai-bar" style="left:${Math.min(72, i * 24)}%;width:26%;">✨ ${escapeHtml(v.label)}</div>`).join("")
+                  : `<span>Trilha de Cenas Refeitas IA · Selecione uma área no vídeo acima para refazer</span>`}
               </div>
               <div class="sp-vstudio-playhead" id="sp-vs-playhead" style="left:0%"></div>
             </div>
@@ -504,8 +728,10 @@
     const tracks = studioOverlay.querySelector("#sp-vs-tracks");
     const layer = studioOverlay.querySelector("#sp-vs-overlay-layer");
     const dragBox = studioOverlay.querySelector("#sp-vs-drag-box");
+    const regionTag = studioOverlay.querySelector("#sp-vs-region-tag");
     const areaPromptBox = studioOverlay.querySelector("#sp-vs-area-prompt");
     const areaInput = studioOverlay.querySelector("#sp-vs-area-input");
+    const promptRegionLbl = studioOverlay.querySelector("#sp-vs-prompt-region-lbl");
 
     if (video) {
       video.playbackRate = s.speed;
@@ -514,7 +740,7 @@
         if (timecode) timecode.textContent = `${formatSec(video.currentTime)} / ${formatSec(s.duration)}`;
       });
       video.addEventListener("timeupdate", () => {
-        const dur = Math.max(0.1, s.duration || video.duration || 5);
+        const dur = Math.max(0.1, s.duration || video.duration || 6);
         const startSec = (s.trimStart / 100) * dur;
         const endSec = (s.trimEnd / 100) * dur;
         if (video.currentTime < startSec) video.currentTime = startSec;
@@ -530,6 +756,30 @@
       closeVideoStudio();
       openLibraryModal(s.item.chatId);
     });
+    studioOverlay.querySelector("#sp-vs-toggle-ab")?.addEventListener("click", () => {
+      s.activeVersionIdx = s.activeVersionIdx === 0 ? s.versions.length - 1 : 0;
+      persistStudioNow();
+      renderStudioDom();
+    });
+
+    studioOverlay.querySelectorAll("[data-vs-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        s.activeTab = btn.dataset.vsTab || "area";
+        renderStudioDom();
+      });
+    });
+
+    studioOverlay.querySelectorAll("[data-vs-ver]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        s.activeVersionIdx = Number(btn.dataset.vsVer) || 0;
+        persistStudioNow();
+        renderStudioDom();
+      });
+    });
+
+    studioOverlay.querySelector("#sp-vs-remake-model")?.addEventListener("change", (ev) => {
+      s.remakeModelId = ev.target.value || "grok-imagine";
+    });
 
     playBtn?.addEventListener("click", () => {
       if (!video) return;
@@ -542,11 +792,15 @@
       }
     });
 
+    studioOverlay.querySelector("#sp-vs-restart")?.addEventListener("click", () => {
+      if (video) video.currentTime = (s.trimStart / 100) * (s.duration || 6);
+    });
+
     tracks?.addEventListener("click", (ev) => {
       if (!video) return;
       const rect = tracks.getBoundingClientRect();
       const pct = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
-      const dur = Math.max(0.1, s.duration || video.duration || 5);
+      const dur = Math.max(0.1, s.duration || video.duration || 6);
       video.currentTime = pct * dur;
     });
 
@@ -615,23 +869,14 @@
       renderStudioDom();
     });
 
-    studioOverlay.querySelectorAll("[data-del-region]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const idx = Number(btn.dataset.delRegion);
-        if (!Number.isNaN(idx)) {
-          s.aiRegions.splice(idx, 1);
-          persistStudioNow();
-          renderStudioDom();
-        }
-      });
-    });
-
-    // Arrastar para selecionar área do vídeo e pedir à IA para adicionar algo
+    // Arrastar para selecionar área com spotlight e pausa automática no frame
     let dragging = false;
     let startX = 0;
     let startY = 0;
     layer?.addEventListener("pointerdown", (ev) => {
-      if (!s.selectMode) return;
+      if (!s.selectMode || s.remaking) return;
+      try { video?.pause?.(); } catch {}
+      if (playBtn) playBtn.innerHTML = `<i class="fa-solid fa-play"></i><span>Reproduzir</span>`;
       const rect = layer.getBoundingClientRect();
       dragging = true;
       startX = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 100;
@@ -660,6 +905,9 @@
       dragBox.style.top = `${y}%`;
       dragBox.style.width = `${w}%`;
       dragBox.style.height = `${h}%`;
+      const lbl = describeSpatialRegion(s.pendingRect).labelPt;
+      if (regionTag) regionTag.textContent = lbl;
+      if (promptRegionLbl) promptRegionLbl.textContent = lbl;
     });
 
     const finishDrag = () => {
@@ -668,11 +916,12 @@
       if (s.pendingRect && s.pendingRect.w > 4 && s.pendingRect.h > 4) {
         if (areaPromptBox) areaPromptBox.hidden = false;
         areaInput?.focus();
-      } else if (dragBox) {
-        dragBox.hidden = true;
+      } else {
+        s.pendingRect = null;
+        if (dragBox) dragBox.hidden = true;
       }
     };
-    window.addEventListener("pointerup", finishDrag, { once: false });
+    window.addEventListener("pointerup", finishDrag);
 
     studioOverlay.querySelector("#sp-vs-area-cancel")?.addEventListener("click", () => {
       s.pendingRect = null;
@@ -683,12 +932,7 @@
     const applyAreaAi = () => {
       const txt = String(areaInput?.value || "").trim();
       if (!txt || !s.pendingRect) return;
-      s.aiRegions.push({ ...s.pendingRect, prompt: txt });
-      s.pendingRect = null;
-      if (areaInput) areaInput.value = "";
-      if (areaPromptBox) areaPromptBox.hidden = true;
-      persistStudioNow();
-      renderStudioDom();
+      void runSceneRemakeWithArea(txt, s.pendingRect);
     };
     studioOverlay.querySelector("#sp-vs-area-apply")?.addEventListener("click", applyAreaAi);
     areaInput?.addEventListener("keydown", (ev) => {
