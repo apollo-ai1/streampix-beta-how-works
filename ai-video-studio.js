@@ -697,13 +697,84 @@
   }
 
   // ==========================================================================
-  // 3. FLUXO 100% CONVERSACIONAL DE VÍDEO NO CHAT (IA configura tudo + gera prompt final)
+  // 3. FLUXO 100% CONVERSACIONAL DE VÍDEO NO CHAT (IA conhece cada modelo + sem spam)
   // ==========================================================================
-  function craftOptimizedPrompt(rawIdea, { aspectRatio, duration, styleHint = "" }) {
-    const clean = String(rawIdea || "").trim();
-    const orientation = aspectRatio === "9:16" ? "vertical 9:16 cinematic framing" : aspectRatio === "1:1" ? "balanced 1:1 framing" : "widescreen 16:9 cinematic framing";
-    const style = styleHint || "ultra-detailed photorealistic cinematography, smooth camera motion, volumetric lighting, rich color grading, crisp textures";
-    return `${clean}. Shot in ${orientation}, ${duration}s fluid sequence, ${style}.`;
+  function normalizeConfigForModel(state, model) {
+    if (!model) return;
+    const id = String(model.id || "").toLowerCase();
+    const wantMax = Boolean(state.wantMaxRes) || /1080|4k|pro/i.test(String(state.resolution || ""));
+
+    if (id.includes("grok-imagine")) {
+      state.duration = state.duration >= 10 ? 10 : 6;
+      state.resolution = wantMax ? "1080p" : "720p";
+      state.mode = "normal";
+    } else if (id.includes("veo")) {
+      state.duration = 8;
+      state.aspectRatio = state.aspectRatio === "9:16" ? "9:16" : "16:9";
+      state.resolution = wantMax ? "1080p" : "720p";
+      state.mode = "fast";
+    } else if (id.includes("kling")) {
+      state.duration = state.duration >= 10 ? 10 : 5;
+      state.mode = wantMax ? "pro" : "std";
+      state.resolution = wantMax ? "1080p" : "720p";
+    } else if (id.includes("hailuo") || id.includes("minimax")) {
+      state.duration = state.duration >= 10 ? 10 : 6;
+      state.resolution = wantMax ? "1080P" : "768P";
+      state.mode = "standard";
+    } else if (id.includes("pixverse")) {
+      state.duration = state.duration >= 8 ? 8 : 5;
+      state.resolution = wantMax ? "1080p" : "720p";
+      state.mode = "standard";
+    } else if (id.includes("wan")) {
+      state.duration = state.duration >= 10 ? 10 : 5;
+      state.resolution = wantMax ? "1080p" : "720p";
+      state.mode = "standard";
+    } else {
+      state.duration = state.duration >= 10 ? 10 : 5;
+      state.resolution = wantMax ? "1080p" : "720p";
+      state.mode = "standard";
+    }
+  }
+
+  function cleanMetaPhrases(text) {
+    return String(text || "")
+      .replace(/\b(?:vamos\s+criar|quero\s+criar|quero\s+gerar|pode\s+gerar|por\s+favor)\s+(?:um|uma|[1-4])?\s*(?:v[ií]deos?|clipe|cena)?\b[.,!?]*/gi, "")
+      .replace(/^(?:gera|gere|gerar|cria|crie|criar|faz|fa[çc]a|fazer)\s+(?:pra\s+mim\s+)?(?:um|uma|[1-4])?\s*(?:v[ií]deos?|clipe|cena)\s*(?:de|sobre|mostrando|com)?\s*/i, "")
+      .replace(/,?\s*\b(?:deixa|coloca|bota|em|na)?\s*(?:com\s+o\s+|na\s+)?(?:m[áa]ximo\s+de\s+resolu[çc][ãa]o(?:\s+poss[íi]vel)?|resolu[çc][ãa]o\s+m[áa]xima|melhor\s+qualidade(?:\s+poss[íi]vel)?|1080p|4k|full\s*hd)\b[.,!?]*/gi, "")
+      .replace(/\s{2,}/g, " ")
+      .replace(/^[,.\s-]+|[,.\s-]+$/g, "")
+      .trim();
+  }
+
+  function craftOptimizedPrompt(rawIdea, { aspectRatio, duration, resolution }) {
+    const clean = cleanMetaPhrases(rawIdea);
+    if (!clean) {
+      return "Aguardando você descrever a cena do vídeo no chat para eu montar o prompt ideal.";
+    }
+    const lower = clean.toLowerCase();
+    const orientation =
+      aspectRatio === "9:16"
+        ? "vertical 9:16 framing"
+        : aspectRatio === "1:1"
+          ? "balanced 1:1 framing"
+          : "widescreen 16:9 framing";
+
+    // Respeita o estilo artístico real pedido pelo usuário (nunca mistura photorealistic com pixel art!)
+    let style = "cinematic lighting, smooth camera movement, rich colors, sharp details";
+    if (/pixel\s*art|8-?bit|16-?bit|32-?bit|retro\s*game/i.test(lower)) {
+      style = "crisp detailed pixel art animation, handcrafted sprite aesthetic, vibrant retro color palette, smooth fluid pixel motion, sharp pixel edges";
+    } else if (/anime|mang[áa]|ghibli/i.test(lower)) {
+      style = "high-budget anime animation style, expressive lighting, fluid sakuga motion, vibrant cel-shaded colors";
+    } else if (/cartoon|desenho|2d/i.test(lower)) {
+      style = "stylized 2D animation, clean linework, expressive motion, vivid colors";
+    } else if (/3d|pixar|blender|unreal|cgi/i.test(lower)) {
+      style = "high-end 3D CGI animation, volumetric lighting, global illumination, smooth camera tracking";
+    } else if (/cyberpunk|neon|futurist/i.test(lower)) {
+      style = "cyberpunk neon atmosphere, wet reflective streets, volumetric glow, smooth cinematic tracking shot";
+    }
+
+    const resTag = /1080|4k/i.test(String(resolution || "")) ? "maximum crispness and high detail" : "clean HD detail";
+    return `${clean}. ${orientation}, ${duration}s fluid sequence, ${style}, ${resTag}.`;
   }
 
   function detectVideoIntent(text) {
@@ -730,7 +801,8 @@
     if (/\b(9:16|vertical|shorts|reels|tiktok|em\s*p[ée])\b/i.test(t)) aspectRatio = "9:16";
     else if (/\b(1:1|quadrado)\b/i.test(t)) aspectRatio = "1:1";
 
-    const resolution = /\b(1080p|full\s*hd|4k|alta\s*qualidade)\b/i.test(t) ? "1080p" : "720p";
+    const wantMaxRes = /\b(1080p|full\s*hd|4k|alta\s*qualidade|m[áa]ximo\s+de\s+resolu[çc][ãa]o|resolu[çc][ãa]o\s+m[áa]xima|melhor\s+qualidade)\b/i.test(t);
+    const resolution = wantMaxRes ? "1080p" : "720p";
 
     let matchedModel = null;
     for (const m of VIDEO_MODELS) {
@@ -740,17 +812,16 @@
       }
     }
 
-    const rawIdea = raw
-      .replace(/^(?:por\s+favor,?\s*)?(?:gera|gere|gerar|cria|crie|criar|faz|fa[çc]a|fazer)\s+(?:pra\s+mim\s+)?(?:um|uma|[1-4])?\s*(?:v[ií]deos?|clipe|cena)\s*(?:de|sobre|mostrando|com)?\s*/i, "")
-      .trim() || raw;
+    const rawIdea = cleanMetaPhrases(raw);
 
     return {
       rawIdea,
-      prompt: craftOptimizedPrompt(rawIdea, { aspectRatio, duration }),
+      prompt: craftOptimizedPrompt(rawIdea, { aspectRatio, duration, resolution }),
       count,
       duration,
       aspectRatio,
       resolution,
+      wantMaxRes,
       matchedModel
     };
   }
@@ -775,16 +846,24 @@
       onScrollBottom: typeof options.onScrollBottom === "function" ? options.onScrollBottom : () => {}
     };
 
+    // Remove molde anterior neste mesmo chat para nunca fazer spam!
+    const prevDraft = activeDraftByChat.get(chatId);
+    if (prevDraft?.cardEl && prevDraft.cardEl.parentNode) {
+      prevDraft.cardEl.remove();
+    }
+
     const state = {
       chatId,
       chatTitle,
       selectedModel: options.matchedModel && !options.matchedModel.soon ? options.matchedModel : null,
-      rawIdea: options.rawIdea || options.prompt || "",
+      rawIdea: options.rawIdea || "",
       prompt: options.prompt || "",
       count: options.count || 1,
       duration: options.duration || 5,
       aspectRatio: options.aspectRatio || "16:9",
       resolution: options.resolution || "720p",
+      wantMaxRes: Boolean(options.wantMaxRes),
+      mode: options.mode || "standard",
       imageUrl: options.imageUrl || "",
       category: "Todos",
       search: "",
@@ -792,6 +871,10 @@
       jobs: [],
       lastSavedLibraryItem: null
     };
+    if (state.selectedModel) {
+      normalizeConfigForModel(state, state.selectedModel);
+      state.prompt = craftOptimizedPrompt(state.rawIdea, state);
+    }
 
     const card = document.createElement("div");
     card.className = "sp-vid-card";
@@ -907,10 +990,11 @@
           const found = VIDEO_MODELS.find((m) => m.id === btn.dataset.modelId);
           if (!found || found.soon) return;
           state.selectedModel = found;
-          state.prompt = craftOptimizedPrompt(state.rawIdea, { aspectRatio: state.aspectRatio, duration: state.duration });
+          normalizeConfigForModel(state, found);
+          state.prompt = craftOptimizedPrompt(state.rawIdea, state);
           state.status = "awaiting_auth";
           render();
-          if (autoApprovedChats.has(state.chatId)) {
+          if (autoApprovedChats.has(state.chatId) && state.rawIdea) {
             void startGeneration();
           }
         });
@@ -992,10 +1076,12 @@
           const alt = VIDEO_MODELS.find((m) => m.id === btn.dataset.fallbackId);
           if (!alt) return;
           state.selectedModel = alt;
+          normalizeConfigForModel(state, alt);
+          state.prompt = craftOptimizedPrompt(state.rawIdea, state);
           state.status = "awaiting_auth";
           state.jobs = [];
           render();
-          if (autoApprovedChats.has(state.chatId)) void startGeneration();
+          if (autoApprovedChats.has(state.chatId) && state.rawIdea) void startGeneration();
         });
       });
     }
@@ -1003,6 +1089,12 @@
     async function startGeneration() {
       const model = state.selectedModel;
       if (!model || model.soon) return;
+      if (!state.rawIdea) {
+        callbacks.onAssistantMessage("Me conte aqui no chat o que você quer que aconteça no vídeo antes de eu gerar!");
+        return;
+      }
+      normalizeConfigForModel(state, model);
+      state.prompt = craftOptimizedPrompt(state.rawIdea, state);
       state.status = "running";
       state.jobs = Array.from({ length: state.count }, (_, i) => ({
         index: i,
@@ -1037,6 +1129,7 @@
                 aspectRatio: state.aspectRatio,
                 duration: state.duration,
                 resolution: state.resolution,
+                mode: state.mode,
                 imageUrl: state.imageUrl
               })
             });
@@ -1126,14 +1219,21 @@
 
     const controller = {
       state,
-      applyFollowup(text) {
+      cardEl: card,
+      moveToContainer(newHolder) {
+        if (!newHolder) return;
+        if (card.parentNode) card.parentNode.removeChild(card);
+        newHolder.appendChild(card);
+        render();
+      },
+      applyFollowup(text, newHolder = null) {
         const t = String(text || "").toLowerCase();
         // Pedido para abrir o Studio direto pelo chat
         if (/\b(abre|abra|abrir|editar|edita|entrar)\b[\s\S]{0,25}\b(studio|est[úu]dio)\b/i.test(t)) {
           const item = state.lastSavedLibraryItem || loadLibrary().items.find((x) => x.chatId === state.chatId && x.type === "video") || loadLibrary().items.find((x) => x.type === "video");
           if (item) {
             openVideoStudio(item);
-            return `Abri o **Modo Studio** com o vídeo **${item.title}**! Você pode selecionar qualquer área na preview para pedir adições à IA e tudo será salvo automaticamente ao fechar.`;
+            return { message: `Abri o **Modo Studio** com o vídeo **${item.title}**! Você pode selecionar qualquer área na preview para pedir adições à IA e tudo será salvo automaticamente ao fechar.`, moved: false };
           }
         }
 
@@ -1141,29 +1241,43 @@
         for (const m of VIDEO_MODELS) {
           if (!m.soon && t.includes(m.name.toLowerCase())) {
             state.selectedModel = m;
-            changed.push(`modelo para **${m.name}**`);
+            changed.push(`modelo **${m.name}**`);
             break;
           }
         }
         const countM = t.match(/\b([1-4])\s*(?:v[ií]deos?|varia[çc][õo]es)\b/i);
-        if (countM) { state.count = Number(countM[1]); changed.push(`quantidade para **${state.count}**`); }
-        const durM = t.match(/\b(5|8|10)\s*(?:s|seg|segundos?)\b/i);
-        if (durM) { state.duration = Number(durM[1]); changed.push(`duração para **${state.duration}s**`); }
+        if (countM) { state.count = Number(countM[1]); changed.push(`**${state.count} vídeo(s)**`); }
+        const durM = t.match(/\b(5|6|8|10)\s*(?:s|seg|segundos?)\b/i);
+        if (durM) { state.duration = Number(durM[1]); changed.push(`duração **${state.duration}s**`); }
         if (/\b(9:16|vertical|shorts|reels)\b/i.test(t)) { state.aspectRatio = "9:16"; changed.push("proporção **9:16**"); }
         else if (/\b(16:9|horizontal|youtube)\b/i.test(t)) { state.aspectRatio = "16:9"; changed.push("proporção **16:9**"); }
         else if (/\b(1:1|quadrado)\b/i.test(t)) { state.aspectRatio = "1:1"; changed.push("proporção **1:1**"); }
-        if (/\b(1080p|full\s*hd)\b/i.test(t)) { state.resolution = "1080p"; changed.push("resolução **1080p**"); }
+        if (/\b(1080p|full\s*hd|4k|m[áa]ximo\s+de\s+resolu[çc][ãa]o|resolu[çc][ãa]o\s+m[áa]xima|melhor\s+qualidade)\b/i.test(t)) {
+          state.wantMaxRes = true;
+          state.resolution = "1080p";
+          changed.push("resolução máxima (**1080p / Pro**)");
+        }
 
-        if ((state.status === "denied" || !changed.length) && text.trim().length > 5 && !/\b(oi|ol[áa]|obrigado)\b/i.test(t)) {
-          state.rawIdea = `${state.rawIdea}. ${text.trim()}`.slice(0, 420);
-          changed.push("direção criativa e prompt atualizados");
+        const cleanedIdea = cleanMetaPhrases(text);
+        if (cleanedIdea && cleanedIdea.length > 4 && !/\b(oi|ol[áa]|obrigado)\b/i.test(t)) {
+          state.rawIdea = state.rawIdea && !/\b(cria|gera|faz)\s+(?:um\s+)?v[ií]deo/i.test(t)
+            ? `${state.rawIdea}. ${cleanedIdea}`.slice(0, 420)
+            : cleanedIdea;
+          changed.push("cena e prompt otimizados");
         }
         if (!changed.length) return null;
 
-        state.prompt = craftOptimizedPrompt(state.rawIdea, { aspectRatio: state.aspectRatio, duration: state.duration });
+        if (state.selectedModel) normalizeConfigForModel(state, state.selectedModel);
+        state.prompt = craftOptimizedPrompt(state.rawIdea, state);
         state.status = state.selectedModel ? "awaiting_auth" : "choosing";
-        render();
-        return `Perfeito! Atualizei automaticamente o plano e gerei um novo prompt otimizado (${changed.join(", ")}). Confira o card acima para autorizar a geração!`;
+        state.jobs = [];
+        if (newHolder) controller.moveToContainer(newHolder);
+        else render();
+
+        return {
+          message: `Atualizei o molde de vídeo (${changed.join(", ")}) já ajustado para a API do modelo${state.selectedModel ? ` **${state.selectedModel.name}**` : ""}. Confira abaixo:`,
+          moved: true
+        };
       }
     };
 
@@ -1174,28 +1288,31 @@
 
   function handleFollowupInChat(chatId, text) {
     const t = String(text || "").toLowerCase();
-    // Abrir Biblioteca ou Studio por comando de chat mesmo sem draft ativo
     if (/\b(abre|abra|abrir|ver|mostrar)\b[\s\S]{0,20}\b(biblioteca)\b/i.test(t)) {
       openLibraryModal(chatId);
-      return "Abri sua **Biblioteca** com todas as pastas organizadas por chat!";
+      return { message: "Abri sua **Biblioteca** com todas as pastas organizadas por chat!", attachCard: null };
     }
     if (/\b(abre|abra|abrir|editar|edita|entrar)\b[\s\S]{0,25}\b(studio|est[úu]dio)\b/i.test(t)) {
       const item = loadLibrary().items.find((x) => x.chatId === String(chatId) && x.type === "video") || loadLibrary().items.find((x) => x.type === "video");
       if (item) {
         openVideoStudio(item);
-        return `Abri o **Modo Studio** com o vídeo **${item.title}**!`;
+        return { message: `Abri o **Modo Studio** com o vídeo **${item.title}**!`, attachCard: null };
       }
     }
 
     const draft = activeDraftByChat.get(String(chatId || "geral"));
-    if (!draft) return null;
-    if (draft.state.status === "running") return null;
+    if (!draft || draft.state.status === "running") return null;
     const isAdjusting =
       draft.state.status === "denied" ||
-      /\b(muda|mudar|troca|trocar|altera|alterar|usa|usar|coloca|colocar|quero\s+com|prefiro|deixa|mais\s+curto|mais\s+longo|vertical|horizontal)\b/i.test(t) ||
+      !draft.state.rawIdea ||
+      detectVideoIntent(text) ||
+      /\b(muda|mudar|troca|trocar|altera|alterar|usa|usar|coloca|colocar|quero\s+com|prefiro|deixa|mais\s+curto|mais\s+longo|vertical|horizontal|resolu[çc][ãa]o|pixel|anime|estilo)\b/i.test(t) ||
       VIDEO_MODELS.some((m) => t.includes(m.name.toLowerCase()));
     if (!isAdjusting) return null;
-    return draft.applyFollowup(text);
+
+    return {
+      run: (holder) => draft.applyFollowup(text, holder)
+    };
   }
 
   window.StreamPixLibrary = {

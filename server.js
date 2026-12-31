@@ -4582,6 +4582,97 @@ function getKieAiKey(env) {
   return fromEnv || KIE_AI_API_KEY_FALLBACK;
 }
 
+function buildKieInputForSlug(slug, { prompt, aspectRatio, duration, resolution, mode, imageUrl }) {
+  const s = String(slug || "").toLowerCase();
+  const ar = ["16:9", "9:16", "1:1"].includes(aspectRatio) ? aspectRatio : "16:9";
+  const wantMaxRes = /1080|4k|pro|max/i.test(String(resolution || ""));
+
+  // 1) Grok Imagine (docs.kie.ai: duration 6..30, mode: normal|fun|spicy, aspect_ratio, resolution)
+  if (s.includes("grok-imagine")) {
+    const grokDur = duration >= 10 ? "10" : "6";
+    const input = {
+      prompt,
+      aspect_ratio: ar,
+      mode: mode && ["normal", "fun", "spicy"].includes(mode) ? mode : "normal",
+      duration: grokDur
+    };
+    if (resolution && ["480p", "720p", "1080p"].includes(resolution.toLowerCase())) {
+      input.resolution = resolution.toLowerCase();
+    }
+    if (imageUrl) input.image_urls = [imageUrl];
+    return input;
+  }
+
+  // 2) Kling (docs.kie.ai: exige mode: "std" | "pro", duration "5"|"10", aspect_ratio, sound/multi_shots)
+  if (s.includes("kling")) {
+    const klingDur = duration >= 10 ? "10" : "5";
+    const klingMode = mode && ["std", "pro"].includes(mode) ? mode : (wantMaxRes ? "pro" : "std");
+    const input = {
+      prompt,
+      aspect_ratio: ar,
+      duration: klingDur,
+      mode: klingMode,
+      sound: false
+    };
+    if (s.includes("kling-3.0") || s.includes("kling-4")) {
+      input.multi_shots = false;
+    }
+    if (imageUrl) input.image_urls = [imageUrl];
+    return input;
+  }
+
+  // 3) Wan (docs.kie.ai: wan/2-6-text-to-video aceita prompt, duration "5"|"10", resolution "720p"|"1080p")
+  if (s.includes("wan")) {
+    const wanDur = duration >= 10 ? "10" : "5";
+    const wanRes = wantMaxRes ? "1080p" : "720p";
+    const input = {
+      prompt,
+      duration: wanDur,
+      resolution: wanRes
+    };
+    if (!s.includes("2-6")) input.aspect_ratio = ar;
+    if (imageUrl) input.image_url = imageUrl;
+    return input;
+  }
+
+  // 4) Hailuo / MiniMax (docs.kie.ai: duration "6"|"10", resolution "768P"|"1080P")
+  if (s.includes("hailuo") || s.includes("minimax")) {
+    const hDur = duration >= 10 ? "10" : "6";
+    const hRes = wantMaxRes ? "1080P" : "768P";
+    const input = {
+      prompt,
+      duration: hDur,
+      resolution: hRes,
+      prompt_optimizer: true
+    };
+    if (imageUrl) input.image_url = imageUrl;
+    return input;
+  }
+
+  // 5) PixVerse (aspect_ratio, duration "5"|"8", resolution "720p"|"1080p")
+  if (s.includes("pixverse")) {
+    const pDur = duration >= 8 ? "8" : "5";
+    const input = {
+      prompt,
+      aspect_ratio: ar,
+      duration: pDur,
+      resolution: wantMaxRes ? "1080p" : "720p"
+    };
+    if (imageUrl) input.image_url = imageUrl;
+    return input;
+  }
+
+  // 6) Demais modelos Market (Muse, MAGI, LTX, Gemini Omni, HappyHorse)
+  const generic = {
+    prompt,
+    aspect_ratio: ar,
+    duration: String(duration >= 10 ? 10 : 5)
+  };
+  if (wantMaxRes) generic.resolution = "1080p";
+  if (imageUrl) generic.image_url = imageUrl;
+  return generic;
+}
+
 async function handleKieAiVideoCreate(request, env) {
   const apiKey = getKieAiKey(env);
   if (!apiKey || apiKey === "CHANGE_ME_KIE_AI_API_KEY") {
@@ -4596,6 +4687,7 @@ async function handleKieAiVideoCreate(request, env) {
   const aspectRatio = String(body?.aspectRatio || "16:9").trim();
   const duration = Math.max(3, Math.min(15, Number(body?.duration || 5) || 5));
   const resolution = String(body?.resolution || "720p").trim();
+  const mode = String(body?.mode || "").trim().toLowerCase();
   const imageUrl = String(body?.imageUrl || "").trim();
   const rawSlugs = Array.isArray(body?.modelSlugs) ? body.modelSlugs.filter(Boolean).map(String) : [];
   const slugs = rawSlugs.length ? rawSlugs : [String(body?.modelId || "grok-imagine/text-to-video")];
@@ -4612,15 +4704,19 @@ async function handleKieAiVideoCreate(request, env) {
   let lastError = "Não foi possível iniciar a geração neste modelo.";
   let lastCode = 500;
 
-  // 1) Rota dedicada do Kie.AI para Google Veo 3 / Veo 3.1
+  // 1) Rota dedicada oficial do Kie.AI para Google Veo 3 / Veo 3.1 (não cai no createTask com slug inválido!)
   if (provider === "veo") {
-    for (const veoModel of slugs) {
+    const veoCandidates = slugs.filter((x) => /^veo3/i.test(x));
+    const veoList = veoCandidates.length ? veoCandidates : ["veo3_fast", "veo3"];
+    for (const veoModel of veoList) {
       try {
         const veoPayload = {
           prompt,
           model: veoModel,
           aspectRatio: aspectRatio === "9:16" ? "9:16" : "16:9",
-          enableTranslation: true
+          generationType: imageUrl ? "REFERENCE_2_VIDEO" : "TEXT_2_VIDEO",
+          enableTranslation: true,
+          enableFallback: true
         };
         if (imageUrl) veoPayload.imageUrls = [imageUrl];
 
@@ -4631,7 +4727,7 @@ async function handleKieAiVideoCreate(request, env) {
         });
         const data = await res.json().catch(() => ({}));
         const taskId = data?.data?.taskId || data?.taskId || "";
-        if (res.ok && (data?.code === 200 || data?.code === 0 || taskId)) {
+        if (res.ok && (data?.code === 200 || data?.code === 0) && taskId) {
           return Response.json({
             ok: true,
             taskId,
@@ -4641,27 +4737,25 @@ async function handleKieAiVideoCreate(request, env) {
           });
         }
         lastError = data?.msg || data?.message || data?.error || `Erro HTTP ${res.status} no modelo ${modelName}`;
-        lastCode = res.status || 400;
+        lastCode = data?.code || res.status || 400;
+        if (/credit|balance|unauthorized|api key|401|402/i.test(String(lastError))) break;
       } catch (err) {
         lastError = String(err?.message || "Falha de conexão com a API Kie.AI.");
       }
     }
+    return Response.json({
+      ok: false,
+      error: lastError,
+      code: lastCode,
+      modelName,
+      suggestedFallback: true
+    }, { status: 200 });
   }
 
-  // 2) Rota padrão Kie.AI Market: POST /api/v1/jobs/createTask (tenta cada slug candidato)
+  // 2) Rota oficial Kie.AI Market: POST /api/v1/jobs/createTask com schema exato por família de modelo
   for (const slug of slugs) {
     try {
-      const inputObj = {
-        prompt,
-        aspect_ratio: aspectRatio,
-        duration: String(duration)
-      };
-      if (resolution) inputObj.resolution = resolution;
-      if (imageUrl) {
-        inputObj.image_url = imageUrl;
-        inputObj.image_urls = [imageUrl];
-      }
-
+      const inputObj = buildKieInputForSlug(slug, { prompt, aspectRatio, duration, resolution, mode, imageUrl });
       const res = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
         method: "POST",
         headers,
@@ -4680,7 +4774,6 @@ async function handleKieAiVideoCreate(request, env) {
       }
       lastError = data?.msg || data?.message || data?.error || `Erro HTTP ${res.status} no modelo ${modelName}`;
       lastCode = data?.code || res.status || 400;
-      // Se for erro de saldo/autenticação, não adianta tentar outros slugs do mesmo modelo
       if (/credit|balance|unauthorized|api key|401|402/i.test(String(lastError))) break;
     } catch (err) {
       lastError = String(err?.message || "Falha de conexão com a API Kie.AI.");

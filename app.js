@@ -5415,16 +5415,29 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
   if (!appContext && !userAlreadyVisible && window.StreamPixAiVideo) {
     const curChat = getActiveMobileChat() || createActiveMobileChat(text);
     const activeChatId = curChat?.id || "default";
-    const followupReply = window.StreamPixAiVideo.handleFollowup?.(activeChatId, text);
-    if (followupReply) {
+    const followup = window.StreamPixAiVideo.handleFollowup?.(activeChatId, text);
+    if (followup) {
       mobileChatWelcome.hidden = true;
       mobileChat.classList.add("has-messages");
       appendMobileChatMessage("user", text, false, attachments, replyTo);
       mobileChatInput.value = "";
       resizeMobileChatInput();
-      appendMobileChatMessage("assistant", followupReply);
-      mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
-      return;
+      if (typeof followup.run === "function") {
+        const holder = document.createElement("div");
+        const result = followup.run(holder);
+        if (result?.message) {
+          const row = appendMobileChatMessage("assistant", result.message);
+          const body = row.querySelector(".mobile-chat-message-body");
+          const anchor = body?.querySelector(".mobile-chat-message-actions") || null;
+          if (body && result.moved) body.insertBefore(holder, anchor);
+          mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+          return;
+        }
+      } else if (followup.message) {
+        appendMobileChatMessage("assistant", followup.message);
+        mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+        return;
+      }
     }
 
     const videoIntent = window.StreamPixAiVideo.detectIntent?.(text);
