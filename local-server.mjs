@@ -74,7 +74,9 @@ const MIME = {
   ".m4a": "audio/mp4",
   ".aac": "audio/aac",
   ".flac": "audio/flac",
-  ".webm": "audio/webm"
+  ".webm": "audio/webm",
+  ".glb": "model/gltf-binary",
+  ".gltf": "model/gltf+json"
 };
 
 const server = http.createServer(async (req, res) => {

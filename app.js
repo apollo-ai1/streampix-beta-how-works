@@ -991,9 +991,9 @@ async function runInstantAppCommand(text, toolMap) {
     const res = await toolMap.appealAiActionDisqualification?.execute?.({});
     return res?.message || "Seu recurso foi aceito! Reabri a configuração do **AI Action Agent** para você escolher os termos e ativar o programa.";
   }
-  if (/\b(abre|abra|abrir|configura|configurar)\b.*\b(ai action|action agent)\b/.test(t)) {
-    window.StreamPixAiAction?.open?.();
-    return "Abri a tela de configuração do **AI Action Agent** para você!";
+  if (/\b(abre|abra|abrir|configura|configurar)\b.*\b(perssona|perssona ai|ai action|action agent)\b/.test(t)) {
+    window.StreamPixPerssonaAI?.open?.();
+    return "Abri o estúdio do **Perssona AI (Beta)** para você!";
   }
   if (/\b(deslogar|desloga|desconectar|desconecta|sair da (minha )?conta|fazer logout|me desloga|me desconecta)\b/.test(t) && !/\b(nao|não|como|onde)\b/.test(t)) {
     const res = await toolMap.logoutAccount?.execute?.({});
@@ -1407,97 +1407,12 @@ function spAiOpenPasswordGate({
     }
   }
 
-  function openAiActionPage({ forceTerms = false, fromAppeal = false } = {}) {
-    const { page, scrim } = ensureAiActionDom();
-    const loader = page.querySelector("#sp-ai-action-loader");
-    const greetingEl = page.querySelector("#sp-ai-action-greeting");
-    const orbEl = page.querySelector("#sp-ai-action-orb");
-    const disqEl = page.querySelector("#sp-ai-action-disq");
-    const cfgEl = page.querySelector("#sp-ai-action-config");
-    const nextBtn = page.querySelector("#sp-ai-action-next");
-    const closeBtn = page.querySelector("#sp-ai-action-close");
-    const backBtn = page.querySelector("#sp-ai-action-back");
-
-    const user = window.StreamPixAuth?.getUser?.();
-    const handleLabel = user?.handle ? `@${user.handle.replace(/^@/, "")}` : `@${(activeStreamPixUser?.username || "criador").replace(/^@/, "")}`;
-    if (greetingEl) greetingEl.textContent = `Olá ${handleLabel}, como posso te ajudar hoje?`;
-
-    page.hidden = false;
-    page.classList.remove("is-entering");
-    void page.offsetWidth;
-    page.classList.add("is-entering");
-    if (loader) loader.hidden = false;
-
-    const syncConsentUi = () => {
-      const c = getConsentState();
-      const accepted = c?.status === "accepted_all" || c?.status === "accepted_required";
-      const disq = c?.status === "disqualified";
-      if (nextBtn) nextBtn.disabled = !accepted;
-      if (disqEl) disqEl.hidden = !disq;
-      if (cfgEl) cfgEl.hidden = !accepted;
-    };
-
-    if (!page.dataset.wired) {
-      page.dataset.wired = "1";
-      const closeAll = () => {
-        page.hidden = true;
-        scrim.hidden = true;
-      };
-      closeBtn?.addEventListener("click", closeAll);
-      backBtn?.addEventListener("click", closeAll);
-      nextBtn?.addEventListener("click", () => {
-        const name = page.querySelector("#sp-ai-action-agent-name")?.value?.trim() || "StreamPix Action";
-        const mode = page.querySelector("#sp-ai-action-autonomy")?.value || "assisted";
-        try { localStorage.setItem(AGENT_CFG_KEY, JSON.stringify({ name, mode, configuredAt: new Date().toISOString() })); } catch {}
-        closeAll();
-        try { window.StreamPixCallSfx?.play("task"); } catch {}
-        if (window.StreamPixCallAI?.start) {
-          window.StreamPixCallAI.start({ mode: "ai_action" });
-        } else {
-          if (!document.body.classList.contains("mobile-chat-open")) openMobileChat();
-          appendMobileChatMessage("assistant", `**AI Action Agent (${name})** configurado com sucesso no modo **${mode === "autonomous" ? "Autônomo" : "Assistido"}**! 🚀`);
-        }
-      });
-
-      scrim.querySelector("#sp-ai-terms-doc-link")?.addEventListener("click", (e) => {
-        e.preventDefault();
-        alert("Documentação StreamPix AI Action: seus dados obrigatórios viabilizam a execução segura de comandos no painel; dados opcionais aprimoram a precisão do modelo e podem ser revogados a qualquer momento pelo chat ou Painel de Perfil.");
-      });
-      scrim.querySelector("#sp-ai-terms-accept-all")?.addEventListener("click", () => {
-        saveConsentState("accepted_all");
-        scrim.hidden = true;
-        syncConsentUi();
-      });
-      scrim.querySelector("#sp-ai-terms-accept-req")?.addEventListener("click", () => {
-        saveConsentState("accepted_required");
-        scrim.hidden = true;
-        syncConsentUi();
-      });
-      scrim.querySelector("#sp-ai-terms-cancel")?.addEventListener("click", () => {
-        saveConsentState("disqualified", { reason: "user_declined_terms" });
-        scrim.hidden = true;
-        syncConsentUi();
-      });
+  function openAiActionPage(opts = {}) {
+    // Antiga tela "Configure seu AI Action Agent" foi desativada — abre o novo Perssona AI (Beta)
+    if (window.StreamPixPerssonaAI?.open) {
+      window.StreamPixPerssonaAI.open(opts);
+      return;
     }
-
-    syncConsentUi();
-    setTimeout(() => {
-      if (loader) loader.hidden = true;
-      const cur = getConsentState();
-      const accepted = cur?.status === "accepted_all" || cur?.status === "accepted_required";
-      if (accepted && !forceTerms && !fromAppeal && window.StreamPixCallAI?.start) {
-        page.hidden = true;
-        scrim.hidden = true;
-        window.StreamPixCallAI.start({ mode: "ai_action" });
-        return;
-      }
-      void playGreetingVoice(handleLabel, orbEl);
-      if (forceTerms || !cur) {
-        scrim.hidden = false;
-      } else if (cur.status === "disqualified" && fromAppeal) {
-        scrim.hidden = false;
-      }
-    }, 880);
   }
 
   document.querySelector("#mobile-chat-ai-action-btn")?.addEventListener("click", () => openAiActionPage());
