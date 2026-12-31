@@ -207,7 +207,6 @@
   <link rel="stylesheet" href="call-ai.css?v=20261217w8">
   <link rel="stylesheet" href="dynamic-ad.css?v=20261225w1">
   <link rel="stylesheet" href="dynamic-goal.css?v=20261229w2">
-  <link rel="stylesheet" href="perssona-ai.css?v=20261231w1">
   <link rel="stylesheet" href="minecraft-bridge.css?v=20261224w1">
   <link rel="stylesheet" href="assets/promo-bumper.css?v=20261201s23">
   <script src="api-runtime.js?v=20261217w6"></script>
@@ -225,8 +224,7 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="perssona-ai.js?v=20261231w2"></script>
-  <script type="module" src="app.js?v=20261231w1"></script>
+  <script type="module" src="app.js?v=20261231w2"></script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261219w21"></script></script>
   <script type="module" src="pagamentos/pix-deposit.js?v=20261217w3"></script>
@@ -338,9 +336,9 @@
                 aria-hidden="true" tabindex="-1">
                 <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>StreamPix IA</span>
               </button>
-              <button class="nav-button nav-more-item sp-perssona-desktop-only" id="nav-ai-action" type="button">
-                <i class="fa-solid fa-atom" aria-hidden="true"></i><span>Perssona AI</span><span
-                  class="sp-perssona-beta-pill">BETA</span>
+              <button class="nav-button nav-more-item beta-hidden" id="nav-ai-action" type="button" hidden disabled
+                aria-hidden="true" tabindex="-1">
+                <i class="fa-solid fa-bolt-lightning" aria-hidden="true"></i><span>AI Action</span>
               </button>
               <button class="nav-button nav-more-item" id="nav-quick-donate-page" type="button">
                 <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>Página /@canal</span>
@@ -2445,9 +2443,9 @@
                 conversar</small></span>
           </div>
           <div class="mobile-chat-header-actions">
-            <button class="mobile-chat-icon-button is-ai-action-btn sp-perssona-desktop-only" id="mobile-chat-ai-action-btn" type="button"
-              aria-label="Perssona AI (Beta)" title="Perssona AI (Beta)"><i class="fa-solid fa-atom"
-                aria-hidden="true"></i></button>
+            <button class="mobile-chat-icon-button is-ai-action-btn" id="mobile-chat-ai-action-btn" type="button" hidden
+              disabled aria-hidden="true" tabindex="-1" aria-label="AI Action" title="AI Action"><i
+                class="fa-solid fa-bolt-lightning" aria-hidden="true"></i></button>
             <button class="mobile-chat-icon-button is-call-btn" id="mobile-chat-call-quick" type="button"
               aria-label="Call AI — Chamada de voz ao vivo" title="Call AI — Chamada de voz ao vivo"><i
                 class="fa-solid fa-phone-volume" aria-hidden="true"></i></button>

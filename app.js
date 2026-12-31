@@ -991,9 +991,8 @@ async function runInstantAppCommand(text, toolMap) {
     const res = await toolMap.appealAiActionDisqualification?.execute?.({});
     return res?.message || "Seu recurso foi aceito! Reabri a configuração do **AI Action Agent** para você escolher os termos e ativar o programa.";
   }
-  if (/\b(abre|abra|abrir|configura|configurar)\b.*\b(perssona|perssona ai|ai action|action agent)\b/.test(t)) {
-    window.StreamPixPerssonaAI?.open?.();
-    return "Abri o estúdio do **Perssona AI (Beta)** para você!";
+  if (/\b(abre|abra|abrir|configura|configurar)\b.*\b(ai action|action agent)\b/.test(t)) {
+    return "O recurso **AI Action** está desativado nesta versão.";
   }
   if (/\b(deslogar|desloga|desconectar|desconecta|sair da (minha )?conta|fazer logout|me desloga|me desconecta)\b/.test(t) && !/\b(nao|não|como|onde)\b/.test(t)) {
     const res = await toolMap.logoutAccount?.execute?.({});
@@ -1407,12 +1406,9 @@ function spAiOpenPasswordGate({
     }
   }
 
-  function openAiActionPage(opts = {}) {
-    // Antiga tela "Configure seu AI Action Agent" foi desativada — abre o novo Perssona AI (Beta)
-    if (window.StreamPixPerssonaAI?.open) {
-      window.StreamPixPerssonaAI.open(opts);
-      return;
-    }
+  function openAiActionPage() {
+    // AI Action / Perssona AI desativado nesta versão
+    return;
   }
 
   document.querySelector("#mobile-chat-ai-action-btn")?.addEventListener("click", () => openAiActionPage());
