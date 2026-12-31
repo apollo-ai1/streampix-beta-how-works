@@ -251,63 +251,82 @@ class PerssonaSpace3D {
       const ambient = new THREE.AmbientLight(0x0f1a2c, 0.32);
       this.scene.add(ambient);
 
-      // Universo 3D (estrelas em múltiplas profundidades)
+      // Universo 3D minimalista (estrelas circulares finas em profundidade)
       this._buildStarfield(THREE);
 
-      // Grupo da Terra (posicionada cinematograficamente à esquerda/profundidade)
+      // Grupo da Terra (enquadramento cinematográfico minimalista)
       this.earthGroup = new THREE.Group();
-      this.earthGroup.position.set(-2.45, -1.05, -2.6);
+      this.earthGroup.position.set(-1.35, -0.55, -2.2);
       this.scene.add(this.earthGroup);
 
-      // Fallback instantâneo enquanto earth_8k.glb carrega
+      // Fallback sutil enquanto earth_8k.glb carrega
       const fallbackEarth = this._createFallbackEarth(THREE);
       this.earthGroup.add(fallbackEarth);
 
-      // Atmosfera Fresnel realista ao redor da Terra
-      const atmo = this._createAtmosphere(THREE, 2.34);
-      this.earthGroup.add(atmo);
-
-      // Lua 3D realista animada orbitando a Terra com sombras
-      this._buildRealisticMoon(THREE);
-
-      // Carrega o modelo real earth_8k.glb em segundo plano
+      // Carrega o modelo real earth_8k.glb (já contém Terra + Lua realista!)
       const loader = new GLTFLoader();
       loader.load(
         "/assets/models/earth_8k.glb",
         (gltf) => {
           if (this.disposed || !this.earthGroup) return;
           const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const maxDim = Math.max(size.x, size.y, size.z) || 1;
-          const targetDiameter = 4.42; // raio ~2.21
-          const scale = targetDiameter / maxDim;
-          model.scale.setScalar(scale);
-          model.position.copy(center).multiplyScalar(-scale);
+          model.updateMatrixWorld(true);
+
+          // Encontra a maior malha (Terra) para escalar pela Terra — e não pelo bounding box que inclui a Lua!
+          let earthMesh = null;
+          let earthMaxDim = 0;
+          let earthCenter = new THREE.Vector3();
+          const meshes = [];
 
           model.traverse((obj) => {
             if (obj.isMesh) {
               obj.castShadow = true;
               obj.receiveShadow = true;
               if (obj.material) {
-                obj.material.roughness = Math.min(1, Math.max(0.55, obj.material.roughness ?? 0.72));
-                obj.material.metalness = Math.min(0.15, obj.material.metalness ?? 0.04);
+                obj.material.roughness = Math.min(1, Math.max(0.58, obj.material.roughness ?? 0.76));
+                obj.material.metalness = Math.min(0.12, obj.material.metalness ?? 0.03);
+              }
+              const mb = new THREE.Box3().setFromObject(obj);
+              const ms = new THREE.Vector3();
+              mb.getSize(ms);
+              const dim = Math.max(ms.x, ms.y, ms.z);
+              meshes.push({ obj, dim, box: mb });
+              if (dim > earthMaxDim) {
+                earthMaxDim = dim;
+                earthMesh = obj;
+                mb.getCenter(earthCenter);
               }
             }
           });
+
+          // Escala pela Terra (diâmetro visual ~3.9 unidades — imponente e minimalista)
+          const targetEarthDiameter = 3.9;
+          const scale = targetEarthDiameter / (earthMaxDim || 1);
+          model.scale.setScalar(scale);
+          model.position.copy(earthCenter).multiplyScalar(-scale);
+
+          // Se o GLB já vier com Lua (malha secundária), preserva apenas ela (zero duplicata!)
+          // e guarda referência para animação contínua suave
+          this.glbMoonNodes = meshes
+            .filter((m) => m.obj !== earthMesh && m.dim < earthMaxDim * 0.55)
+            .map((m) => m.obj);
 
           this.earthGroup.remove(fallbackEarth);
           fallbackEarth.geometry?.dispose?.();
           fallbackEarth.material?.dispose?.();
           this.earthModel = model;
           this.earthGroup.add(model);
+
+          // Atmosfera ultrafina e minimalista ajustada exatamente ao raio real da Terra (1.95)
+          const subtleAtmo = this._createAtmosphere(THREE, 2.04);
+          this.earthGroup.add(subtleAtmo);
         },
         undefined,
         () => {
-          // Mantém o fallback procedural realista caso falhe
+          // Fallback caso o GLB não carregue: adiciona atmosfera minimalista ao fallback
+          if (!this.disposed && this.earthGroup) {
+            this.earthGroup.add(this._createAtmosphere(THREE, 2.04));
+          }
         }
       );
 
@@ -321,14 +340,28 @@ class PerssonaSpace3D {
   }
 
   _buildStarfield(THREE) {
+    // Textura circular suave para estrelas minimalistas (sem quadrados!)
+    const sc = document.createElement("canvas");
+    sc.width = 64;
+    sc.height = 64;
+    const sctx = sc.getContext("2d");
+    const sg = sctx.createRadialGradient(32, 32, 0, 32, 32, 30);
+    sg.addColorStop(0, "rgba(255,255,255,1)");
+    sg.addColorStop(0.28, "rgba(220,238,255,0.72)");
+    sg.addColorStop(0.65, "rgba(180,215,255,0.14)");
+    sg.addColorStop(1, "rgba(0,0,0,0)");
+    sctx.fillStyle = sg;
+    sctx.fillRect(0, 0, 64, 64);
+    const starTex = new THREE.CanvasTexture(sc);
+
     const createLayer = (count, radiusMin, radiusMax, size, opacity) => {
       const positions = new Float32Array(count * 3);
       const colors = new Float32Array(count * 3);
       const palette = [
         new THREE.Color(0xffffff),
-        new THREE.Color(0xcde6ff),
-        new THREE.Color(0x9bc7ff),
-        new THREE.Color(0xffe7c7)
+        new THREE.Color(0xd8ecff),
+        new THREE.Color(0xaecfff),
+        new THREE.Color(0xffedd6)
       ];
       for (let i = 0; i < count; i++) {
         const u = Math.random();
@@ -341,7 +374,7 @@ class PerssonaSpace3D {
         positions[i * 3 + 2] = r * Math.cos(phi);
 
         const c = palette[Math.floor(Math.random() * palette.length)];
-        const b = 0.55 + Math.random() * 0.45;
+        const b = 0.4 + Math.random() * 0.6;
         colors[i * 3] = c.r * b;
         colors[i * 3 + 1] = c.g * b;
         colors[i * 3 + 2] = c.b * b;
@@ -351,6 +384,8 @@ class PerssonaSpace3D {
       geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
       const mat = new THREE.PointsMaterial({
         size,
+        map: starTex,
+        alphaTest: 0.01,
         vertexColors: true,
         transparent: true,
         opacity,
@@ -361,8 +396,8 @@ class PerssonaSpace3D {
       this.scene.add(pts);
       this.starFields.push(pts);
     };
-    createLayer(2400, 32, 160, 0.24, 0.85);
-    createLayer(420, 18, 90, 0.42, 0.95);
+    createLayer(1900, 38, 175, 0.38, 0.72);
+    createLayer(260, 22, 95, 0.62, 0.82);
   }
 
   _createFallbackEarth(THREE) {
@@ -399,7 +434,7 @@ class PerssonaSpace3D {
     }
     const tex = new THREE.CanvasTexture(texCanvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const geo = new THREE.SphereGeometry(2.21, 64, 64);
+    const geo = new THREE.SphereGeometry(1.95, 64, 64);
     const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.78, metalness: 0.05 });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
@@ -408,27 +443,25 @@ class PerssonaSpace3D {
   }
 
   _createAtmosphere(THREE, radius) {
+    // Rim Fresnel ultrafino e minimalista (sem halo estourado)
     const geo = new THREE.SphereGeometry(radius, 64, 64);
     const mat = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      side: THREE.BackSide,
+      side: THREE.FrontSide,
       blending: THREE.AdditiveBlending,
       vertexShader: `
         varying vec3 vNormal;
-        varying vec3 vWorldPos;
         void main() {
           vNormal = normalize(normalMatrix * normal);
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: `
         varying vec3 vNormal;
         void main() {
-          float intensity = pow(0.68 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.2);
-          gl_FragColor = vec4(0.32, 0.68, 1.0, 1.0) * intensity * 0.95;
+          float fresnel = pow(1.0 - max(0.0, dot(vNormal, vec3(0.0, 0.0, 1.0))), 4.5);
+          gl_FragColor = vec4(0.36, 0.72, 1.0, 1.0) * fresnel * 0.48;
         }
       `
     });
@@ -527,13 +560,16 @@ class PerssonaSpace3D {
     this.rafId = requestAnimationFrame(() => this._loop());
     const t = (performance.now() - this.clockStart) * 0.001;
 
-    // Interpolação cinematográfica suave da câmera
+    // Interpolação cinematográfica + deriva orbital contínua e minimalista
     const k = this.camEase;
     const c = this.camCurrent;
     const tg = this.camTarget;
-    c.x += (tg.x + this.pointer.x * 0.35 - c.x) * k;
-    c.y += (tg.y - this.pointer.y * 0.24 - c.y) * k;
-    c.z += (tg.z - this.audioEnergy * 0.32 - c.z) * k;
+    const driftX = Math.sin(t * 0.14) * 0.42;
+    const driftY = Math.cos(t * 0.11) * 0.24;
+    const driftZ = Math.sin(t * 0.09) * 0.35;
+    c.x += (tg.x + driftX + this.pointer.x * 0.28 - c.x) * k;
+    c.y += (tg.y + driftY - this.pointer.y * 0.18 - c.y) * k;
+    c.z += (tg.z + driftZ - this.audioEnergy * 0.28 - c.z) * k;
     c.lx += (tg.lx - c.lx) * k;
     c.ly += (tg.ly - c.ly) * k;
     c.lz += (tg.lz - c.lz) * k;
@@ -546,21 +582,14 @@ class PerssonaSpace3D {
       this.camera.updateProjectionMatrix();
     }
 
-    // Rotação realista da Terra e órbita contínua da Lua
-    if (this.earthModel) {
-      this.earthModel.rotation.y = t * 0.045;
-    } else if (this.earthGroup?.children?.[0]) {
-      this.earthGroup.children[0].rotation.y = t * 0.045;
-    }
-    if (this.moonPivot) {
-      this.moonPivot.rotation.y = t * 0.14 + 0.65;
-    }
-    if (this.moonMesh) {
-      this.moonMesh.rotation.y = t * 0.12;
+    // Rotação contínua e serena do conjunto Terra + Lua do GLB (órbita única, zero duplicata)
+    if (this.earthGroup) {
+      this.earthGroup.rotation.y = t * 0.055;
+      this.earthGroup.rotation.z = Math.sin(t * 0.08) * 0.04;
     }
     for (let i = 0; i < this.starFields.length; i++) {
-      this.starFields[i].rotation.y = t * (0.004 + i * 0.002);
-      this.starFields[i].rotation.x = Math.sin(t * 0.03) * 0.02;
+      this.starFields[i].rotation.y = t * (0.003 + i * 0.0018);
+      this.starFields[i].rotation.x = Math.sin(t * 0.025) * 0.018;
     }
 
     this.renderer.render(this.scene, this.camera);
