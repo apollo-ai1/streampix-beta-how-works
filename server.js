@@ -999,6 +999,12 @@ async function handleWorkerRequest(request, env, url) {
       { status: 200, headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=3600" } }
     );
   }
+  if (url.pathname === "/api/ai/video/create" && request.method === "POST") {
+    return handleKieAiVideoCreate(request, env);
+  }
+  if (url.pathname === "/api/ai/video/status" && request.method === "GET") {
+    return handleKieAiVideoStatus(url, env);
+  }
   if (url.pathname === "/api/server/status") {
     try {
       const health = await getDatabaseHealth(env?.DB);
@@ -4564,4 +4570,193 @@ async function resolveYouTubeComingPlaylist() {
     return env.ASSETS.fetch(new Request(targetUrl, request));
   }
   return new Response("Not found", { status: 404 });
+}
+
+// ============================================================================
+// Kie.AI Video Generation Proxy (Suporta todos os 34 modelos + Veo + createTask)
+// ============================================================================
+const KIE_AI_API_KEY_FALLBACK = "CHANGE_ME_KIE_AI_API_KEY";
+
+function getKieAiKey(env) {
+  const fromEnv = String(env?.KIE_AI_API_KEY || (typeof process !== "undefined" ? process.env?.KIE_AI_API_KEY : "") || "").trim();
+  return fromEnv || KIE_AI_API_KEY_FALLBACK;
+}
+
+async function handleKieAiVideoCreate(request, env) {
+  const apiKey = getKieAiKey(env);
+  if (!apiKey || apiKey === "CHANGE_ME_KIE_AI_API_KEY") {
+    return Response.json({ ok: false, error: "Chave da API Kie.AI não configurada no servidor." }, { status: 500 });
+  }
+  let body = {};
+  try { body = await request.json(); } catch {}
+
+  const prompt = String(body?.prompt || "").trim().slice(0, 2000);
+  const modelName = String(body?.modelName || body?.modelId || "Modelo").trim();
+  const provider = String(body?.provider || "market").trim().toLowerCase();
+  const aspectRatio = String(body?.aspectRatio || "16:9").trim();
+  const duration = Math.max(3, Math.min(15, Number(body?.duration || 5) || 5));
+  const resolution = String(body?.resolution || "720p").trim();
+  const imageUrl = String(body?.imageUrl || "").trim();
+  const rawSlugs = Array.isArray(body?.modelSlugs) ? body.modelSlugs.filter(Boolean).map(String) : [];
+  const slugs = rawSlugs.length ? rawSlugs : [String(body?.modelId || "grok-imagine/text-to-video")];
+
+  if (!prompt) {
+    return Response.json({ ok: false, error: "Informe o prompt (descrição) do vídeo para gerar." }, { status: 400 });
+  }
+
+  const headers = {
+    "Authorization": `Bearer ${apiKey}`,
+    "Content-Type": "application/json"
+  };
+
+  let lastError = "Não foi possível iniciar a geração neste modelo.";
+  let lastCode = 500;
+
+  // 1) Rota dedicada do Kie.AI para Google Veo 3 / Veo 3.1
+  if (provider === "veo") {
+    for (const veoModel of slugs) {
+      try {
+        const veoPayload = {
+          prompt,
+          model: veoModel,
+          aspectRatio: aspectRatio === "9:16" ? "9:16" : "16:9",
+          enableTranslation: true
+        };
+        if (imageUrl) veoPayload.imageUrls = [imageUrl];
+
+        const res = await fetch("https://api.kie.ai/api/v1/veo/generate", {
+          method: "POST",
+          headers,
+          body: JSON.stringify(veoPayload)
+        });
+        const data = await res.json().catch(() => ({}));
+        const taskId = data?.data?.taskId || data?.taskId || "";
+        if (res.ok && (data?.code === 200 || data?.code === 0 || taskId)) {
+          return Response.json({
+            ok: true,
+            taskId,
+            provider: "veo",
+            usedSlug: veoModel,
+            modelName
+          });
+        }
+        lastError = data?.msg || data?.message || data?.error || `Erro HTTP ${res.status} no modelo ${modelName}`;
+        lastCode = res.status || 400;
+      } catch (err) {
+        lastError = String(err?.message || "Falha de conexão com a API Kie.AI.");
+      }
+    }
+  }
+
+  // 2) Rota padrão Kie.AI Market: POST /api/v1/jobs/createTask (tenta cada slug candidato)
+  for (const slug of slugs) {
+    try {
+      const inputObj = {
+        prompt,
+        aspect_ratio: aspectRatio,
+        duration: String(duration)
+      };
+      if (resolution) inputObj.resolution = resolution;
+      if (imageUrl) {
+        inputObj.image_url = imageUrl;
+        inputObj.image_urls = [imageUrl];
+      }
+
+      const res = await fetch("https://api.kie.ai/api/v1/jobs/createTask", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ model: slug, input: inputObj })
+      });
+      const data = await res.json().catch(() => ({}));
+      const taskId = data?.data?.taskId || data?.taskId || "";
+      if (res.ok && (data?.code === 200 || data?.code === 0) && taskId) {
+        return Response.json({
+          ok: true,
+          taskId,
+          provider: "market",
+          usedSlug: slug,
+          modelName
+        });
+      }
+      lastError = data?.msg || data?.message || data?.error || `Erro HTTP ${res.status} no modelo ${modelName}`;
+      lastCode = data?.code || res.status || 400;
+      // Se for erro de saldo/autenticação, não adianta tentar outros slugs do mesmo modelo
+      if (/credit|balance|unauthorized|api key|401|402/i.test(String(lastError))) break;
+    } catch (err) {
+      lastError = String(err?.message || "Falha de conexão com a API Kie.AI.");
+    }
+  }
+
+  return Response.json({
+    ok: false,
+    error: lastError,
+    code: lastCode,
+    modelName,
+    suggestedFallback: true
+  }, { status: 200 });
+}
+
+async function handleKieAiVideoStatus(url, env) {
+  const apiKey = getKieAiKey(env);
+  const taskId = String(url.searchParams.get("taskId") || "").trim();
+  const provider = String(url.searchParams.get("provider") || "market").trim().toLowerCase();
+  if (!taskId) {
+    return Response.json({ ok: false, error: "taskId ausente." }, { status: 400 });
+  }
+
+  const endpoint =
+    provider === "veo"
+      ? `https://api.kie.ai/api/v1/veo/record-info?taskId=${encodeURIComponent(taskId)}`
+      : `https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${encodeURIComponent(taskId)}`;
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "GET",
+      headers: { "Authorization": `Bearer ${apiKey}` }
+    });
+    const payload = await res.json().catch(() => ({}));
+    const d = payload?.data || payload || {};
+
+    // Normaliza estado entre Veo (successFlag: 0/1/2/3) e Market (state: waiting/queuing/generating/success/fail)
+    let state = String(d?.state || d?.status || "").toLowerCase();
+    if (provider === "veo" || typeof d?.successFlag === "number") {
+      if (d.successFlag === 1) state = "success";
+      else if (d.successFlag === 2 || d.successFlag === 3) state = "fail";
+      else state = "generating";
+    }
+
+    // Extrai URLs de vídeo de qualquer formato retornado pelo Kie.AI
+    let videoUrls = [];
+    if (d?.resultJson) {
+      try {
+        const parsed = typeof d.resultJson === "string" ? JSON.parse(d.resultJson) : d.resultJson;
+        if (Array.isArray(parsed?.resultUrls)) videoUrls.push(...parsed.resultUrls);
+        if (parsed?.videoUrl) videoUrls.push(parsed.videoUrl);
+        if (parsed?.url) videoUrls.push(parsed.url);
+      } catch {}
+    }
+    if (Array.isArray(d?.response?.resultUrls)) videoUrls.push(...d.response.resultUrls);
+    if (Array.isArray(d?.info?.resultUrls)) videoUrls.push(...d.info.resultUrls);
+    if (Array.isArray(d?.resultUrls)) videoUrls.push(...d.resultUrls);
+    if (d?.videoUrl) videoUrls.push(d.videoUrl);
+    videoUrls = [...new Set(videoUrls.filter((u) => typeof u === "string" && /^https?:\/\//i.test(u)))];
+
+    if (videoUrls.length > 0 && state !== "fail") state = "success";
+    const failMsg = String(d?.failMsg || d?.errorMessage || d?.error || payload?.msg || "").trim();
+
+    return Response.json({
+      ok: true,
+      taskId,
+      state: state || "generating",
+      videoUrl: videoUrls[0] || "",
+      videoUrls,
+      error: state === "fail" ? (failMsg || "A geração falhou no servidor de vídeo.") : ""
+    });
+  } catch (err) {
+    return Response.json({
+      ok: false,
+      state: "error",
+      error: String(err?.message || "Erro ao consultar status do vídeo.")
+    }, { status: 200 });
+  }
 }

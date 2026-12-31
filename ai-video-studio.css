@@ -1,0 +1,441 @@
+/* ============================================================================
+   StreamPix — AI Video Studio (Molde Interativo no Chat + Autorização Kie.AI)
+   ============================================================================ */
+
+.sp-vid-card {
+  margin-top: 12px;
+  border-radius: 18px;
+  padding: 16px;
+  background: linear-gradient(155deg, rgba(14, 20, 32, 0.92), rgba(9, 13, 22, 0.96));
+  border: 1px solid rgba(126, 249, 255, 0.16);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #eef4ff;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.sp-vid-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sp-vid-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sp-vid-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(139, 92, 246, 0.26));
+  border: 1px solid rgba(126, 249, 255, 0.28);
+  color: #7ef9ff;
+  font-size: 14px;
+}
+
+.sp-vid-head h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.01em;
+}
+
+.sp-vid-head small {
+  display: block;
+  font-size: 11.5px;
+  color: rgba(204, 220, 244, 0.68);
+  margin-top: 1px;
+}
+
+.sp-vid-badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #7ef9ff;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(126, 249, 255, 0.25);
+}
+
+/* Busca e filtros de modelos */
+.sp-vid-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-vid-search {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.045);
+  color: #ffffff;
+  font-size: 12.5px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.sp-vid-search:focus {
+  border-color: rgba(126, 249, 255, 0.48);
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.sp-vid-cats {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.sp-vid-cat-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(214, 228, 248, 0.78);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.sp-vid-cat-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+}
+
+.sp-vid-cat-btn.is-active {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(126, 249, 255, 0.45);
+  color: #ffffff;
+}
+
+/* Grade de modelos */
+.sp-vid-models-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 230px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+@media (max-width: 600px) {
+  .sp-vid-models-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sp-vid-model-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.035);
+  color: #eef4ff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.sp-vid-model-item:hover:not(:disabled) {
+  background: rgba(56, 189, 248, 0.1);
+  border-color: rgba(126, 249, 255, 0.34);
+  transform: translateY(-1px);
+}
+
+.sp-vid-model-item.is-selected {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(99, 102, 241, 0.22));
+  border-color: rgba(126, 249, 255, 0.65);
+  box-shadow: 0 0 0 1px rgba(126, 249, 255, 0.25);
+}
+
+.sp-vid-model-item.is-soon {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sp-vid-model-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sp-vid-model-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sp-vid-model-price {
+  font-size: 11px;
+  color: #7ef9ff;
+  font-weight: 600;
+}
+
+.sp-vid-model-item.is-soon .sp-vid-model-price {
+  color: #fbbf24;
+}
+
+.sp-vid-model-rec {
+  font-size: 9.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(52, 211, 153, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.35);
+}
+
+/* Molde de configurações do vídeo */
+.sp-vid-config-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sp-vid-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(206, 222, 246, 0.72);
+  margin-bottom: 5px;
+}
+
+.sp-vid-textarea {
+  width: 100%;
+  min-height: 58px;
+  resize: vertical;
+  padding: 9px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(8, 12, 20, 0.65);
+  color: #ffffff;
+  font-size: 12.5px;
+  font-family: inherit;
+  line-height: 1.45;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.sp-vid-textarea:focus {
+  border-color: rgba(126, 249, 255, 0.45);
+}
+
+.sp-vid-row-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .sp-vid-row-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.sp-vid-select {
+  width: 100%;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(8, 12, 20, 0.8);
+  color: #ffffff;
+  font-size: 12px;
+  outline: none;
+}
+
+/* Card de Autorização Final ("O modelo pode gerar X vídeos usando Modelo Y para você?") */
+.sp-vid-auth-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(99, 102, 241, 0.12));
+  border: 1px solid rgba(126, 249, 255, 0.34);
+}
+
+.sp-vid-auth-text {
+  flex: 1;
+  min-width: 210px;
+}
+
+.sp-vid-auth-text strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffffff;
+  line-height: 1.38;
+}
+
+.sp-vid-auth-text small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: rgba(214, 232, 252, 0.72);
+}
+
+.sp-vid-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sp-vid-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 150ms ease;
+}
+
+.sp-vid-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.sp-vid-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sp-vid-btn.is-yes {
+  background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  border-color: rgba(126, 249, 255, 0.5);
+  color: #04131c;
+}
+
+.sp-vid-btn.is-always {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.25));
+  border-color: rgba(110, 231, 183, 0.45);
+  color: #d1fae5;
+}
+
+.sp-vid-btn.is-deny {
+  background: rgba(244, 63, 94, 0.14);
+  border-color: rgba(251, 113, 133, 0.36);
+  color: #fecdd3;
+}
+
+/* Progresso e resultado dos vídeos */
+.sp-vid-jobs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-vid-job-item {
+  padding: 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-vid-job-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.sp-vid-progress-bar {
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.sp-vid-progress-fill {
+  height: 100%;
+  width: 12%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #38bdf8, #818cf8, #7ef9ff);
+  transition: width 320ms ease;
+}
+
+.sp-vid-player {
+  width: 100%;
+  max-height: 320px;
+  border-radius: 12px;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sp-vid-error-box {
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(244, 63, 94, 0.11);
+  border: 1px solid rgba(251, 113, 133, 0.34);
+  font-size: 12px;
+  color: #ffe4e6;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sp-vid-fallback-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sp-vid-fallback-chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(126, 249, 255, 0.38);
+  background: rgba(56, 189, 248, 0.15);
+  color: #e0f2fe;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.sp-vid-fallback-chip:hover {
+  background: rgba(56, 189, 248, 0.3);
+  transform: translateY(-1px);
+}

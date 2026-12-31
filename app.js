@@ -5410,6 +5410,60 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
     return;
   }
   const replyTo = userAlreadyVisible ? replyContext : mobileChatReplyTarget;
+  // Geração de Vídeo IA (Kie.AI) — Molde interativo + escolha de modelo + autorização + ajustes conversacionais
+  if (!appContext && !userAlreadyVisible && window.StreamPixAiVideo) {
+    const curChat = getActiveMobileChat() || createActiveMobileChat(text);
+    const activeChatId = curChat?.id || "default";
+    const followupReply = window.StreamPixAiVideo.handleFollowup?.(activeChatId, text);
+    if (followupReply) {
+      mobileChatWelcome.hidden = true;
+      mobileChat.classList.add("has-messages");
+      appendMobileChatMessage("user", text, false, attachments, replyTo);
+      mobileChatInput.value = "";
+      resizeMobileChatInput();
+      appendMobileChatMessage("assistant", followupReply);
+      mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+      return;
+    }
+
+    const videoIntent = window.StreamPixAiVideo.detectIntent?.(text);
+    if (videoIntent) {
+      const attachedImg = attachments.find((a) => a.kind === "image")?.dataUrl || "";
+      mobileChatWelcome.hidden = true;
+      mobileChat.classList.add("has-messages");
+      appendMobileChatMessage("user", text, false, attachments, replyTo);
+      mobileChatAttachments = mobileChatAttachments.filter((a) => !attachments.includes(a));
+      renderMobileChatAttachments();
+      mobileChatInput.value = "";
+      resizeMobileChatInput();
+
+      const introMsg = videoIntent.matchedModel
+        ? `Criei o molde de geração de vídeo abaixo já pré-configurado com **${videoIntent.matchedModel.name}** (${videoIntent.aspectRatio}, ${videoIntent.duration}s). Você pode ajustar qualquer detalhe ou confirmar sua autorização para eu gerar:`
+        : `Perfeito! Criei o molde de geração de vídeo abaixo com as melhores configurações iniciais (${videoIntent.aspectRatio}, ${videoIntent.duration}s). **Primeiro, escolha qual modelo de IA você quer usar** na lista abaixo — depois eu peço sua autorização final para iniciar:`;
+
+      const row = appendMobileChatMessage("assistant", introMsg);
+      const body = row.querySelector(".mobile-chat-message-body");
+      const anchor = body?.querySelector(".mobile-chat-message-actions") || null;
+      if (body) {
+        const holder = document.createElement("div");
+        window.StreamPixAiVideo.mountCard(holder, {
+          chatId: activeChatId,
+          ...videoIntent,
+          imageUrl: attachedImg,
+          onAssistantMessage: (msg) => {
+            appendMobileChatMessage("assistant", msg);
+            mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+          },
+          onScrollBottom: () => {
+            mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+          }
+        });
+        body.insertBefore(holder, anchor);
+      }
+      mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+      return;
+    }
+  }
   const visualIntent = window.StreamPixAiVisualCanvas?.detectIntent?.(text);
   if (visualIntent && !appContext && !userAlreadyVisible) {
     const attachedImg = attachments.find((a) => a.kind === "image")?.dataUrl || "";
