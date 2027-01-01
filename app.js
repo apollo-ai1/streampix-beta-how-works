@@ -4185,8 +4185,12 @@ function renderMobileChatAttachments() {
   mobileChatPendingAttachments.setAttribute("aria-label", mobileChatAttachments.length === 1 ? "1 anexo selecionado" : `${mobileChatAttachments.length} anexos selecionados`);
   mobileChatForm.classList.toggle("has-attachments", mobileChatAttachments.length > 0);
   mobileChatAttachments.forEach((attachment, index) => {
-    const chip = document.createElement(attachment.kind === "image" ? "article" : "span");
-    chip.className = attachment.kind === "image" ? "mobile-chat-attachment-card" : "mobile-chat-attachment-chip";
+    const chip = document.createElement(attachment.kind === "image" || attachment.kind === "video" ? "article" : "span");
+    chip.className = attachment.kind === "image"
+      ? "mobile-chat-attachment-card"
+      : attachment.kind === "video"
+        ? "mobile-chat-attachment-card is-video"
+        : "mobile-chat-attachment-chip";
     if (attachment.kind === "image") {
       const preview = document.createElement("img");
       preview.className = "mobile-chat-attachment-preview";
@@ -4202,9 +4206,25 @@ function renderMobileChatAttachments() {
       size.textContent = formatMobileAttachmentSize(attachment.size);
       detail.append(name, size);
       chip.append(preview, detail);
+    } else if (attachment.kind === "video") {
+      const preview = document.createElement("video");
+      preview.className = "mobile-chat-attachment-preview";
+      preview.src = attachment.objectUrl || "";
+      preview.muted = true;
+      preview.playsInline = true;
+      preview.preload = "metadata";
+      const detail = document.createElement("span");
+      detail.className = "mobile-chat-attachment-detail";
+      const name = document.createElement("span");
+      name.className = "mobile-chat-attachment-name";
+      name.textContent = attachment.name;
+      const size = document.createElement("small");
+      size.textContent = `Vídeo · ${formatMobileAttachmentSize(attachment.size)}`;
+      detail.append(name, size);
+      chip.append(preview, detail);
     } else {
       const icon = document.createElement("i");
-      icon.className = "fa-solid fa-file-lines";
+      icon.className = attachment.kind === "audio" ? "fa-solid fa-music" : "fa-solid fa-file-lines";
       icon.setAttribute("aria-hidden", "true");
       const name = document.createElement("span");
       name.textContent = attachment.name;
@@ -5411,6 +5431,42 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
     return;
   }
   const replyTo = userAlreadyVisible ? replyContext : mobileChatReplyTarget;
+  // Vídeo enviado/arrastado pelo usuário no chat -> IA vê frames, detecta momentos sem fala e oferece edição + Studio
+  const attachedVideo = attachments.find((a) => a.kind === "video");
+  if (attachedVideo && !appContext && !userAlreadyVisible && window.StreamPixAiVideo?.mountUploadedVideo) {
+    const curChat = getActiveMobileChat() || createActiveMobileChat(text || attachedVideo.name);
+    const activeChatId = curChat?.id || "geral";
+    mobileChatWelcome.hidden = true;
+    mobileChat.classList.add("has-messages");
+    appendMobileChatMessage("user", text || `Enviei o vídeo ${attachedVideo.name}`, false, attachments, replyTo);
+    mobileChatAttachments = mobileChatAttachments.filter((a) => !attachments.includes(a));
+    renderMobileChatAttachments();
+    mobileChatInput.value = "";
+    resizeMobileChatInput();
+
+    const row = appendMobileChatMessage(
+      "assistant",
+      `Recebi o seu vídeo **${attachedVideo.name}**! 🎬 Estou analisando os quadros e o áudio para identificar momentos sem fala — você pode pedir aqui no chat para **cortar silêncios**, **mudar velocidade**, **aplicar filtros/legendas** ou **abrir no Studio**:`
+    );
+    const body = row.querySelector(".mobile-chat-message-body");
+    const anchor = body?.querySelector(".mobile-chat-message-actions") || null;
+    if (body) {
+      const holder = document.createElement("div");
+      body.insertBefore(holder, anchor);
+      void window.StreamPixAiVideo.mountUploadedVideo(holder, {
+        chatId: activeChatId,
+        chatTitle: curChat?.title || attachedVideo.name,
+        file: attachedVideo.file || null,
+        url: attachedVideo.objectUrl || "",
+        name: attachedVideo.name,
+        userText: text,
+        onScrollBottom: () => mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" })
+      });
+    }
+    mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
+    return;
+  }
+
   // Geração de Vídeo IA (Kie.AI) — Molde interativo + escolha de modelo + autorização + ajustes conversacionais
   if (!appContext && !userAlreadyVisible && window.StreamPixAiVideo) {
     const curChat = getActiveMobileChat() || createActiveMobileChat(text);
@@ -6246,32 +6302,55 @@ window.StreamPixCallAIHost = {
   }
 };
 
-async function addMobileChatFiles(fileList, kind) {
+async function addMobileChatFiles(fileList, forcedKind = "auto") {
   const files = [...fileList];
   if (!files.length) return;
-  const maxFileSize = kind === "image" ? 5 * 1024 * 1024 : 1024 * 1024;
-  const maxCount = kind === "image" ? 8 : 6;
   for (const file of files) {
+    const fileName = file.name || `arquivo-${Date.now()}`;
+    const mime = String(file.type || "").toLowerCase();
+    let kind = forcedKind;
+    if (!kind || kind === "auto") {
+      if (mime.startsWith("video/") || /\.(mp4|webm|mov|m4v|mkv)$/i.test(fileName)) kind = "video";
+      else if (mime.startsWith("image/") || /\.(png|jpe?g|webp|gif|avif)$/i.test(fileName)) kind = "image";
+      else if (mime.startsWith("audio/") || /\.(mp3|wav|ogg|m4a|flac)$/i.test(fileName)) kind = "audio";
+      else kind = "text";
+    }
+
+    const maxFileSize = kind === "video" ? 250 * 1024 * 1024 : kind === "audio" ? 30 * 1024 * 1024 : kind === "image" ? 8 * 1024 * 1024 : 2 * 1024 * 1024;
+    const maxCount = kind === "video" ? 3 : kind === "image" ? 8 : 6;
     const currentKindCount = mobileChatAttachments.filter((attachment) => attachment.kind === kind).length;
     if (currentKindCount >= maxCount) {
-      setMobileComposerNote(`Você pode anexar até ${maxCount} ${kind === "image" ? "imagens" : "arquivos de texto"} por mensagem.`);
+      setMobileComposerNote(`Você pode anexar até ${maxCount} arquivos desse tipo por mensagem.`);
       break;
     }
-    const fileName = file.name || (kind === "image" ? `imagem-colada-${Date.now()}.${(file.type.split("/")[1] || "png").replace("jpeg", "jpg")}` : "arquivo.txt");
     if (file.size > maxFileSize) {
-      setMobileComposerNote(`${fileName} excede o limite de ${kind === "image" ? "5 MB" : "1 MB"}.`);
-      continue;
-    }
-    if (kind === "image" && mobileChatAttachments.filter((attachment) => attachment.kind === "image").reduce((total, attachment) => total + attachment.size, 0) + file.size > 8 * 1024 * 1024) {
-      setMobileComposerNote("As imagens anexadas ultrapassam o total de 8 MB por mensagem.");
+      setMobileComposerNote(`${fileName} excede o limite de tamanho suportado.`);
       continue;
     }
     try {
-      if (kind === "image") {
-        mobileChatAttachments.push({ kind, name: fileName, size: file.size, dataUrl: await readMobileChatFile(file, true) });
+      if (kind === "video") {
+        const objectUrl = URL.createObjectURL(file);
+        mobileChatAttachments.push({ kind: "video", name: fileName, size: file.size, file, objectUrl });
+      } else if (kind === "audio") {
+        const objectUrl = URL.createObjectURL(file);
+        mobileChatAttachments.push({ kind: "audio", name: fileName, size: file.size, file, objectUrl });
+      } else if (kind === "image") {
+        const dataUrl = await readMobileChatFile(file, true);
+        mobileChatAttachments.push({ kind: "image", name: fileName, size: file.size, dataUrl });
+        try {
+          const activeChat = typeof getActiveMobileChat === "function" ? getActiveMobileChat() : null;
+          window.StreamPixLibrary?.addItem?.({
+            chatId: activeChat?.id || "geral",
+            chatTitle: activeChat?.title || "Chat Principal",
+            type: "image",
+            title: fileName,
+            url: dataUrl,
+            modelName: "Imagem Enviada"
+          });
+        } catch {}
       } else {
         const text = await readMobileChatFile(file);
-        mobileChatAttachments.push({ kind, name: fileName, text: String(text).slice(0, 80000) });
+        mobileChatAttachments.push({ kind: "text", name: fileName, text: String(text).slice(0, 80000) });
         if (String(text).length > 80000) setMobileComposerNote(`${fileName} foi anexado; o conteúdo foi limitado para manter a conversa rápida.`);
       }
     } catch {
@@ -6281,6 +6360,51 @@ async function addMobileChatFiles(fileList, kind) {
   renderMobileChatAttachments();
   mobileChatInput.focus();
 }
+
+// Drag-and-Drop universal de arquivos no Chat (vídeos, imagens, áudios e documentos)
+(function wireChatDragAndDrop() {
+  if (!mobileChat) return;
+  const dropOverlay = document.createElement("div");
+  dropOverlay.className = "sp-chat-dropzone-overlay";
+  dropOverlay.hidden = true;
+  dropOverlay.innerHTML = `
+    <i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i>
+    <strong>Solte os arquivos aqui para enviar à StreamPix IA</strong>
+    <small>Vídeos (com visão IA e corte de silêncios), imagens, áudios e documentos</small>
+  `;
+  mobileChat.appendChild(dropOverlay);
+
+  let dragDepth = 0;
+  const hasFiles = (ev) => Array.from(ev.dataTransfer?.types || []).includes("Files");
+
+  mobileChat.addEventListener("dragenter", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    dragDepth++;
+    dropOverlay.hidden = false;
+  });
+  mobileChat.addEventListener("dragover", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
+    dropOverlay.hidden = false;
+  });
+  mobileChat.addEventListener("dragleave", (ev) => {
+    if (!hasFiles(ev)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.hidden = true;
+  });
+  mobileChat.addEventListener("drop", (ev) => {
+    if (!hasFiles(ev)) return;
+    ev.preventDefault();
+    dragDepth = 0;
+    dropOverlay.hidden = true;
+    const dropped = ev.dataTransfer?.files;
+    if (dropped && dropped.length) {
+      void addMobileChatFiles(dropped, "auto");
+    }
+  });
+})();
 
 function closeMobileChatTools() {
   mobileChatToolsMenu.hidden = true;
@@ -6422,7 +6546,7 @@ mobileChatThinkingDisable.addEventListener("click", () => {
   mobileChatThinkingNotice.hidden = true;
 });
 mobileChatFileInput.addEventListener("change", () => {
-  addMobileChatFiles(mobileChatFileInput.files, "text");
+  addMobileChatFiles(mobileChatFileInput.files, "auto");
   mobileChatFileInput.value = "";
 });
 mobileChatImageInput.addEventListener("change", () => {

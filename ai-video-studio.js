@@ -1558,6 +1558,510 @@
     return controller;
   }
 
+  // ==========================================================================
+  // 4. VISÃO DE VÍDEO ENVIADO + CORTE AUTOMÁTICO DE SILÊNCIOS (JUMP-CUT IA)
+  // ==========================================================================
+  const activeUploadedVideoByChat = new Map();
+
+  function extractVideoKeyframes(videoUrl) {
+    return new Promise((resolve) => {
+      const v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = "auto";
+      v.src = videoUrl;
+
+      const finish = (meta) => {
+        try { v.removeAttribute("src"); v.load(); } catch {}
+        resolve(meta);
+      };
+
+      const timeout = setTimeout(() => finish({ duration: 0, width: 1280, height: 720, aspectRatio: "16:9", frames: [] }), 9000);
+
+      v.addEventListener("loadedmetadata", async () => {
+        const duration = isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
+        const width = v.videoWidth || 1280;
+        const height = v.videoHeight || 720;
+        const ratio = width / Math.max(1, height);
+        const aspectRatio = ratio < 0.8 ? "9:16" : ratio > 1.25 ? "16:9" : "1:1";
+
+        const canvas = document.createElement("canvas");
+        const cw = 320;
+        const ch = Math.max(120, Math.round((cw / Math.max(1, width)) * height));
+        canvas.width = cw;
+        canvas.height = ch;
+        const ctx = canvas.getContext("2d");
+
+        const stamps = duration > 0.6 ? [0.1, duration * 0.33, duration * 0.66, Math.max(0.2, duration - 0.25)] : [0.05];
+        const frames = [];
+
+        for (const ts of stamps) {
+          try {
+            await new Promise((res) => {
+              const onSeek = () => { v.removeEventListener("seeked", onSeek); res(); };
+              v.addEventListener("seeked", onSeek, { once: true });
+              v.currentTime = Math.min(Math.max(0, ts), Math.max(0, duration - 0.05));
+              setTimeout(res, 900);
+            });
+            ctx.drawImage(v, 0, 0, cw, ch);
+            frames.push(canvas.toDataURL("image/jpeg", 0.72));
+          } catch {}
+        }
+
+        clearTimeout(timeout);
+        finish({ duration, width, height, aspectRatio, frames });
+      }, { once: true });
+
+      v.addEventListener("error", () => {
+        clearTimeout(timeout);
+        finish({ duration: 0, width: 1280, height: 720, aspectRatio: "16:9", frames: [] });
+      }, { once: true });
+    });
+  }
+
+  async function detectSpeechSegmentsFromFile(file, fallbackDuration = 0) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx || !file) return null;
+      const arrayBuf = await file.arrayBuffer();
+      const ctx = new AudioCtx();
+      const audioBuf = await ctx.decodeAudioData(arrayBuf.slice(0));
+      const ch = audioBuf.getChannelData(0);
+      const sr = audioBuf.sampleRate;
+      const duration = audioBuf.duration || fallbackDuration;
+      try { await ctx.close(); } catch {}
+
+      const winSec = 0.08; // janela de 80ms
+      const winSamples = Math.max(1, Math.floor(sr * winSec));
+      const energies = [];
+      let maxRms = 0;
+
+      for (let i = 0; i < ch.length; i += winSamples) {
+        let sum = 0;
+        const end = Math.min(ch.length, i + winSamples);
+        for (let j = i; j < end; j++) sum += ch[j] * ch[j];
+        const rms = Math.sqrt(sum / Math.max(1, end - i));
+        energies.push(rms);
+        if (rms > maxRms) maxRms = rms;
+      }
+
+      if (maxRms < 0.004) {
+        return { segments: [{ start: 0, end: duration }], removedSeconds: 0, silencesCount: 0, duration };
+      }
+
+      // Limiar adaptativo suave (8.5% do pico ou 0.015)
+      const threshold = Math.max(0.014, maxRms * 0.085);
+      const minSilenceWins = Math.ceil(0.45 / winSec);
+      const padSec = 0.12;
+
+      const rawSpans = [];
+      let inSpeech = false;
+      let startWin = 0;
+      let silentStreak = 0;
+
+      for (let i = 0; i < energies.length; i++) {
+        if (energies[i] >= threshold) {
+          if (!inSpeech) {
+            inSpeech = true;
+            startWin = i;
+          }
+          silentStreak = 0;
+        } else if (inSpeech) {
+          silentStreak++;
+          if (silentStreak >= minSilenceWins) {
+            const endWin = i - silentStreak + 1;
+            rawSpans.push({
+              start: Math.max(0, startWin * winSec - padSec),
+              end: Math.min(duration, endWin * winSec + padSec)
+            });
+            inSpeech = false;
+            silentStreak = 0;
+          }
+        }
+      }
+      if (inSpeech) {
+        rawSpans.push({
+          start: Math.max(0, startWin * winSec - padSec),
+          end: duration
+        });
+      }
+
+      // Mescla segmentos muito próximos (< 0.2s)
+      const merged = [];
+      for (const sp of rawSpans) {
+        if (sp.end - sp.start < 0.18) continue;
+        const prev = merged[merged.length - 1];
+        if (prev && sp.start - prev.end < 0.22) {
+          prev.end = Math.max(prev.end, sp.end);
+        } else {
+          merged.push({ ...sp });
+        }
+      }
+
+      if (!merged.length) {
+        return { segments: [{ start: 0, end: duration }], removedSeconds: 0, silencesCount: 0, duration };
+      }
+
+      const keptTotal = merged.reduce((acc, s) => acc + (s.end - s.start), 0);
+      const removedSeconds = Math.max(0, duration - keptTotal);
+      const silencesCount = Math.max(0, merged.length - 1 + (merged[0].start > 0.35 ? 1 : 0) + (duration - merged[merged.length - 1].end > 0.35 ? 1 : 0));
+
+      return { segments: merged, removedSeconds, silencesCount, duration };
+    } catch {
+      return null;
+    }
+  }
+
+  async function renderEditedVideoBlob(videoUrl, { segments, filterCss = "none", speed = 1, overlayText = "", onProgress = () => {} }) {
+    return new Promise((resolve, reject) => {
+      const v = document.createElement("video");
+      v.src = videoUrl;
+      v.playsInline = true;
+      v.crossOrigin = "anonymous";
+      v.playbackRate = speed;
+
+      v.addEventListener("loadedmetadata", async () => {
+        const w = Math.min(1280, v.videoWidth || 1280);
+        const h = Math.min(720, Math.round((w / Math.max(1, v.videoWidth || 1280)) * (v.videoHeight || 720)));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        const stream = canvas.captureStream(30);
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const actx = new AudioCtx();
+          const src = actx.createMediaElementSource(v);
+          const dest = actx.createMediaStreamDestination();
+          src.connect(dest);
+          dest.stream.getAudioTracks().forEach((tr) => stream.addTrack(tr));
+        } catch {}
+
+        const chunks = [];
+        const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9,opus")
+          ? "video/webm;codecs=vp9,opus"
+          : "video/webm";
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2_800_000 });
+        rec.ondataavailable = (ev) => { if (ev.data?.size) chunks.push(ev.data); };
+        rec.onstop = () => {
+          const blob = new Blob(chunks, { type: "video/webm" });
+          resolve(URL.createObjectURL(blob));
+        };
+
+        const activeSegs = Array.isArray(segments) && segments.length ? segments : [{ start: 0, end: v.duration || 5 }];
+        const totalOut = activeSegs.reduce((a, s) => a + (s.end - s.start), 0) || 1;
+        let doneSoFar = 0;
+
+        rec.start(120);
+
+        for (let i = 0; i < activeSegs.length; i++) {
+          const seg = activeSegs[i];
+          v.currentTime = seg.start;
+          await new Promise((r) => v.addEventListener("seeked", r, { once: true }));
+          await v.play().catch(() => {});
+
+          await new Promise((resSeg) => {
+            const draw = () => {
+              if (v.paused || v.ended || v.currentTime >= seg.end) {
+                v.pause();
+                doneSoFar += (seg.end - seg.start);
+                onProgress(Math.min(98, Math.round((doneSoFar / totalOut) * 100)));
+                resSeg();
+                return;
+              }
+              ctx.save();
+              ctx.filter = filterCss && filterCss !== "none" ? filterCss : "none";
+              ctx.drawImage(v, 0, 0, w, h);
+              ctx.restore();
+              if (overlayText) {
+                ctx.save();
+                ctx.font = `800 ${Math.max(20, Math.round(h * 0.045))}px Inter, sans-serif`;
+                ctx.textAlign = "center";
+                ctx.fillStyle = "rgba(0,0,0,0.55)";
+                const tw = ctx.measureText(overlayText).width + 32;
+                ctx.fillRect((w - tw) / 2, h * 0.82 - 28, tw, 42);
+                ctx.fillStyle = "#ffffff";
+                ctx.fillText(overlayText, w / 2, h * 0.82);
+                ctx.restore();
+              }
+              const curProg = doneSoFar + Math.max(0, v.currentTime - seg.start);
+              onProgress(Math.min(98, Math.round((curProg / totalOut) * 100)));
+              requestAnimationFrame(draw);
+            };
+            requestAnimationFrame(draw);
+          });
+        }
+
+        rec.stop();
+        onProgress(100);
+      }, { once: true });
+
+      v.addEventListener("error", () => reject(new Error("Não foi possível carregar o vídeo para renderização.")), { once: true });
+    });
+  }
+
+  async function mountUploadedVideoCard(container, options = {}) {
+    const chatId = String(options.chatId || "geral");
+    const chatTitle = String(options.chatTitle || "Edição de Vídeo IA");
+    const file = options.file || null;
+    const url = options.url || (file ? URL.createObjectURL(file) : "");
+    const name = String(options.name || file?.name || "video.mp4");
+    const userText = String(options.userText || "");
+    const onScrollBottom = typeof options.onScrollBottom === "function" ? options.onScrollBottom : () => {};
+
+    const prev = activeUploadedVideoByChat.get(chatId);
+    if (prev?.cardEl && prev.cardEl.parentNode) prev.cardEl.remove();
+
+    const card = document.createElement("div");
+    card.className = "sp-vid-card";
+    card.innerHTML = `
+      <div class="sp-vid-head">
+        <div class="sp-vid-title-wrap">
+          <span class="sp-vid-icon"><i class="fa-solid fa-eye"></i></span>
+          <div>
+            <h4>Analisando vídeo: ${escapeHtml(name)}</h4>
+            <small>Extraindo frames-chave e detectando momentos sem fala...</small>
+          </div>
+        </div>
+        <span class="sp-vid-badge"><i class="fa-solid fa-spinner fa-spin"></i> Analisando</span>
+      </div>
+    `;
+    container.appendChild(card);
+    onScrollBottom();
+
+    const [meta, speech] = await Promise.all([
+      extractVideoKeyframes(url),
+      detectSpeechSegmentsFromFile(file, 0)
+    ]);
+
+    const duration = speech?.duration || meta.duration || 5;
+    const wantsSilenceCut = /\b(sil[êe]nci|sem\s+fala|pausa|jump[\s-]*cut|cortar|corta)\b/i.test(userText);
+    const wantsCinema = /\b(cinema|cinematogr[áa]fico)\b/i.test(userText);
+    const speedMatch = userText.match(/\b(0\.5|0\.75|1\.25|1\.5|2)\s*x\b/i);
+
+    const state = {
+      chatId,
+      chatTitle,
+      name,
+      url,
+      file,
+      duration,
+      width: meta.width,
+      height: meta.height,
+      aspectRatio: meta.aspectRatio,
+      frames: meta.frames || [],
+      speechSegments: speech?.segments || [{ start: 0, end: duration }],
+      removedSeconds: speech?.removedSeconds || 0,
+      silencesCount: speech?.silencesCount || 0,
+      cutSilences: wantsSilenceCut,
+      filter: wantsCinema ? "cinema" : "none",
+      speed: speedMatch ? Number(speedMatch[1]) : 1,
+      overlayText: "",
+      rendering: false,
+      renderPct: 0,
+      renderedUrl: "",
+      libraryItem: addLibraryItem({
+        chatId,
+        chatTitle,
+        type: "video",
+        title: name,
+        url,
+        modelName: "Vídeo Enviado · Edição IA",
+        prompt: `Vídeo enviado (${meta.width}x${meta.height}, ${duration.toFixed(1)}s)`,
+        aspectRatio: meta.aspectRatio,
+        duration
+      })
+    };
+
+    function render() {
+      const fObj = STUDIO_FILTERS.find((f) => f.id === state.filter) || STUDIO_FILTERS[0];
+      const finalDur = state.cutSilences ? Math.max(0.5, state.duration - state.removedSeconds) : state.duration;
+
+      card.innerHTML = `
+        <div class="sp-vid-head">
+          <div class="sp-vid-title-wrap">
+            <span class="sp-vid-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <div>
+              <h4>${escapeHtml(state.name)}</h4>
+              <small>${state.width}×${state.height} (${state.aspectRatio}) · ${state.duration.toFixed(1)}s · ${state.silencesCount} momento(s) sem fala detectados (-${state.removedSeconds.toFixed(1)}s)</small>
+            </div>
+          </div>
+          <span class="sp-vid-badge">${state.cutSilences ? `Jump-Cut ATIVO (${finalDur.toFixed(1)}s)` : "Visão IA Pronta"}</span>
+        </div>
+
+        ${state.frames.length ? `
+          <div class="sp-vid-frames-strip" title="Frames analisados pela StreamPix IA">
+            ${state.frames.map((src, i) => `<img src="${src}" alt="Frame ${i + 1}" />`).join("")}
+          </div>
+        ` : ""}
+
+        <div class="sp-vid-ai-plan">
+          <div class="sp-vid-ai-plan-head">
+            <span><i class="fa-solid fa-waveform-lines"></i> Mapa de Fala vs Silêncios</span>
+            <span>${state.cutSilences ? `Pulando ${state.removedSeconds.toFixed(1)}s sem fala` : "Original completo"}</span>
+          </div>
+          <div class="sp-vid-silence-map" title="Azul: trechos com fala · Vermelho: silêncios detectados">
+            ${state.speechSegments.map((seg) => {
+              const left = (seg.start / Math.max(0.1, state.duration)) * 100;
+              const width = Math.max(1.5, ((seg.end - seg.start) / Math.max(0.1, state.duration)) * 100);
+              return `<span class="sp-vid-speech-seg" style="left:${left}%;width:${width}%"></span>`;
+            }).join("")}
+          </div>
+          <div class="sp-vid-ai-pills">
+            <span class="sp-vid-ai-pill">Corte de silêncios: ${state.cutSilences ? "Ativo" : "Desligado"}</span>
+            <span class="sp-vid-ai-pill">Filtro: ${escapeHtml(fObj.label)}</span>
+            <span class="sp-vid-ai-pill">Velocidade: ${state.speed}x</span>
+            ${state.overlayText ? `<span class="sp-vid-ai-pill">Texto: "${escapeHtml(state.overlayText)}"</span>` : ""}
+          </div>
+        </div>
+
+        <video class="sp-vid-player" id="sp-up-vid-player" src="${escapeHtml(state.renderedUrl || state.url)}" controls playsinline style="filter:${fObj.css}"></video>
+
+        ${state.rendering ? `
+          <div class="sp-vid-job-item">
+            <div class="sp-vid-job-top">
+              <span><i class="fa-solid fa-spinner fa-spin" style="color:#7ef9ff"></i> Renderizando vídeo cortado...</span>
+              <span id="sp-up-render-pct">${state.renderPct}%</span>
+            </div>
+            <div class="sp-vid-progress-bar">
+              <div class="sp-vid-progress-fill" id="sp-up-render-fill" style="width:${state.renderPct}%"></div>
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="sp-vid-quick-edits">
+          <button type="button" class="sp-vid-btn ${state.cutSilences ? "is-yes" : ""}" id="sp-up-toggle-silence">
+            <i class="fa-solid fa-scissors"></i><span>${state.cutSilences ? "Silêncios cortados ✓" : "Cortar momentos sem fala"}</span>
+          </button>
+          <button type="button" class="sp-vid-btn is-magic" id="sp-up-render-btn" ${state.rendering ? "disabled" : ""}>
+            <i class="fa-solid fa-film"></i><span>${state.renderedUrl ? "Renderizar novamente" : "Exportar vídeo cortado"}</span>
+          </button>
+          <button type="button" class="sp-vid-btn" id="sp-up-open-studio">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Abrir no Studio</span>
+          </button>
+          ${state.renderedUrl ? `
+            <a class="sp-vid-btn is-always" href="${escapeHtml(state.renderedUrl)}" download="streampix-editado-${escapeHtml(state.name.replace(/\.[^.]+$/, ""))}.webm">
+              <i class="fa-solid fa-download"></i><span>Baixar (.webm)</span>
+            </a>
+          ` : ""}
+        </div>
+      `;
+
+      const player = card.querySelector("#sp-up-vid-player");
+      if (player) {
+        player.playbackRate = state.speed;
+        if (!state.renderedUrl) {
+          player.addEventListener("timeupdate", () => {
+            if (!state.cutSilences || !state.speechSegments.length) return;
+            const t = player.currentTime;
+            const cur = state.speechSegments.find((s) => t >= s.start - 0.05 && t <= s.end + 0.02);
+            if (!cur) {
+              const next = state.speechSegments.find((s) => s.start > t);
+              if (next) player.currentTime = next.start;
+              else if (t > state.speechSegments[state.speechSegments.length - 1].end) player.pause();
+            }
+          });
+        }
+      }
+
+      card.querySelector("#sp-up-toggle-silence")?.addEventListener("click", () => {
+        state.cutSilences = !state.cutSilences;
+        state.renderedUrl = "";
+        render();
+      });
+
+      card.querySelector("#sp-up-open-studio")?.addEventListener("click", () => {
+        if (state.libraryItem) openVideoStudio(state.libraryItem);
+      });
+
+      card.querySelector("#sp-up-render-btn")?.addEventListener("click", async () => {
+        if (state.rendering) return;
+        state.rendering = true;
+        state.renderPct = 5;
+        render();
+        try {
+          const fStyle = (STUDIO_FILTERS.find((f) => f.id === state.filter) || STUDIO_FILTERS[0]).css;
+          const outUrl = await renderEditedVideoBlob(state.url, {
+            segments: state.cutSilences ? state.speechSegments : [{ start: 0, end: state.duration }],
+            filterCss: fStyle,
+            speed: state.speed,
+            overlayText: state.overlayText,
+            onProgress: (p) => {
+              state.renderPct = p;
+              const pe = card.querySelector("#sp-up-render-pct");
+              const pf = card.querySelector("#sp-up-render-fill");
+              if (pe) pe.textContent = `${p}%`;
+              if (pf) pf.style.width = `${p}%`;
+            }
+          });
+          state.renderedUrl = outUrl;
+          state.libraryItem = addLibraryItem({
+            chatId: state.chatId,
+            chatTitle: state.chatTitle,
+            type: "video",
+            title: `${state.name} (Editado IA)`,
+            url: outUrl,
+            modelName: "StreamPix Edição IA",
+            prompt: `Silêncios cortados (-${state.removedSeconds.toFixed(1)}s) · ${state.speed}x`,
+            aspectRatio: state.aspectRatio,
+            duration: finalDur
+          });
+        } catch (err) {
+          alert(err?.message || "Erro ao renderizar vídeo editado.");
+        } finally {
+          state.rendering = false;
+          render();
+        }
+      });
+
+      onScrollBottom();
+    }
+
+    const ctrl = {
+      state,
+      cardEl: card,
+      moveToContainer(newHolder) {
+        if (!newHolder) return;
+        if (card.parentNode) card.parentNode.removeChild(card);
+        newHolder.appendChild(card);
+        render();
+      },
+      applyChatEdit(text, newHolder) {
+        const t = String(text || "").toLowerCase();
+        const changes = [];
+        if (/\b(corta|cortar|tira|tirar|remove|remover)\b[\s\S]{0,25}\b(sil[êe]nci|sem\s+fala|pausa)/i.test(t)) {
+          state.cutSilences = true;
+          state.renderedUrl = "";
+          changes.push(`corte automático de silêncios ativado (-${state.removedSeconds.toFixed(1)}s)`);
+        }
+        if (/\b(desliga|desativar|mant[ée]m)\b[\s\S]{0,20}\b(sil[êe]nci)/i.test(t)) {
+          state.cutSilences = false;
+          state.renderedUrl = "";
+          changes.push("silêncios mantidos");
+        }
+        const spd = t.match(/\b(0\.5|0\.75|1\.25|1\.5|2)\s*x\b/i);
+        if (spd) { state.speed = Number(spd[1]); changes.push(`velocidade **${state.speed}x**`); }
+        if (/\b(cinema)\b/i.test(t)) { state.filter = "cinema"; changes.push("filtro **Cinema Pro**"); }
+        else if (/\b(cyberpunk)\b/i.test(t)) { state.filter = "cyber"; changes.push("filtro **Cyberpunk**"); }
+        else if (/\b(preto\s+e\s+branco|noir)\b/i.test(t)) { state.filter = "noir"; changes.push("filtro **Noir**"); }
+        else if (/\b(aurora|neon)\b/i.test(t)) { state.filter = "aurora"; changes.push("filtro **Aurora Neon**"); }
+
+        const txtMatch = text.match(/(?:texto|legenda|t[íi]tulo)\s*["“']([^"”']+)["”']/i);
+        if (txtMatch) { state.overlayText = txtMatch[1].trim(); changes.push(`legenda **"${state.overlayText}"**`); }
+
+        if (!changes.length) return null;
+        if (newHolder) ctrl.moveToContainer(newHolder);
+        else render();
+        return { message: `Pronto! Apliquei no seu vídeo: ${changes.join(", ")}. Você pode dar play abaixo, clicar em **Exportar vídeo cortado** ou **Abrir no Studio**:`, moved: true };
+      }
+    };
+
+    activeUploadedVideoByChat.set(chatId, ctrl);
+    render();
+    return ctrl;
+  }
+
   function handleFollowupInChat(chatId, text) {
     const t = String(text || "").toLowerCase();
     if (/\b(abre|abra|abrir|ver|mostrar)\b[\s\S]{0,20}\b(biblioteca)\b/i.test(t)) {
@@ -1570,6 +2074,12 @@
         openVideoStudio(item);
         return { message: `Abri o **Modo Studio** com o vídeo **${item.title}**!`, attachCard: null };
       }
+    }
+
+    // Edição conversacional em vídeo enviado pelo usuário
+    const upCtrl = activeUploadedVideoByChat.get(String(chatId || "geral"));
+    if (upCtrl && /\b(sil[êe]nci|sem\s+fala|pausa|corta|velocidade|1\.25x|1\.5x|2x|filtro|cinema|cyberpunk|noir|aurora|texto|legenda)\b/i.test(t)) {
+      return { run: (holder) => upCtrl.applyChatEdit(text, holder) };
     }
 
     const draft = activeDraftByChat.get(String(chatId || "geral"));
@@ -1603,6 +2113,7 @@
     models: VIDEO_MODELS,
     detectIntent: detectVideoIntent,
     mountCard: mountVideoStudioCard,
+    mountUploadedVideo: mountUploadedVideoCard,
     handleFollowup: handleFollowupInChat
   };
 })();
