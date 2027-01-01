@@ -94,6 +94,43 @@ body[data-theme="dark"] .mobile-chat-composer-row:focus-within {
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(56, 189, 248, 0.11);
 }
 
+/* Bandeja de anexos FORA e ACIMA do input — nunca altera o tamanho da caixa de texto */
+.mobile-chat-composer > .mobile-chat-pending-attachments {
+  width: min(100%, 800px);
+  margin: 0 auto 8px;
+  padding: 8px 10px;
+  border-radius: 16px;
+  background: rgba(13, 19, 32, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.34);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  box-sizing: border-box;
+}
+
+.mobile-chat-composer > .mobile-chat-pending-attachments[hidden] {
+  display: none !important;
+}
+
+.mobile-chat-composer > .mobile-chat-pending-attachments .mobile-chat-attachment-card {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.mobile-chat-composer-row {
+  align-items: center !important;
+}
+
+.mobile-chat-input-shell {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 /* ============================================================================
    0.1 DRAG-AND-DROP DE ARQUIVOS NO CHAT + PREVIEW DE VÍDEO ANEXADO
    ============================================================================ */

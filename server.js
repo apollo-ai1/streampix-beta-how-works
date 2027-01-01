@@ -1005,6 +1005,9 @@ async function handleWorkerRequest(request, env, url) {
   if (url.pathname === "/api/ai/video/status" && request.method === "GET") {
     return handleKieAiVideoStatus(url, env);
   }
+  if (url.pathname === "/api/ai/video/understand" && request.method === "POST") {
+    return handleAiVideoUnderstand(request, env);
+  }
   if (url.pathname === "/api/server/status") {
     try {
       const health = await getDatabaseHealth(env?.DB);
@@ -4852,4 +4855,98 @@ async function handleKieAiVideoStatus(url, env) {
       error: String(err?.message || "Erro ao consultar status do vídeo.")
     }, { status: 200 });
   }
+}
+
+// ============================================================================
+// Visão Multimodal de Vídeo (Gemini assiste os frames + cria plano exato de edição)
+// ============================================================================
+async function handleAiVideoUnderstand(request, env) {
+  let body = {};
+  try { body = await request.json(); } catch {}
+
+  const googleKey = env?.GEMINI_API_KEY || INTERNAL_GOOGLE_AI_KEY;
+  const userRequest = String(body?.userRequest || "Analise o vídeo e sugira melhorias.").trim().slice(0, 1500);
+  const duration = Math.max(0.1, Number(body?.duration || 5) || 5);
+  const width = Number(body?.width || 1280) || 1280;
+  const height = Number(body?.height || 720) || 720;
+  const silencesCount = Number(body?.silencesCount || 0) || 0;
+  const removedSeconds = Number(body?.removedSeconds || 0) || 0;
+  const currentState = body?.currentState || {};
+  const frames = Array.isArray(body?.frames) ? body.frames.slice(0, 6) : [];
+
+  if (!googleKey) {
+    return Response.json({ ok: false, error: "Chave Gemini indisponível." }, { status: 200 });
+  }
+
+  const parts = [];
+  for (const fr of frames) {
+    const raw = String(fr?.dataUrl || "");
+    const m = raw.match(/^data:(image\/[a-z0-9.+-]+);base64,(.+)$/i);
+    if (m) {
+      parts.push({ text: `[Frame em ${Number(fr.time || 0).toFixed(1)}s de ${duration.toFixed(1)}s]` });
+      parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+    }
+  }
+
+  const systemPrompt = [
+    "Você é a StreamPix IA — editora e diretora de vídeo multimodal profissional.",
+    "Você está ASSISTINDO a uma sequência cronológica de frames reais de um vídeo enviado pelo usuário.",
+    "Seu trabalho é: (1) entender visualmente o que acontece em cada momento do vídeo, (2) responder em Português do Brasil de forma natural e direta sobre o que você viu, e (3) retornar um plano JSON de edição exato aplicando o que o usuário pediu.",
+    "Responda SOMENTE com um objeto JSON válido (sem markdown ```json) neste formato:",
+    `{`,
+    `  "reply": "Resposta amigável em PT-BR explicando o que você viu no vídeo e exatamente o que editou.",`,
+    `  "sceneSummary": "Resumo visual curto do vídeo em 1 frase",`,
+    `  "edits": {`,
+    `    "cutSilences": true/false/null,`,
+    `    "keepRanges": [{"start": 0.0, "end": 4.5, "label": "descrição"}] ou null (use quando o usuário pedir para cortar início/fim ou manter momentos específicos que você viu nos frames!),`,
+    `    "filter": "none"|"cinema"|"aurora"|"warm"|"cyber"|"noir"|null,`,
+    `    "speed": 0.5 a 2.0 ou null,`,
+    `    "overlayText": "texto na tela" ou null,`,
+    `    "brightness": 60 a 150 ou null,`,
+    `    "contrast": 60 a 160 ou null,`,
+    `    "chromaKey": true/false/null (ative true se o usuário pedir para remover fundo verde/chroma key)`,
+    `  }`,
+    `}`,
+    "Regras: só preencha campos em 'edits' quando o usuário pedir aquela edição ou quando fizer sentido direto; deixe null nos campos que não devem mudar. Todos os timestamps em keepRanges devem estar entre 0 e a duração total."
+  ].join("\n");
+
+  parts.push({
+    text: `Metadados do vídeo: ${width}x${height}, duração total ${duration.toFixed(1)}s, silêncios detectados no áudio: ${silencesCount} (-${removedSeconds.toFixed(1)}s). Estado atual: ${JSON.stringify(currentState)}.\nPedido do usuário: ${userRequest}`
+  });
+
+  const models = ["gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"];
+  for (const model of models) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(googleKey)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            temperature: 0.35,
+            maxOutputTokens: 900,
+            responseMimeType: "application/json"
+          }
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      const txt = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") || "";
+      if (!txt) continue;
+      const cleanJson = txt.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+      const parsed = JSON.parse(cleanJson);
+      if (parsed && typeof parsed.reply === "string") {
+        return Response.json({
+          ok: true,
+          model,
+          reply: parsed.reply,
+          sceneSummary: String(parsed.sceneSummary || ""),
+          edits: parsed.edits && typeof parsed.edits === "object" ? parsed.edits : {}
+        });
+      }
+    } catch {}
+  }
+
+  return Response.json({ ok: false, error: "Não foi possível analisar os frames no momento." }, { status: 200 });
 }

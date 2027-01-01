@@ -1592,19 +1592,22 @@
         canvas.height = ch;
         const ctx = canvas.getContext("2d");
 
-        const stamps = duration > 0.6 ? [0.1, duration * 0.33, duration * 0.66, Math.max(0.2, duration - 0.25)] : [0.05];
+        const stamps = duration > 0.8
+          ? [0.15, duration * 0.2, duration * 0.4, duration * 0.6, duration * 0.8, Math.max(0.2, duration - 0.2)]
+          : [0.05];
         const frames = [];
 
         for (const ts of stamps) {
           try {
+            const clampedTs = Math.min(Math.max(0, ts), Math.max(0, duration - 0.05));
             await new Promise((res) => {
               const onSeek = () => { v.removeEventListener("seeked", onSeek); res(); };
               v.addEventListener("seeked", onSeek, { once: true });
-              v.currentTime = Math.min(Math.max(0, ts), Math.max(0, duration - 0.05));
+              v.currentTime = clampedTs;
               setTimeout(res, 900);
             });
             ctx.drawImage(v, 0, 0, cw, ch);
-            frames.push(canvas.toDataURL("image/jpeg", 0.72));
+            frames.push({ time: Number(clampedTs.toFixed(2)), dataUrl: canvas.toDataURL("image/jpeg", 0.72) });
           } catch {}
         }
 
@@ -1712,7 +1715,7 @@
     }
   }
 
-  async function renderEditedVideoBlob(videoUrl, { segments, filterCss = "none", speed = 1, overlayText = "", onProgress = () => {} }) {
+  async function renderEditedVideoBlob(videoUrl, { segments, filterCss = "none", speed = 1, overlayText = "", chromaKey = false, onProgress = () => {} }) {
     return new Promise((resolve, reject) => {
       const v = document.createElement("video");
       v.src = videoUrl;
@@ -1774,6 +1777,19 @@
               ctx.filter = filterCss && filterCss !== "none" ? filterCss : "none";
               ctx.drawImage(v, 0, 0, w, h);
               ctx.restore();
+              if (chromaKey) {
+                try {
+                  const imgData = ctx.getImageData(0, 0, w, h);
+                  const d = imgData.data;
+                  for (let p = 0; p < d.length; p += 4) {
+                    const r = d[p], g = d[p + 1], b = d[p + 2];
+                    if (g > 110 && g > r * 1.32 && g > b * 1.32) {
+                      d[p] = 8; d[p + 1] = 12; d[p + 2] = 22;
+                    }
+                  }
+                  ctx.putImageData(imgData, 0, 0);
+                } catch {}
+              }
               if (overlayText) {
                 ctx.save();
                 ctx.font = `800 ${Math.max(20, Math.round(h * 0.045))}px Inter, sans-serif`;
@@ -1836,7 +1852,7 @@
     ]);
 
     const duration = speech?.duration || meta.duration || 5;
-    const wantsSilenceCut = /\b(sil[êe]nci|sem\s+fala|pausa|jump[\s-]*cut|cortar|corta)\b/i.test(userText);
+    const wantsSilenceCut = /\b(sil[êe]nci|sem\s+fala|pausa|jump[\s-]*cut)\b/i.test(userText);
     const wantsCinema = /\b(cinema|cinematogr[áa]fico)\b/i.test(userText);
     const speedMatch = userText.match(/\b(0\.5|0\.75|1\.25|1\.5|2)\s*x\b/i);
 
@@ -1852,12 +1868,19 @@
       aspectRatio: meta.aspectRatio,
       frames: meta.frames || [],
       speechSegments: speech?.segments || [{ start: 0, end: duration }],
+      customKeepRanges: null,
       removedSeconds: speech?.removedSeconds || 0,
       silencesCount: speech?.silencesCount || 0,
       cutSilences: wantsSilenceCut,
       filter: wantsCinema ? "cinema" : "none",
+      brightness: 100,
+      contrast: 100,
+      chromaKey: /\b(fundo\s+verde|chroma\s*key)\b/i.test(userText),
       speed: speedMatch ? Number(speedMatch[1]) : 1,
       overlayText: "",
+      aiSummary: "",
+      aiReplyText: "",
+      aiAnalyzing: false,
       rendering: false,
       renderPct: 0,
       renderedUrl: "",
@@ -1874,49 +1897,137 @@
       })
     };
 
+    function getActiveSegments() {
+      if (Array.isArray(state.customKeepRanges) && state.customKeepRanges.length) {
+        return state.customKeepRanges;
+      }
+      if (state.cutSilences && state.speechSegments.length) {
+        return state.speechSegments;
+      }
+      return [{ start: 0, end: state.duration }];
+    }
+
+    async function askAiToWatchAndEdit(requestText) {
+      const apiUrl = (p) => (typeof window.streamPixApiUrl === "function" ? window.streamPixApiUrl(p) : p);
+      state.aiAnalyzing = true;
+      render();
+      try {
+        const res = await fetch(apiUrl("/api/ai/video/understand"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            userRequest: requestText || "Assista este vídeo, descreva o que acontece e sugira edições.",
+            duration: state.duration,
+            width: state.width,
+            height: state.height,
+            silencesCount: state.silencesCount,
+            removedSeconds: state.removedSeconds,
+            frames: state.frames,
+            currentState: {
+              cutSilences: state.cutSilences,
+              filter: state.filter,
+              speed: state.speed,
+              overlayText: state.overlayText,
+              chromaKey: state.chromaKey
+            }
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (data?.ok) {
+          if (data.sceneSummary) state.aiSummary = data.sceneSummary;
+          if (data.reply) state.aiReplyText = data.reply;
+          const ed = data.edits || {};
+          if (typeof ed.cutSilences === "boolean") {
+            state.cutSilences = ed.cutSilences;
+            state.renderedUrl = "";
+          }
+          if (Array.isArray(ed.keepRanges) && ed.keepRanges.length) {
+            const validRanges = ed.keepRanges
+              .map((r) => ({
+                start: Math.max(0, Math.min(state.duration, Number(r.start) || 0)),
+                end: Math.max(0, Math.min(state.duration, Number(r.end) || state.duration)),
+                label: String(r.label || "Trecho IA")
+              }))
+              .filter((r) => r.end - r.start >= 0.2);
+            if (validRanges.length) {
+              state.customKeepRanges = validRanges;
+              state.renderedUrl = "";
+            }
+          }
+          if (ed.filter && STUDIO_FILTERS.some((f) => f.id === ed.filter)) state.filter = ed.filter;
+          if (typeof ed.speed === "number" && ed.speed >= 0.5 && ed.speed <= 2) state.speed = ed.speed;
+          if (typeof ed.overlayText === "string") state.overlayText = ed.overlayText;
+          if (typeof ed.brightness === "number") state.brightness = Math.max(60, Math.min(150, ed.brightness));
+          if (typeof ed.contrast === "number") state.contrast = Math.max(60, Math.min(160, ed.contrast));
+          if (typeof ed.chromaKey === "boolean") {
+            state.chromaKey = ed.chromaKey;
+            state.renderedUrl = "";
+          }
+          state.aiAnalyzing = false;
+          render();
+          return data.reply || null;
+        }
+      } catch {}
+      state.aiAnalyzing = false;
+      render();
+      return null;
+    }
+
     function render() {
       const fObj = STUDIO_FILTERS.find((f) => f.id === state.filter) || STUDIO_FILTERS[0];
-      const finalDur = state.cutSilences ? Math.max(0.5, state.duration - state.removedSeconds) : state.duration;
+      const filterCss = `${fObj.css === "none" ? "" : fObj.css} brightness(${state.brightness}%) contrast(${state.contrast}%)`.trim();
+      const activeSegs = getActiveSegments();
+      const finalDur = activeSegs.reduce((acc, sg) => acc + (sg.end - sg.start), 0);
+      const hasCustomCuts = Array.isArray(state.customKeepRanges) && state.customKeepRanges.length > 0;
 
       card.innerHTML = `
         <div class="sp-vid-head">
           <div class="sp-vid-title-wrap">
-            <span class="sp-vid-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span class="sp-vid-icon"><i class="fa-solid fa-eye"></i></span>
             <div>
               <h4>${escapeHtml(state.name)}</h4>
-              <small>${state.width}×${state.height} (${state.aspectRatio}) · ${state.duration.toFixed(1)}s · ${state.silencesCount} momento(s) sem fala detectados (-${state.removedSeconds.toFixed(1)}s)</small>
+              <small>${state.width}×${state.height} (${state.aspectRatio}) · ${state.duration.toFixed(1)}s · ${state.silencesCount} silêncio(s) (-${state.removedSeconds.toFixed(1)}s)</small>
             </div>
           </div>
-          <span class="sp-vid-badge">${state.cutSilences ? `Jump-Cut ATIVO (${finalDur.toFixed(1)}s)` : "Visão IA Pronta"}</span>
+          <span class="sp-vid-badge">${state.aiAnalyzing ? `<i class="fa-solid fa-spinner fa-spin"></i> IA assistindo...` : hasCustomCuts ? `Corte IA (${finalDur.toFixed(1)}s)` : state.cutSilences ? `Jump-Cut (${finalDur.toFixed(1)}s)` : "IA Assistiu ✓"}</span>
         </div>
 
         ${state.frames.length ? `
-          <div class="sp-vid-frames-strip" title="Frames analisados pela StreamPix IA">
-            ${state.frames.map((src, i) => `<img src="${src}" alt="Frame ${i + 1}" />`).join("")}
+          <div class="sp-vid-frames-strip" style="grid-template-columns:repeat(${Math.min(6, state.frames.length)},minmax(0,1fr))" title="Frames assistidos pela StreamPix IA">
+            ${state.frames.map((fr, i) => `<img src="${fr.dataUrl || fr}" alt="Frame ${i + 1}" />`).join("")}
+          </div>
+        ` : ""}
+
+        ${state.aiSummary ? `
+          <div class="sp-vid-ai-prompt-box">
+            <small><i class="fa-solid fa-sparkles"></i> O que a StreamPix IA assistiu no vídeo</small>
+            ${escapeHtml(state.aiSummary)}
           </div>
         ` : ""}
 
         <div class="sp-vid-ai-plan">
           <div class="sp-vid-ai-plan-head">
-            <span><i class="fa-solid fa-waveform-lines"></i> Mapa de Fala vs Silêncios</span>
-            <span>${state.cutSilences ? `Pulando ${state.removedSeconds.toFixed(1)}s sem fala` : "Original completo"}</span>
+            <span><i class="fa-solid fa-waveform-lines"></i> ${hasCustomCuts ? "Trechos selecionados pela IA" : "Mapa de Fala vs Silêncios"}</span>
+            <span>Duração final: ${finalDur.toFixed(1)}s</span>
           </div>
-          <div class="sp-vid-silence-map" title="Azul: trechos com fala · Vermelho: silêncios detectados">
-            ${state.speechSegments.map((seg) => {
+          <div class="sp-vid-silence-map" title="Azul: trechos mantidos · Vermelho: partes cortadas">
+            ${activeSegs.map((seg) => {
               const left = (seg.start / Math.max(0.1, state.duration)) * 100;
               const width = Math.max(1.5, ((seg.end - seg.start) / Math.max(0.1, state.duration)) * 100);
               return `<span class="sp-vid-speech-seg" style="left:${left}%;width:${width}%"></span>`;
             }).join("")}
           </div>
           <div class="sp-vid-ai-pills">
-            <span class="sp-vid-ai-pill">Corte de silêncios: ${state.cutSilences ? "Ativo" : "Desligado"}</span>
+            <span class="sp-vid-ai-pill">Silêncios: ${state.cutSilences ? "Cortados" : "Original"}</span>
+            ${hasCustomCuts ? `<span class="sp-vid-ai-pill">Cortes IA: ${state.customKeepRanges.length} trecho(s)</span>` : ""}
             <span class="sp-vid-ai-pill">Filtro: ${escapeHtml(fObj.label)}</span>
             <span class="sp-vid-ai-pill">Velocidade: ${state.speed}x</span>
+            ${state.chromaKey ? `<span class="sp-vid-ai-pill">Chroma Key Verde ✓</span>` : ""}
             ${state.overlayText ? `<span class="sp-vid-ai-pill">Texto: "${escapeHtml(state.overlayText)}"</span>` : ""}
           </div>
         </div>
 
-        <video class="sp-vid-player" id="sp-up-vid-player" src="${escapeHtml(state.renderedUrl || state.url)}" controls playsinline style="filter:${fObj.css}"></video>
+        <video class="sp-vid-player" id="sp-up-vid-player" src="${escapeHtml(state.renderedUrl || state.url)}" controls playsinline style="filter:${filterCss}"></video>
 
         ${state.rendering ? `
           <div class="sp-vid-job-item">
@@ -1953,13 +2064,14 @@
         player.playbackRate = state.speed;
         if (!state.renderedUrl) {
           player.addEventListener("timeupdate", () => {
-            if (!state.cutSilences || !state.speechSegments.length) return;
+            const segs = getActiveSegments();
+            if (!segs.length || (segs.length === 1 && segs[0].start <= 0.05 && segs[0].end >= state.duration - 0.05)) return;
             const t = player.currentTime;
-            const cur = state.speechSegments.find((s) => t >= s.start - 0.05 && t <= s.end + 0.02);
+            const cur = segs.find((s) => t >= s.start - 0.05 && t <= s.end + 0.02);
             if (!cur) {
-              const next = state.speechSegments.find((s) => s.start > t);
+              const next = segs.find((s) => s.start > t);
               if (next) player.currentTime = next.start;
-              else if (t > state.speechSegments[state.speechSegments.length - 1].end) player.pause();
+              else if (t > segs[segs.length - 1].end) player.pause();
             }
           });
         }
@@ -1981,12 +2093,12 @@
         state.renderPct = 5;
         render();
         try {
-          const fStyle = (STUDIO_FILTERS.find((f) => f.id === state.filter) || STUDIO_FILTERS[0]).css;
           const outUrl = await renderEditedVideoBlob(state.url, {
-            segments: state.cutSilences ? state.speechSegments : [{ start: 0, end: state.duration }],
-            filterCss: fStyle,
+            segments: getActiveSegments(),
+            filterCss: `${(STUDIO_FILTERS.find((f) => f.id === state.filter) || STUDIO_FILTERS[0]).css} brightness(${state.brightness}%) contrast(${state.contrast}%)`.trim(),
             speed: state.speed,
             overlayText: state.overlayText,
+            chromaKey: state.chromaKey,
             onProgress: (p) => {
               state.renderPct = p;
               const pe = card.querySelector("#sp-up-render-pct");
@@ -2027,38 +2139,24 @@
         newHolder.appendChild(card);
         render();
       },
-      applyChatEdit(text, newHolder) {
-        const t = String(text || "").toLowerCase();
-        const changes = [];
-        if (/\b(corta|cortar|tira|tirar|remove|remover)\b[\s\S]{0,25}\b(sil[êe]nci|sem\s+fala|pausa)/i.test(t)) {
-          state.cutSilences = true;
-          state.renderedUrl = "";
-          changes.push(`corte automático de silêncios ativado (-${state.removedSeconds.toFixed(1)}s)`);
-        }
-        if (/\b(desliga|desativar|mant[ée]m)\b[\s\S]{0,20}\b(sil[êe]nci)/i.test(t)) {
-          state.cutSilences = false;
-          state.renderedUrl = "";
-          changes.push("silêncios mantidos");
-        }
-        const spd = t.match(/\b(0\.5|0\.75|1\.25|1\.5|2)\s*x\b/i);
-        if (spd) { state.speed = Number(spd[1]); changes.push(`velocidade **${state.speed}x**`); }
-        if (/\b(cinema)\b/i.test(t)) { state.filter = "cinema"; changes.push("filtro **Cinema Pro**"); }
-        else if (/\b(cyberpunk)\b/i.test(t)) { state.filter = "cyber"; changes.push("filtro **Cyberpunk**"); }
-        else if (/\b(preto\s+e\s+branco|noir)\b/i.test(t)) { state.filter = "noir"; changes.push("filtro **Noir**"); }
-        else if (/\b(aurora|neon)\b/i.test(t)) { state.filter = "aurora"; changes.push("filtro **Aurora Neon**"); }
-
-        const txtMatch = text.match(/(?:texto|legenda|t[íi]tulo)\s*["“']([^"”']+)["”']/i);
-        if (txtMatch) { state.overlayText = txtMatch[1].trim(); changes.push(`legenda **"${state.overlayText}"**`); }
-
-        if (!changes.length) return null;
+      async applyChatEditAsync(text, newHolder) {
         if (newHolder) ctrl.moveToContainer(newHolder);
-        else render();
-        return { message: `Pronto! Apliquei no seu vídeo: ${changes.join(", ")}. Você pode dar play abaixo, clicar em **Exportar vídeo cortado** ou **Abrir no Studio**:`, moved: true };
+        const aiReply = await askAiToWatchAndEdit(text);
+        if (aiReply) {
+          return { message: aiReply, moved: true };
+        }
+        return { message: "Atualizei o editor do seu vídeo com base no seu pedido. Você pode dar play abaixo ou clicar em **Exportar vídeo cortado**!", moved: true };
       }
     };
 
     activeUploadedVideoByChat.set(chatId, ctrl);
     render();
+    // IA assiste automaticamente os frames assim que o vídeo é enviado!
+    void askAiToWatchAndEdit(userText || "Assista este vídeo, descreva brevemente o que aparece nele e diga como posso editar (cortar silêncios, trechos específicos, filtros, legenda ou chroma key).").then((reply) => {
+      if (reply && typeof options.onAssistantMessage === "function") {
+        options.onAssistantMessage(reply);
+      }
+    });
     return ctrl;
   }
 
@@ -2076,10 +2174,10 @@
       }
     }
 
-    // Edição conversacional em vídeo enviado pelo usuário
+    // Edição multimodal conversacional no vídeo enviado pelo usuário (IA assiste os frames e edita especificamente o pedido!)
     const upCtrl = activeUploadedVideoByChat.get(String(chatId || "geral"));
-    if (upCtrl && /\b(sil[êe]nci|sem\s+fala|pausa|corta|velocidade|1\.25x|1\.5x|2x|filtro|cinema|cyberpunk|noir|aurora|texto|legenda)\b/i.test(t)) {
-      return { run: (holder) => upCtrl.applyChatEdit(text, holder) };
+    if (upCtrl && !detectVideoIntent(text) && /\b(v[ií]deo|cena|trecho|segundo|sil[êe]nci|sem\s+fala|pausa|corta|recorta|tira|remove|velocidade|1\.25x|1\.5x|2x|filtro|cinema|cyberpunk|noir|aurora|texto|legenda|fundo\s+verde|chroma|assiste|v[êe]|mostra|acontece|parte)\b/i.test(t)) {
+      return { runAsync: (holder) => upCtrl.applyChatEditAsync(text, holder) };
     }
 
     const draft = activeDraftByChat.get(String(chatId || "geral"));

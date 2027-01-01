@@ -207,13 +207,13 @@
   <link rel="stylesheet" href="call-ai.css?v=20261217w8">
   <link rel="stylesheet" href="dynamic-ad.css?v=20261225w1">
   <link rel="stylesheet" href="dynamic-goal.css?v=20261229w2">
-  <link rel="stylesheet" href="ai-video-studio.css?v=20261231w5">
+  <link rel="stylesheet" href="ai-video-studio.css?v=20261231w6">
   <link rel="stylesheet" href="minecraft-bridge.css?v=20261224w1">
   <link rel="stylesheet" href="assets/promo-bumper.css?v=20261201s23">
   <script src="api-runtime.js?v=20261217w6"></script>
   <script src="cookies-consent.js?v=20261216l1"></script>
   <script src="ai-visual-canvas.js?v=20261206s44"></script>
-  <script src="ai-video-studio.js?v=20261231w6"></script>
+  <script src="ai-video-studio.js?v=20261231w7"></script>
   <script src="ai-autonomy.js?v=20261217w5"></script>
   <script src="ai-watchdog.js?v=20261206s48"></script>
   <script src="discord-webhook.js?v=20261220w2"></script>
@@ -226,7 +226,7 @@
   <script src="youtube-downloader.js?v=20261210s66"></script>
   <script type="module" src="music-generator.js?v=20261206s51"></script>
   <script type="module" src="call-ai.js?v=20261217w8"></script>
-  <script type="module" src="app.js?v=20261231w6"></script>
+  <script type="module" src="app.js?v=20261231w7"></script>
   <script type="module" src="bot-shield.js?v=20261217w6"></script>
   <script type="module" src="auth.js?v=20261219w21"></script></script>
   <script type="module" src="pagamentos/pix-deposit.js?v=20261217w3"></script>
@@ -2545,6 +2545,8 @@
               <span>Prosseguir</span>
             </button>
           </div>
+          <div class="mobile-chat-pending-attachments" id="mobile-chat-pending-attachments"
+            aria-label="Anexos selecionados" hidden></div>
           <div class="mobile-chat-composer-row" id="mobile-chat-composer-row">
             <div class="mobile-chat-tools">
               <button class="mobile-chat-plus" id="mobile-chat-plus" type="button" aria-label="Abrir ferramentas"
@@ -2568,8 +2570,6 @@
                 accept="image/*,video/mp4,video/webm,video/quicktime,video/*" multiple hidden>
             </div>
             <div class="mobile-chat-input-shell">
-              <div class="mobile-chat-pending-attachments" id="mobile-chat-pending-attachments"
-                aria-label="Anexos selecionados" hidden></div>
               <div class="mobile-chat-reply-context" id="mobile-chat-reply-context" hidden>
                 <span class="mobile-chat-reply-label">Respondendo a:</span>
                 <blockquote id="mobile-chat-reply-quote"></blockquote>
