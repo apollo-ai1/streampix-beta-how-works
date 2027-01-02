@@ -4888,26 +4888,30 @@ async function handleAiVideoUnderstand(request, env) {
     }
   }
 
+  const mode = String(body?.mode || "review").trim().toLowerCase();
+  const isReviewOnly = mode === "review";
+
   const systemPrompt = [
-    "Você é a StreamPix IA — editora e diretora de vídeo multimodal profissional.",
+    "Você é a StreamPix IA — diretora criativa e editora de vídeo multimodal.",
     "Você está ASSISTINDO a uma sequência cronológica de frames reais de um vídeo enviado pelo usuário.",
-    "Seu trabalho é: (1) entender visualmente o que acontece em cada momento do vídeo, (2) responder em Português do Brasil de forma natural e direta sobre o que você viu, e (3) retornar um plano JSON de edição exato aplicando o que o usuário pediu.",
+    isReviewOnly
+      ? "MODO ANÁLISE & OPINIÃO (O usuário acabou de enviar o vídeo): Assista atentamente aos frames. Na sua resposta 'reply' em Português do Brasil: (1) comente o que você viu no vídeo com naturalidade, (2) dê 2 ou 3 apontamentos construtivos e sua opinião sincera sobre ritmo, visual/enquadramento e os momentos sem fala detectados, e (3) PERGUNTE ao usuário o que ele gostaria de fazer com o vídeo (ex: cortar momentos sem fala, recortar alguma parte específica, melhorar cores/ritmo, colocar legenda, remover fundo verde ou abrir no Studio). NÃO aplique edições automáticas neste modo (deixe todos os campos de 'edits' como null)."
+      : "MODO EDIÇÃO ESPECÍFICA: O usuário pediu uma edição ou pergunta específica sobre o vídeo. Responda em Português do Brasil explicando exatamente o que você viu e o que alterou, e preencha em 'edits' apenas os campos que atendem ao pedido do usuário.",
     "Responda SOMENTE com um objeto JSON válido (sem markdown ```json) neste formato:",
     `{`,
-    `  "reply": "Resposta amigável em PT-BR explicando o que você viu no vídeo e exatamente o que editou.",`,
+    `  "reply": "Resposta em PT-BR natural, organizada e amigável.",`,
     `  "sceneSummary": "Resumo visual curto do vídeo em 1 frase",`,
     `  "edits": {`,
     `    "cutSilences": true/false/null,`,
-    `    "keepRanges": [{"start": 0.0, "end": 4.5, "label": "descrição"}] ou null (use quando o usuário pedir para cortar início/fim ou manter momentos específicos que você viu nos frames!),`,
+    `    "keepRanges": [{"start": 0.0, "end": 4.5, "label": "descrição"}] ou null,`,
     `    "filter": "none"|"cinema"|"aurora"|"warm"|"cyber"|"noir"|null,`,
     `    "speed": 0.5 a 2.0 ou null,`,
     `    "overlayText": "texto na tela" ou null,`,
     `    "brightness": 60 a 150 ou null,`,
     `    "contrast": 60 a 160 ou null,`,
-    `    "chromaKey": true/false/null (ative true se o usuário pedir para remover fundo verde/chroma key)`,
+    `    "chromaKey": true/false/null`,
     `  }`,
-    `}`,
-    "Regras: só preencha campos em 'edits' quando o usuário pedir aquela edição ou quando fizer sentido direto; deixe null nos campos que não devem mudar. Todos os timestamps em keepRanges devem estar entre 0 e a duração total."
+    `}`
   ].join("\n");
 
   parts.push({

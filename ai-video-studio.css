@@ -679,7 +679,80 @@ body[data-theme="dark"] .mobile-chat-composer-row:focus-within {
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
+}
+
+.sp-lib-filter-tabs {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.sp-lib-filter-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(214, 228, 250, 0.8);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+.sp-lib-filter-tab:hover { background: rgba(255, 255, 255, 0.09); color: #ffffff; }
+.sp-lib-filter-tab.is-active {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(139, 92, 246, 0.24));
+  border-color: rgba(126, 249, 255, 0.48);
+  color: #ffffff;
+}
+.sp-lib-filter-tab b {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #a5f3fc;
+}
+
+.sp-lib-section-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-lib-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.sp-lib-section-head h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #eef5ff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sp-lib-section-head span {
+  font-size: 11px;
+  color: rgba(196, 214, 242, 0.62);
+}
+
+.sp-lib-type-pill.is-uploaded {
+  color: #6ee7b7;
+  border-color: rgba(52, 211, 153, 0.38);
+}
+.sp-lib-type-pill.is-generated {
+  color: #c4b5fd;
+  border-color: rgba(167, 139, 250, 0.42);
 }
 
 .sp-lib-grid {

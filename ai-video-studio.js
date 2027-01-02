@@ -78,6 +78,7 @@
     chatId = "geral",
     chatTitle = "Chat Principal",
     type = "video", // video | image
+    source = "generated", // generated | uploaded
     title = "Mídia gerada por IA",
     url = "",
     modelName = "",
@@ -106,6 +107,7 @@
       chatId: fid,
       chatTitle: lib.folders[fid].title,
       type,
+      source: source === "uploaded" ? "uploaded" : "generated",
       title: String(title || "Mídia IA").slice(0, 90),
       url,
       modelName,
@@ -138,9 +140,55 @@
     saveLibrary(lib);
   }
 
-  // UI da Biblioteca (Modal com Pastas por Chat)
+  // UI da Biblioteca (Modal com Pastas por Chat + Separação Gerados vs Upados)
   let libraryOverlay = null;
   let selectedFolderId = "__all__";
+  let selectedLibFilter = "all"; // all | generated_videos | uploaded_videos | images
+
+  function inferItemSource(it) {
+    if (it.source === "uploaded" || it.source === "generated") return it.source;
+    if (/enviado|upado/i.test(String(it.modelName || ""))) return "uploaded";
+    return "generated";
+  }
+
+  function renderLibCardsGrid(items) {
+    return `
+      <div class="sp-lib-grid">
+        ${items.map((it) => {
+          const src = inferItemSource(it);
+          const pillCls = it.type === "image" ? "" : (src === "uploaded" ? "is-uploaded" : "is-generated");
+          const pillText = it.type === "image" ? "Imagem" : (src === "uploaded" ? "Vídeo Upado" : "Gerado IA");
+          return `
+            <article class="sp-lib-item">
+              <div class="sp-lib-thumb">
+                ${it.type === "video"
+                  ? `<video src="${escapeHtml(it.url)}" muted playsinline preload="metadata"></video>`
+                  : `<img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.title)}" loading="lazy" />`}
+                <span class="sp-lib-type-pill ${pillCls}">${pillText}</span>
+              </div>
+              <div class="sp-lib-item-info">
+                <strong>${escapeHtml(it.title)}</strong>
+                <small>${escapeHtml(it.modelName || "StreamPix IA")} · ${escapeHtml(it.chatTitle || "Chat")}</small>
+                <div class="sp-lib-item-actions">
+                  ${it.type === "video" ? `
+                    <button type="button" class="sp-vid-btn is-magic" data-open-studio="${escapeHtml(it.id)}">
+                      <i class="fa-solid fa-wand-magic-sparkles"></i><span>Studio</span>
+                    </button>
+                  ` : ""}
+                  <a class="sp-vid-btn" href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer" download>
+                    <i class="fa-solid fa-download"></i>
+                  </a>
+                  <button type="button" class="sp-vid-btn is-deny" data-del-lib="${escapeHtml(it.id)}" title="Excluir">
+                    <i class="fa-solid fa-trash"></i>
+                  </button>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
 
   function openLibraryModal(focusChatId = null) {
     if (!libraryOverlay) {
@@ -169,9 +217,48 @@
     if (!libraryOverlay) return;
     const lib = loadLibrary();
     const folderList = Object.values(lib.folders || {});
-    const filtered = selectedFolderId === "__all__"
+    const inFolder = selectedFolderId === "__all__"
       ? lib.items
       : lib.items.filter((it) => it.chatId === selectedFolderId);
+
+    const genVideos = inFolder.filter((it) => it.type === "video" && inferItemSource(it) === "generated");
+    const upVideos = inFolder.filter((it) => it.type === "video" && inferItemSource(it) === "uploaded");
+    const images = inFolder.filter((it) => it.type === "image");
+
+    let bodyHtml = "";
+    if (!inFolder.length) {
+      bodyHtml = `
+        <div class="sp-lib-empty">
+          <i class="fa-solid fa-folder-open"></i>
+          <strong>Esta pasta ainda está vazia</strong>
+          <span>Envie um vídeo no chat ou peça à IA para gerar um vídeo/imagem — tudo fica organizado aqui separando gerados e upados.</span>
+        </div>
+      `;
+    } else if (selectedLibFilter === "generated_videos") {
+      bodyHtml = genVideos.length
+        ? `<div class="sp-lib-section-block"><div class="sp-lib-section-head"><h4><i class="fa-solid fa-wand-magic-sparkles" style="color:#c4b5fd"></i> Vídeos Gerados por IA</h4><span>${genVideos.length} item(ns)</span></div>${renderLibCardsGrid(genVideos)}</div>`
+        : `<div class="sp-lib-empty"><i class="fa-solid fa-clapperboard"></i><strong>Nenhum vídeo gerado por IA nesta pasta</strong></div>`;
+    } else if (selectedLibFilter === "uploaded_videos") {
+      bodyHtml = upVideos.length
+        ? `<div class="sp-lib-section-block"><div class="sp-lib-section-head"><h4><i class="fa-solid fa-cloud-arrow-up" style="color:#6ee7b7"></i> Vídeos Upados (Enviados)</h4><span>${upVideos.length} item(ns)</span></div>${renderLibCardsGrid(upVideos)}</div>`
+        : `<div class="sp-lib-empty"><i class="fa-solid fa-cloud-arrow-up"></i><strong>Nenhum vídeo upado nesta pasta</strong></div>`;
+    } else if (selectedLibFilter === "images") {
+      bodyHtml = images.length
+        ? `<div class="sp-lib-section-block"><div class="sp-lib-section-head"><h4><i class="fa-solid fa-image" style="color:#7ef9ff"></i> Imagens</h4><span>${images.length} item(ns)</span></div>${renderLibCardsGrid(images)}</div>`
+        : `<div class="sp-lib-empty"><i class="fa-solid fa-image"></i><strong>Nenhuma imagem nesta pasta</strong></div>`;
+    } else {
+      const sections = [];
+      if (genVideos.length) {
+        sections.push(`<div class="sp-lib-section-block"><div class="sp-lib-section-head"><h4><i class="fa-solid fa-wand-magic-sparkles" style="color:#c4b5fd"></i> Vídeos Gerados por IA</h4><span>${genVideos.length} vídeo(s)</span></div>${renderLibCardsGrid(genVideos)}</div>`);
+      }
+      if (upVideos.length) {
+        sections.push(`<div class="sp-lib-section-block"><div class="sp-lib-section-head"><h4><i class="fa-solid fa-cloud-arrow-up" style="color:#6ee7b7"></i> Vídeos Upados (Enviados)</h4><span>${upVideos.length} vídeo(s)</span></div>${renderLibCardsGrid(upVideos)}</div>`);
+      }
+      if (images.length) {
+        sections.push(`<div class="sp-lib-section-block"><div class="sp-lib-section-head"><h4><i class="fa-solid fa-image" style="color:#7ef9ff"></i> Imagens</h4><span>${images.length} imagem(ns)</span></div>${renderLibCardsGrid(images)}</div>`);
+      }
+      bodyHtml = sections.join("");
+    }
 
     libraryOverlay.innerHTML = `
       <div class="sp-lib-modal">
@@ -180,7 +267,7 @@
             <span class="sp-vid-icon"><i class="fa-solid fa-photo-film" aria-hidden="true"></i></span>
             <div>
               <h3>Biblioteca</h3>
-              <small>Tudo que a IA gera fica salvo aqui automaticamente — organizado por pasta de cada chat.</small>
+              <small>Organizada por pasta de cada chat · Separando Vídeos Gerados por IA, Vídeos Upados e Imagens.</small>
             </div>
           </div>
           <button type="button" class="sp-vid-btn" id="sp-lib-close">
@@ -207,43 +294,13 @@
           </aside>
 
           <section class="sp-lib-content">
-            ${filtered.length ? `
-              <div class="sp-lib-grid">
-                ${filtered.map((it) => `
-                  <article class="sp-lib-item">
-                    <div class="sp-lib-thumb">
-                      ${it.type === "video"
-                        ? `<video src="${escapeHtml(it.url)}" muted playsinline preload="metadata"></video>`
-                        : `<img src="${escapeHtml(it.url)}" alt="${escapeHtml(it.title)}" loading="lazy" />`}
-                      <span class="sp-lib-type-pill">${it.type === "video" ? (it.studioState ? "Studio Vídeo" : "Vídeo") : "Imagem"}</span>
-                    </div>
-                    <div class="sp-lib-item-info">
-                      <strong>${escapeHtml(it.title)}</strong>
-                      <small>${escapeHtml(it.modelName || "StreamPix IA")} · ${escapeHtml(it.chatTitle || "Chat")}</small>
-                      <div class="sp-lib-item-actions">
-                        ${it.type === "video" ? `
-                          <button type="button" class="sp-vid-btn is-magic" data-open-studio="${escapeHtml(it.id)}">
-                            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Studio</span>
-                          </button>
-                        ` : ""}
-                        <a class="sp-vid-btn" href="${escapeHtml(it.url)}" target="_blank" rel="noopener noreferrer" download>
-                          <i class="fa-solid fa-download"></i>
-                        </a>
-                        <button type="button" class="sp-vid-btn is-deny" data-del-lib="${escapeHtml(it.id)}" title="Excluir">
-                          <i class="fa-solid fa-trash"></i>
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                `).join("")}
-              </div>
-            ` : `
-              <div class="sp-lib-empty">
-                <i class="fa-solid fa-folder-open"></i>
-                <strong>Esta pasta ainda está vazia</strong>
-                <span>Peça à IA no chat para gerar um vídeo ou imagem — tudo aparecerá organizado aqui automaticamente.</span>
-              </div>
-            `}
+            <div class="sp-lib-filter-tabs">
+              <button type="button" class="sp-lib-filter-tab ${selectedLibFilter === "all" ? "is-active" : ""}" data-lib-filter="all">Tudo <b>${inFolder.length}</b></button>
+              <button type="button" class="sp-lib-filter-tab ${selectedLibFilter === "generated_videos" ? "is-active" : ""}" data-lib-filter="generated_videos"><i class="fa-solid fa-wand-magic-sparkles"></i> Vídeos Gerados <b>${genVideos.length}</b></button>
+              <button type="button" class="sp-lib-filter-tab ${selectedLibFilter === "uploaded_videos" ? "is-active" : ""}" data-lib-filter="uploaded_videos"><i class="fa-solid fa-cloud-arrow-up"></i> Vídeos Upados <b>${upVideos.length}</b></button>
+              <button type="button" class="sp-lib-filter-tab ${selectedLibFilter === "images" ? "is-active" : ""}" data-lib-filter="images"><i class="fa-solid fa-image"></i> Imagens <b>${images.length}</b></button>
+            </div>
+            ${bodyHtml}
           </section>
         </div>
       </div>
@@ -253,6 +310,12 @@
     libraryOverlay.querySelectorAll("[data-folder]").forEach((btn) => {
       btn.addEventListener("click", () => {
         selectedFolderId = btn.dataset.folder || "__all__";
+        renderLibraryModal();
+      });
+    });
+    libraryOverlay.querySelectorAll("[data-lib-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        selectedLibFilter = btn.dataset.libFilter || "all";
         renderLibraryModal();
       });
     });
@@ -1888,9 +1951,10 @@
         chatId,
         chatTitle,
         type: "video",
+        source: "uploaded",
         title: name,
         url,
-        modelName: "Vídeo Enviado · Edição IA",
+        modelName: "Vídeo Upado",
         prompt: `Vídeo enviado (${meta.width}x${meta.height}, ${duration.toFixed(1)}s)`,
         aspectRatio: meta.aspectRatio,
         duration
@@ -1907,7 +1971,7 @@
       return [{ start: 0, end: state.duration }];
     }
 
-    async function askAiToWatchAndEdit(requestText) {
+    async function askAiToWatchAndEdit(requestText, aiMode = "edit") {
       const apiUrl = (p) => (typeof window.streamPixApiUrl === "function" ? window.streamPixApiUrl(p) : p);
       state.aiAnalyzing = true;
       render();
@@ -1916,7 +1980,8 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            userRequest: requestText || "Assista este vídeo, descreva o que acontece e sugira edições.",
+            mode: aiMode,
+            userRequest: requestText || "Assista este vídeo, dê apontamentos e sua opinião, e pergunte o que eu gostaria de fazer.",
             duration: state.duration,
             width: state.width,
             height: state.height,
@@ -2151,8 +2216,13 @@
 
     activeUploadedVideoByChat.set(chatId, ctrl);
     render();
-    // IA assiste automaticamente os frames assim que o vídeo é enviado!
-    void askAiToWatchAndEdit(userText || "Assista este vídeo, descreva brevemente o que aparece nele e diga como posso editar (cortar silêncios, trechos específicos, filtros, legenda ou chroma key).").then((reply) => {
+    // Determina se o usuário já pediu uma edição explícita ou só mandou o vídeo para a IA assistir e opinar
+    const explicitEditOnUpload = /\b(corta|cortar|recorta|tira|remove|acelera|filtro|cinema|cyberpunk|noir|aurora|legenda|texto|chroma|fundo\s+verde|1\.25x|1\.5x|2x)\b/i.test(userText);
+    const initialMode = explicitEditOnUpload ? "edit" : "review";
+    void askAiToWatchAndEdit(
+      explicitEditOnUpload ? userText : "Assista este vídeo, comente o que aparece, dê seus apontamentos e opinião, e me pergunte o que eu gostaria de fazer com ele.",
+      initialMode
+    ).then((reply) => {
       if (reply && typeof options.onAssistantMessage === "function") {
         options.onAssistantMessage(reply);
       }

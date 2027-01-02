@@ -5446,7 +5446,7 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
 
     const row = appendMobileChatMessage(
       "assistant",
-      `Recebi o seu vídeo **${attachedVideo.name}**! 🎬 Estou analisando os quadros e o áudio para identificar momentos sem fala — você pode pedir aqui no chat para **cortar silêncios**, **mudar velocidade**, **aplicar filtros/legendas** ou **abrir no Studio**:`
+      `Recebi o seu vídeo **${attachedVideo.name}** (salvo em *Vídeos Upados* na Biblioteca)! 🎬 Estou assistindo agora para te passar meus apontamentos e opinião...`
     );
     const body = row.querySelector(".mobile-chat-message-body");
     const anchor = body?.querySelector(".mobile-chat-message-actions") || null;
@@ -5461,7 +5461,9 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
         name: attachedVideo.name,
         userText: text,
         onAssistantMessage: (msg) => {
-          appendMobileChatMessage("assistant", msg);
+          const textEl = row.querySelector(".mobile-chat-message-text");
+          if (textEl) textEl.innerHTML = formatMobileChatText(msg);
+          else appendMobileChatMessage("assistant", msg);
           mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" });
         },
         onScrollBottom: () => mobileChatScroll.scrollTo({ top: mobileChatScroll.scrollHeight, behavior: "smooth" })
@@ -5552,7 +5554,9 @@ async function sendMobileChatMessage(message = mobileChatInput.value.trim(), app
       return;
     }
   }
-  const visualIntent = window.StreamPixAiVisualCanvas?.detectIntent?.(text);
+  const visualIntent = !attachments.some((a) => a.kind === "image") || /\b(foto de perfil|avatar|imagem de perfil|tela de donat|tela de doac)\b/i.test(text)
+    ? window.StreamPixAiVisualCanvas?.detectIntent?.(text)
+    : null;
   if (visualIntent && !appContext && !userAlreadyVisible) {
     const attachedImg = attachments.find((a) => a.kind === "image")?.dataUrl || "";
     const urlMatch = text.match(/https?:\/\/[^\s"'<>]+/i);
@@ -6360,9 +6364,10 @@ async function addMobileChatFiles(fileList, forcedKind = "auto") {
             chatId: activeChat?.id || "geral",
             chatTitle: activeChat?.title || "Chat Principal",
             type: "image",
+            source: "uploaded",
             title: fileName,
             url: dataUrl,
-            modelName: "Imagem Enviada"
+            modelName: "Imagem Upada"
           });
         } catch {}
       } else {
@@ -6567,7 +6572,7 @@ mobileChatFileInput.addEventListener("change", () => {
   mobileChatFileInput.value = "";
 });
 mobileChatImageInput.addEventListener("change", () => {
-  addMobileChatFiles(mobileChatImageInput.files, "image");
+  addMobileChatFiles(mobileChatImageInput.files, "auto");
   mobileChatImageInput.value = "";
 });
 mobileChatVoiceStop.addEventListener("click", () => setMobileVoiceCall(false));
